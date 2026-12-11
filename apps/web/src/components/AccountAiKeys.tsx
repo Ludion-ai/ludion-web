@@ -40,7 +40,7 @@ function NewKey({ secret }: { secret: string }) {
 }
 
 /** AI の鍵の一覧、作る、消す（docs/tasks/T037.md「1」）。作るときに、投稿の同意の3つに1回同意してもらう。 */
-export function AccountAiKeys({ data, reload }: { data: AccountOverview; reload: () => Promise<void> }) {
+export function AccountAiKeys({ data, reload, soon = false }: { data: AccountOverview; reload: () => Promise<void>; soon?: boolean }) {
   const copy = useCopy();
   const locale = useLocale();
   const text = copy.account.aiKeys;
@@ -103,12 +103,17 @@ export function AccountAiKeys({ data, reload }: { data: AccountOverview; reload:
 
   return (
     <>
-      <p className="mt-2 text-small text-site-fg-2">
-        {text.intro}{' '}
-        <a href="/api/v1" target="_blank" rel="noopener" className="underline">
-          {text.docs}
-        </a>
-      </p>
+      {/* 準備中（SOON001）は、新しい鍵を作れない（API は止まっている）。今ある鍵を消すことはできる */}
+      {soon ? (
+        <p className="mt-2 text-small text-site-fg-2">{text.soonNote}</p>
+      ) : (
+        <p className="mt-2 text-small text-site-fg-2">
+          {text.intro}{' '}
+          <a href="/api/v1" target="_blank" rel="noopener" className="underline">
+            {text.docs}
+          </a>
+        </p>
+      )}
       {keys.length === 0 && <p className="mt-3 text-small text-site-fg-2">{text.none}</p>}
       <ul className="mt-3 flex flex-col gap-3">
         {keys.map((key) => (
@@ -125,7 +130,7 @@ export function AccountAiKeys({ data, reload }: { data: AccountOverview; reload:
         ))}
       </ul>
       {secret && <NewKey secret={secret} />}
-      {full ? (
+      {soon ? null : full ? (
         <p className="mt-3 text-small text-site-fg-2">{text.tooMany(MAX_KEYS)}</p>
       ) : (
         <form onSubmit={onCreate} className="mt-4">

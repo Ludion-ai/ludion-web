@@ -193,6 +193,13 @@ export async function renderReviewPage(c: PageContext): Promise<Response> {
   return renderDocument(c, { head: { title: copyOf(c).review.pageTitle }, frameGuard: true });
 }
 
+/** 欲しい物の一覧（SOON001）。運営だけ。ほかの人には、ないページと同じ 404。中身はブラウザが API で読む。 */
+export async function renderWantsPage(c: PageContext): Promise<Response> {
+  const user = await getSessionUser(c);
+  if (!user?.isOperator) return renderNotFound(c);
+  return renderDocument(c, { head: { title: copyOf(c).wants.pageTitle } });
+}
+
 /** サイトを表す1枚（apps/web/public/og-home.png。scripts/make-site-images.mjs が作る）。 */
 export const siteImage = (c: PageContext) => `${shareOrigin(c.req.url)}/og-home.png`;
 

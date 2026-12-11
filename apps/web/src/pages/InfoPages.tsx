@@ -76,7 +76,7 @@ function Rows({ rows }: { rows: { term: string; detail: ReactNode }[] }) {
 export function PrivacyPage() {
   const copy = useCopy();
   const locale = useLocale();
-  const { updated, translationNote, intro, stored, notStored, external, windowsApp, thirdParty, requests, changes } = copy.privacy;
+  const { updated, translationNote, intro, stored, wants, notStored, external, windowsApp, thirdParty, requests, changes } = copy.privacy;
   const { analytics, cloudflare, github, googleLogin } = external;
   return (
     <InfoPage heading={copy.privacy.heading}>
@@ -86,6 +86,10 @@ export function PrivacyPage() {
 
       <Section heading={stored.heading}>
         <List items={stored.items} />
+      </Section>
+
+      <Section heading={wants.heading}>
+        <List items={wants.items} />
       </Section>
 
       <Section heading={notStored.heading}>

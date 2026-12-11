@@ -20,10 +20,12 @@ import { oauth, wellKnown } from './oauth';
 import { passkey } from './passkey';
 import { post } from './post';
 import { review } from './review';
-import { redirectSaved, renderAboutPage, renderAccountPage, renderNewWorkPage, renderReviewPage, renderCreatorPage, renderLoginPage, renderNotFound, renderPrivacyPage, renderSignupPage, renderTermsPage, renderWorkCode, renderWorkPage } from './pages';
+import { redirectSaved, renderAboutPage, renderAccountPage, renderNewWorkPage, renderReviewPage, renderCreatorPage, renderLoginPage, renderNotFound, renderPrivacyPage, renderSignupPage, renderTermsPage, renderWantsPage, renderWorkCode, renderWorkPage } from './pages';
 import { rateLimit } from './rateLimit';
 import { publicHandleCheck, signup } from './signup';
 import { renderSitemap } from './sitemap';
+import { SOON_BODY, SOON_LLMS_TXT, isSoon, soonHome, soonVerdict } from './siteMode';
+import { want } from './want';
 import { renderWallPage } from './wall';
 import { renderWorkFile } from './workFile';
 import { renderWorkMap, renderWorkRaw } from './workSite';
@@ -33,6 +35,23 @@ export const app = new Hono<{ Bindings: Env }>();
 
 /** 作品の地図の道（/p/<id>.json）。'/p/:id' にも当たる形なので、それより先に置く */
 const WORK_MAP_ROUTE = '/p/:file{[a-z0-9-]+\\.json}';
+
+// 準備中（SOON001、worker/siteMode.ts）。回数の制限とルートより先に置く。準備中に通すのは、一覧にある道だけ。
+// 一覧にない道は、ここで答えて後ろの道には渡さない（画面は / へ 302、API と MCP と作品の取得は 503）
+app.use('*', async (c, next) => {
+  if (!isSoon(c.env)) return next();
+  const verdict = soonVerdict(c.req.method, c.req.path);
+  if (verdict === 'pass') return next();
+  if (verdict === 'unavailable') return c.json(SOON_BODY, 503);
+  if (verdict === 'llms') return c.text(SOON_LLMS_TXT);
+  if (verdict === 'static') {
+    // 静的アセット（JS、CSS、書体、robots.txt）はそのまま返す。知らない道には、アセットが SPA の index.html を返すので、/ へ移す
+    const response = await c.env.ASSETS.fetch(c.req.raw);
+    const isFallback = response.status === 200 && response.headers.get('Content-Type')?.includes('text/html');
+    if (!isFallback) return response;
+  }
+  return c.redirect(soonHome(c.req.path), 302);
+});
 
 // 回数の制限。ルートより先に置く
 app.post('/api/count', rateLimit('LIMIT_COUNT'));
@@ -46,6 +65,8 @@ app.use('/api/post/*', rateLimit('LIMIT_ACCOUNT'));
 app.post('/api/post/works', rateLimit('LIMIT_POST'));
 app.post('/api/post/works/:id/revisions', rateLimit('LIMIT_POST'));
 app.use('/api/review/*', rateLimit('LIMIT_ACCOUNT'));
+// 欲しい物の欄（SOON001）。1日の数は worker/quota.ts の takeWantQuota
+app.post('/api/want', rateLimit('LIMIT_WANT'));
 // AI の口（docs/tasks/T037.md「2」）。鍵を確かめる前に、IP の束縛で数える（違う鍵を続けて試させない）。人ごとの上限は apiV1.ts
 // '/api/v1/*' は '/api/v1' にも当たる（Hono）。'/api/v1' にも付けると、1回の要求で2回数える
 app.use('/api/v1/*', rateLimit('LIMIT_ACCOUNT', undefined, apiLimitedBody));
@@ -73,6 +94,7 @@ app.route('/api/count', count);
 app.route('/api/account', account);
 app.route('/api/post', post);
 app.route('/api/review', review);
+app.route('/api/want', want);
 app.route('/api', me);
 app.route('/auth', auth);
 app.route('/auth/google', google);
@@ -113,6 +135,7 @@ app.get('/account/works', renderAccountPage);
 app.get('/account/delete', renderAccountPage);
 app.get('/new', renderNewWorkPage);
 app.get('/admin/review', renderReviewPage);
+app.get('/admin/wants', renderWantsPage);
 app.get('/privacy', renderPrivacyPage);
 app.get('/about', renderAboutPage);
 app.get('/terms', renderTermsPage);
@@ -134,6 +157,7 @@ app.get('/en/account/works', renderAccountPage);
 app.get('/en/account/delete', renderAccountPage);
 app.get('/en/new', renderNewWorkPage);
 app.get('/en/admin/review', renderReviewPage);
+app.get('/en/admin/wants', renderWantsPage);
 app.get('/en/privacy', renderPrivacyPage);
 app.get('/en/about', renderAboutPage);
 app.get('/en/terms', renderTermsPage);

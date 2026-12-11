@@ -44,5 +44,14 @@ export const REGISTER_LIMITS = {
   allDay: 10000,
 } as const;
 
+/**
+ * 欲しい物の欄（worker/want.ts。SOON001）。1分の窓は束縛 LIMIT_WANT（60秒に5回）。
+ * IP の鍵ごとの1日の数が先に効く。全体の1日の数は、ひとりでは使い切れない大きさで、D1 が埋まるのを止める。
+ */
+export const WANT_LIMITS = {
+  perKeyDay: 20,
+  allDay: 2000,
+} as const;
+
 /** 全体の数が、上限のこの割合に届いたら記録に残す（worker/quota.ts の takeQuota）。 */
 export const NEAR_LIMIT_RATIO = 0.8;

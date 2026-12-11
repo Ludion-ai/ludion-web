@@ -51,7 +51,9 @@
     { "name": "LIMIT_REGISTER", "namespace_id": "11007", "simple": { "limit": 20, "period": 60 } },
     // キャッシュに当たらなかった作品のページ、作者のページ、ファイルの本文、一覧の API（LIMIT001）。当たった分は Worker に来ないので数えない。
     // 1つの作品のページは、ファイルの本文を何本か読むので、閲覧の束縛（LIMIT_COUNT）とは分ける
-    { "name": "LIMIT_PAGE", "namespace_id": "11008", "simple": { "limit": 120, "period": 60 } }
+    { "name": "LIMIT_PAGE", "namespace_id": "11008", "simple": { "limit": 120, "period": 60 } },
+    // 欲しい物の欄（SOON001、worker/want.ts）。人が続けて書いても超えない数。1日の数は worker/quotaLimits.ts
+    { "name": "LIMIT_WANT", "namespace_id": "11009", "simple": { "limit": 5, "period": 60 } }
   ],
   "d1_databases": [
     {
@@ -85,7 +87,11 @@
     // 投稿を全員に開いたか（worker/revisions.ts の canPost）。"1" で開く。開くまでは運営だけが投稿できる。
     // 開く条件は docs/PHASE0.md（利用規約と取り下げの窓口。T027）。開くかは CEO が決める（docs/reports/T021.md）
     // 11/10 に CEO の決定で全員に開いた（docs/reports/T032.md）。閉じるときは "0" にして、main に入れて npm run deploy する
-    "POSTING_OPEN": "1"
+    "POSTING_OPEN": "1",
+    // サイトの形（worker/siteMode.ts。SOON001）。"soon" は準備中（/ は準備中のページ。作品の道は / へ移り、API と MCP は 503）。
+    // "open" で今までの形に戻る。作品、アカウント、R2、D1 の行は、どちらでも消さない。
+    // 戻すときは "open" にして、main に入れて npm run deploy する
+    "SITE_MODE": "soon"
   },
   // 管理トークン、GitHub の OAuth App、Google の OAuth クライアント、回数の制限の鍵の秘密の値。開発は apps/web/.dev.vars（コミットしない）、本番は wrangler secret（T010、T020、T024）
   // ここに書いた名前だけが .dev.vars から読まれる。手元でなければ警告が出るだけで、ログインは 503 を返す。本番になければ wrangler deploy が失敗する

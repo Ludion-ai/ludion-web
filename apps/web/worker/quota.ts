@@ -4,7 +4,7 @@
 import type { Env } from './env';
 import { limitKey } from './limitKey';
 import { logError } from './log';
-import { API_LIMITS, NEAR_LIMIT_RATIO, POST_LIMITS, PRIVATE_LIMITS, REGISTER_LIMITS, SIGNUP_LIMITS } from './quotaLimits';
+import { API_LIMITS, NEAR_LIMIT_RATIO, POST_LIMITS, PRIVATE_LIMITS, REGISTER_LIMITS, SIGNUP_LIMITS, WANT_LIMITS } from './quotaLimits';
 import { LOOPBACK } from './rateLimit';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -133,4 +133,18 @@ export async function takeRegisterQuota(env: Pick<Env, 'DB' | 'RATE_KEY_SECRET'>
   const key = await subjectKey(env, ip, now);
   if (key && !(await takeQuota(env.DB, `oauth-register:${key}`, bucket, REGISTER_LIMITS.perKeyDay, expires))) return false;
   return takeQuota(env.DB, 'oauth-register:*', bucket, REGISTER_LIMITS.allDay, expires);
+}
+
+/**
+ * 欲しい物を1つ受けてよいか（worker/want.ts。SOON001）。IP の鍵ごとの1日の数が先で、IP の上限に当たれば全体を減らさない。
+ * IP はその場で HMAC にして数え、生の IP は置かない（CLAUDE.md 原則6）。数えるのは数だけで、欲しい物の行には鍵を付けない。
+ * 数えない相手（手元のサーバー、IP がない、秘密の値がない）は、全体の数だけで止める。
+ */
+export async function takeWantQuota(env: Pick<Env, 'DB' | 'RATE_KEY_SECRET'>, ip: string | undefined, now = Date.now()): Promise<boolean> {
+  const bucket = dayBucket(now);
+  const expires = now + 2 * DAY_MS;
+  await sweepQuotas(env.DB, now);
+  const key = await subjectKey(env, ip, now);
+  if (key && !(await takeQuota(env.DB, `want:${key}`, bucket, WANT_LIMITS.perKeyDay, expires))) return false;
+  return takeQuota(env.DB, 'want:*', bucket, WANT_LIMITS.allDay, expires);
 }

@@ -8,6 +8,7 @@ import { Avatar } from '../components/Avatar';
 import { useCopy, useLocale } from '../hooks/useCopy';
 import { useHandleCheck, type HandleCheck } from '../hooks/useHandleCheck';
 import { useResetTitle } from '../hooks/useResetTitle';
+import { useSoon } from '../hooks/useSiteMode';
 import { localizedPath } from '../i18n';
 import {
   fetchAccount,
@@ -365,6 +366,8 @@ export function AccountPage() {
   const copy = useCopy();
   const text = copy.account;
   const { state, reload } = useAccountOverview();
+  // 準備中（SOON001）は、作品の一覧への道と、AI の鍵の新しい発行を出さない。退会、ログインの手段、ログアウトは今のまま
+  const soon = useSoon();
   useResetTitle();
   useEffect(() => {
     document.title = text.pageTitle;
@@ -395,13 +398,15 @@ export function AccountPage() {
             </ProfileForm>
           </section>
 
-          <Section heading={text.lists.heading}>
-            <ul className="mt-2 flex flex-col">
-              <ListLink to="/account/works" label={text.lists.works} count={state.data.works_count} />
-              <ListLink to="/account/saved" label={text.lists.saved} />
-              <ListLink to="/account/likes" label={text.lists.likes} />
-            </ul>
-          </Section>
+          {!soon && (
+            <Section heading={text.lists.heading}>
+              <ul className="mt-2 flex flex-col">
+                <ListLink to="/account/works" label={text.lists.works} count={state.data.works_count} />
+                <ListLink to="/account/saved" label={text.lists.saved} />
+                <ListLink to="/account/likes" label={text.lists.likes} />
+              </ul>
+            </Section>
+          )}
 
           <Section heading={text.methods.heading}>
             <Methods data={state.data} reload={reload} />
@@ -409,11 +414,11 @@ export function AccountPage() {
 
           {/* 左のナビの「AI のつなぎ方」がここへ来る（WS001） */}
           <Section id="ai-connect" heading={text.aiConnect.heading}>
-            <AccountAiConnect data={state.data} reload={reload} />
+            <AccountAiConnect data={state.data} reload={reload} soon={soon} />
           </Section>
 
           <Section heading={text.aiKeys.heading}>
-            <AccountAiKeys data={state.data} reload={reload} />
+            <AccountAiKeys data={state.data} reload={reload} soon={soon} />
           </Section>
 
           <Section heading={text.sessions.heading}>

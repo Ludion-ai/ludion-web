@@ -9,6 +9,7 @@ import { isSameOrigin } from './origin';
 import { purgeWithRetry } from './purge';
 import { REVISION_ID, draftFrameUrls, draftThumbUrl, loadRevisionFiles, operatorMaySee, ownedRevision, remixSource, revisionFile, type RevisionRow } from './revisions';
 import { getSessionUser, type SessionUser } from './session';
+import { WANT_CSV_MAX, WANT_PAGE, listWants, wantsCsv } from './want';
 
 type ReviewEnv = { Bindings: Env; Variables: { user: SessionUser } };
 type ReviewContext = Context<ReviewEnv>;
@@ -35,6 +36,21 @@ async function readJson(c: ReviewContext): Promise<Record<string, unknown> | nul
   const body = (await c.req.json().catch(() => null)) as unknown;
   return body !== null && typeof body === 'object' && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
 }
+
+/** 欲しい物の一覧（SOON001）。新しい順。運営だけ（上の確かめ）。 */
+review.get('/wants', async (c) => {
+  const offset = Math.max(0, Math.floor(Number(c.req.query('offset') ?? '0')) || 0);
+  return c.json(await listWants(c.env.DB, WANT_PAGE, offset));
+});
+
+/** 欲しい物の CSV（SOON001）。落とすファイルとして返す。キャッシュしない（cachePolicy.ts に書かない）。 */
+review.get('/wants.csv', async (c) => {
+  const { wants } = await listWants(c.env.DB, WANT_CSV_MAX, 0);
+  return c.body(wantsCsv(wants), 200, {
+    'Content-Type': 'text/csv; charset=utf-8',
+    'Content-Disposition': `attachment; filename="ludion-wants-${new Date().toISOString().slice(0, 10)}.csv"`,
+  });
+});
 
 /** 審査待ちの一覧。古い順。 */
 review.get('/queue', async (c) => {

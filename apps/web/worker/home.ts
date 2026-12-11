@@ -8,6 +8,7 @@ import { CANONICAL_ORIGIN, canonicalUrl } from './cachePolicy';
 import { listApprovedWorks } from './catalog';
 import type { Env } from './env';
 import { siteImage } from './pages';
+import { isSoon } from './siteMode';
 import { renderDocument } from './ssr';
 
 const HOME_URL = canonicalUrl('/');
@@ -26,6 +27,11 @@ const STRUCTURED_DATA = [
 ];
 
 export async function renderHome(c: Context<{ Bindings: Env }>): Promise<Response> {
+  // 準備中（SOON001）：準備中のページ。作品の一覧は読まず、HTML にも入れない
+  if (isSoon(c.env)) {
+    const { soon } = copyFor(localeOfPath(c.req.path));
+    return renderDocument(c, { head: { title: soon.pageTitle, description: soon.description, path: '/' } });
+  }
   const { home } = copyFor(localeOfPath(c.req.path));
   return renderDocument(c, {
     works: await listApprovedWorks(c.env.DB),

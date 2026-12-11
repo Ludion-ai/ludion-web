@@ -61,6 +61,12 @@
   --text-key--line-height: 17px;
   --text-input: 16px;
   --text-input--line-height: 24px;
+  --text-hero: 56px;
+  --text-hero--line-height: 68px;
+  --text-hero-sm: 32px;
+  --text-hero-sm--line-height: 42px;
+  --text-lead: 20px;
+  --text-lead--line-height: 32px;
 
   --tracking-*: initial;
   --tracking-logo: -0.02em;

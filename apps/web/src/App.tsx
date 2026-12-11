@@ -1,12 +1,14 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
-import { Outlet, Route, Routes, useLocation } from 'react-router';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import { BottomTabs } from './components/BottomTabs';
 import { NoscriptSiteInfo } from './components/NoscriptSiteInfo';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
+import { SoonNarrow, SoonShell } from './components/SoonShell';
 import { AccountProvider } from './hooks/useAccount';
 import { OwnWorksProvider } from './hooks/useOwnWorks';
 import { usePageData } from './hooks/usePageData';
+import { useSoon } from './hooks/useSiteMode';
 import { trackLocationChange } from './lib/analytics';
 import { CreatorPage } from './pages/CreatorPage';
 import { Home } from './pages/Home';
@@ -15,12 +17,14 @@ import { AboutPage, PrivacyPage, TermsPage } from './pages/InfoPages';
 import { LoginPage, SignupPage } from './pages/LoginPage';
 import { NotFound } from './pages/NotFound';
 import { LikedPage, SavedPage } from './pages/SavedPage';
+import { SoonPage } from './pages/SoonPage';
 import { WorkPage } from './pages/WorkPage';
 
 // 作り手の画面は、ホームの JS に足さない
 const PostPage = lazy(() => import('./pages/PostPage').then((module) => ({ default: module.PostPage })));
 const MyWorksPage = lazy(() => import('./pages/MyWorksPage').then((module) => ({ default: module.MyWorksPage })));
 const ReviewPage = lazy(() => import('./pages/ReviewPage').then((module) => ({ default: module.ReviewPage })));
+const WantsPage = lazy(() => import('./pages/WantsPage').then((module) => ({ default: module.WantsPage })));
 
 const Later = ({ children }: { children: ReactNode }) => <Suspense fallback={null}>{children}</Suspense>;
 
@@ -50,7 +54,33 @@ function Shell() {
   );
 }
 
+/**
+ * 準備中の道（SOON001）。Worker が通す画面（worker/siteMode.ts の SOON_PAGES）と同じ。
+ * ほかの道は Worker が / へ移す。ページの中のリンクで来たときも、ここで / へ移す。
+ */
+function SoonApp() {
+  return (
+    <Routes>
+      <Route element={<SoonShell />}>
+        <Route index element={<SoonPage />} />
+        <Route element={<SoonNarrow />}>
+          <Route path="login" element={<LoginPage />} />
+          <Route path="account" element={<AccountPage />} />
+          <Route path="account/delete" element={<AccountDeletePage />} />
+          <Route path="admin/wants" element={<UnlessNotFound><WantsPage /></UnlessNotFound>} />
+          <Route path="privacy" element={<PrivacyPage />} />
+          <Route path="about" element={<AboutPage />} />
+          <Route path="terms" element={<TermsPage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  );
+}
+
 export function App() {
+  const soon = useSoon();
+  if (soon) return <SoonApp />;
   return (
     <Routes>
       <Route element={<Shell />}>
@@ -66,6 +96,7 @@ export function App() {
         <Route path="account/works" element={<Later><MyWorksPage /></Later>} />
         <Route path="new" element={<UnlessNotFound><PostPage /></UnlessNotFound>} />
         <Route path="admin/review" element={<UnlessNotFound><ReviewPage /></UnlessNotFound>} />
+        <Route path="admin/wants" element={<UnlessNotFound><WantsPage /></UnlessNotFound>} />
         <Route path="account/delete" element={<AccountDeletePage />} />
         <Route path="privacy" element={<PrivacyPage />} />
         <Route path="about" element={<AboutPage />} />

@@ -13,6 +13,7 @@ import { survivesHtmlText } from '../src/lib/codeText';
 import type { Work } from '../src/data/works';
 import { canonicalUrl } from './cachePolicy';
 import type { Env } from './env';
+import { isSoon } from './siteMode';
 
 const ROOT = '<div id="root"></div>';
 const ROOT_OPEN = '<div id="root">';
@@ -115,7 +116,10 @@ export interface DocumentOptions {
 }
 
 export async function renderDocument(c: Context<{ Bindings: Env }>, options: DocumentOptions): Promise<Response> {
-  const { works = null, page = null, head: pageHead, status = 200 } = options;
+  const { works = null, page = null, status = 200 } = options;
+  // 準備中（SOON001）は、共有の画像を付けない（サイトの1枚は UI の作品の一覧の絵）
+  const soon = isSoon(c.env);
+  const pageHead = soon && options.head ? { ...options.head, image: undefined } : options.head;
   const url = new URL(c.req.url);
   // index.html はビルドの結果（開発では Vite が変換したもの）
   const templateResponse = await c.env.ASSETS.fetch(new Request(new URL('/', url)));
@@ -124,9 +128,11 @@ export async function renderDocument(c: Context<{ Bindings: Env }>, options: Doc
   if (tail === undefined) throw new Error(`index.html に ${ROOT} がない（${templateResponse.status}）`);
   const locale = localeOfPath(url.pathname);
   const withHead = pageHead ? head.replace(TITLE, () => headTags(pageHead, locale)) : head;
-  const documentHead = locale === 'en' ? withHead.replace('<html lang="ja">', '<html lang="en">') : withHead;
+  const localized = locale === 'en' ? withHead.replace('<html lang="ja">', '<html lang="en">') : withHead;
+  // 準備中の印。ブラウザの React が、Worker と同じ形で載るために読む（src/hooks/useSiteMode.tsx）。開いた形の HTML は1文字も変えない
+  const documentHead = soon ? localized.replace('<html lang="', '<html data-site="soon" lang="') : localized;
 
-  const app = await renderApp({ location: url.pathname + url.search, works, page });
+  const app = await renderApp({ location: url.pathname + url.search, works, page, soon });
   const data = [
     works ? `<script type="application/json" id="ld-works">${embedJson(works)}</script>` : '',
     page ? `<script type="application/json" id="ld-page">${embedJson(pageJson(page))}</script>` : '',
