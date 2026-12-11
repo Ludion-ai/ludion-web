@@ -70,14 +70,31 @@ for (const [width, height] of [
     await shot(page, 'landing-ja', width);
     await page.goto('/en');
     await shot(page, 'landing-en', width);
+    // 作る：1つずつ聞く4つの画面と、送った後
     await page.goto('/make');
-    await shot(page, 'make-ja', width);
+    await shot(page, 'make-1-ja', width);
+    const make = page.locator('[data-make]');
+    await make.getByLabel('欲しい物').fill('見本：机の上に置ける、小さな時計。\n朝だけ、やさしく光ってほしい。');
+    await make.getByRole('button', { name: '次へ' }).click();
+    await make.getByRole('radio', { name: '代わりの物を使っている' }).check();
+    await make.getByLabel('なぜ欲しいか').fill('スマホを見ないで、時間だけ知りたい。');
+    await shot(page, 'make-2-ja', width);
+    await make.getByRole('button', { name: '次へ' }).click();
+    await make.getByLabel('払ってよい値段').fill('5,000');
+    await shot(page, 'make-3-ja', width);
+    await make.getByRole('button', { name: '次へ' }).click();
+    await shot(page, 'make-4-ja', width);
+    await make.getByRole('button', { name: '送る' }).click();
+    await expect(make).toHaveAttribute('data-step', 'done');
+    await shot(page, 'make-done-ja', width);
     await page.goto('/products');
     await shot(page, 'products-empty-ja', width);
     // 見本を棚に置いて撮り、撮ったら棚から下ろす
     expect((await visitor.post('/api/review/products', { ...SAMPLE, status: 'listed' })).status).toBe(200);
     await page.goto('/products');
     await shot(page, 'products-ja', width);
+    await page.goto('/');
+    await shot(page, 'landing-shelf-ja', width);
     await page.goto(`/products/${SAMPLE.id}`);
     await shot(page, 'product-ja', width);
     expect((await visitor.post('/api/review/products', { ...SAMPLE, status: 'draft' })).status).toBe(200);

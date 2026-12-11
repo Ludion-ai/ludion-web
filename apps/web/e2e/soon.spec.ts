@@ -18,6 +18,7 @@ import { ownOrigin, Visitor } from './visitor';
 const WEB = join(import.meta.dirname, '..');
 const WRANGLER = join(WEB, '../../node_modules/wrangler/bin/wrangler.js');
 const PERSIST = process.env.LD_TEST_SOON_PERSIST_DIR!;
+const FAKE_GITHUB = `http://localhost:${process.env.LD_TEST_GITHUB_PORT}`;
 
 test.beforeEach(async ({ page }) => {
   await keepLocal(page);
@@ -283,15 +284,163 @@ test.describe('運営', () => {
     await expect(page.locator('[data-site-mode]')).toHaveAttribute('data-site-mode', 'soon');
   });
 
-  test('作る場所から送れる（運営）', async ({ page }) => {
+  test('作る場所：1つずつ聞いて、確かめてから送る。控えは、この端末にだけ残る', async ({ page }) => {
     const mark = `soon-make-${Date.now()}`;
+    const text = copy.site.make;
+    const form = copy.soon.want;
+    const carrying: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes(mark) || (request.postData() ?? '').includes(mark)) carrying.push(`${request.method()} ${new URL(request.url()).pathname}`);
+    });
     await signIn(page, await visitorOf('operator'));
     await page.goto('/make');
-    const form = page.locator('[data-want]');
-    await form.getByLabel(copy.soon.want.want).fill(`${mark} 犬の首輪の灯り`);
-    await form.getByRole('button', { name: copy.soon.want.submit }).click();
-    await expect(page.getByRole('status').filter({ hasText: copy.soon.want.thanks })).toBeVisible();
+    const make = page.locator('[data-make]');
+    const next = make.getByRole('button', { name: text.next });
+
+    // 1：欲しい物。空のままでは進まない。主な動作のボタンは1つ
+    await expect(make).toHaveAttribute('data-step', 'want');
+    await expect(make.locator('[data-progress]')).toHaveText(text.progress(1, 4));
+    await expect(make.locator('button[type="submit"]')).toHaveCount(1);
+    await expect(make.locator('[data-make-note]')).toContainText(text.note);
+    await next.click();
+    await expect(make.getByRole('alert')).toHaveText(form.errors.want);
+    await make.getByLabel(form.want).fill(`${mark} 犬の首輪の灯り`);
+    await next.click();
+
+    // 2：今はどうしているか（選ばなくても進める）。題へフォーカスが移る
+    await expect(make).toHaveAttribute('data-step', 'now');
+    await expect(make.getByRole('heading', { level: 1 })).toBeFocused();
+    await make.getByRole('radio', { name: form.nowDoingOptions.substitute }).check();
+    await make.getByLabel(form.why).fill('夜の散歩で見えない');
+    // 戻っても、書いたものは残る
+    await make.getByRole('button', { name: text.back }).click();
+    await expect(make.getByLabel(form.want)).toHaveValue(`${mark} 犬の首輪の灯り`);
+    await next.click();
+    await expect(make.getByRole('radio', { name: form.nowDoingOptions.substitute })).toBeChecked();
+    await next.click();
+
+    // 3：値段。数字でなければ、その場で知らせる
+    await expect(make).toHaveAttribute('data-step', 'price');
+    await make.getByLabel(form.price).fill('たくさん');
+    await next.click();
+    await expect(make.getByRole('alert')).toHaveText(form.errors.price);
+    await make.getByLabel(form.price).fill('3,500');
+    await make.getByLabel(form.x).fill('@make_person');
+    await next.click();
+
+    // 4：確かめる。ここまで、何も送っていない
+    await expect(make).toHaveAttribute('data-step', 'confirm');
+    expect(d1(`SELECT id FROM wants WHERE want LIKE '${mark}%'`)).toHaveLength(0);
+    const summary = make.locator('[data-summary]');
+    await expect(summary).toContainText(`${mark} 犬の首輪の灯り`);
+    await expect(summary).toContainText(form.nowDoingOptions.substitute);
+    await expect(summary).toContainText('夜の散歩で見えない');
+    await expect(summary).toContainText(copy.wants.yen(3500));
+    await expect(summary).toContainText('@make_person');
+    await expect(make.locator('[data-make-note]')).toContainText(text.note);
+    await make.getByRole('button', { name: form.submit }).click();
+
+    // 送った後：お礼と、この端末の控え。主な動作は「商品を見る」
+    await expect(make).toHaveAttribute('data-step', 'done');
+    await expect(make.getByRole('status')).toHaveText(form.thanks);
+    await expect(make.getByRole('link', { name: text.done.seeProducts })).toHaveAttribute('href', '/products');
+    const rows = d1<Record<string, unknown>>(`SELECT * FROM wants WHERE want LIKE '${mark}%'`);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ want: `${mark} 犬の首輪の灯り`, why: '夜の散歩で見えない', now_doing: 'substitute', price_yen: 3500, x_handle: 'make_person', lang: 'ja' });
+    // 行に、送った人（運営の handle や番号）は入らない
+    expect(JSON.stringify(rows[0])).not.toContain(SOON_PEOPLE.operator.handle);
+    // 中身を持った要求は、POST /api/want の1つだけ（URL にも、ほかの所にも出さない）
+    expect(carrying).toEqual(['POST /api/want']);
+
+    // 控えは読み直しても残る（この端末のブラウザの中）。Worker の HTML には入っていない
+    await page.reload();
+    const record = page.locator('[data-sent]');
+    await expect(record.locator('[data-sent-item]').first()).toContainText(`${mark} 犬の首輪の灯り`);
+    await expect(record.locator('[data-sent-item]').first()).toContainText(copy.wants.yen(3500));
+    expect(await (await page.request.get('/make')).text()).not.toContain(mark);
+    // 消せる
+    await record.getByRole('button', { name: text.sent.clear }).click();
+    await expect(page.locator('[data-sent]')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('ld-sent-wants'))).toBeNull();
+    // サーバーの行は、そのまま（控えを消しても、送った物は取り消さない）
     expect(d1(`SELECT id FROM wants WHERE want LIKE '${mark}%'`)).toHaveLength(1);
+  });
+
+  test('作る場所（英語）：英語で聞き、言語は en で置く', async ({ page }) => {
+    const mark = `soon-make-en-${Date.now()}`;
+    const text = copyEn.site.make;
+    await signIn(page, await visitorOf('operator'));
+    await page.goto('/en/make');
+    const make = page.locator('[data-make]');
+    await make.getByLabel(copyEn.soon.want.want).fill(`${mark} a tiny desk clock`);
+    for (let step = 0; step < 3; step += 1) await make.getByRole('button', { name: text.next }).click();
+    await expect(make.locator('[data-summary]')).toContainText(text.none);
+    await make.getByRole('button', { name: copyEn.soon.want.submit }).click();
+    await expect(make.getByRole('status')).toHaveText(copyEn.soon.want.thanks);
+    expect(d1<Record<string, unknown>>(`SELECT * FROM wants WHERE want LIKE '${mark}%'`)[0]).toMatchObject({ lang: 'en', why: null, now_doing: null, price_yen: null, x_handle: null });
+  });
+
+  test('準備中のページから、アカウント、ログインと進むと、運営は新しいサイトに入る', async ({ page }) => {
+    await page.context().addCookies([{ name: 'fake_user', value: SOON_PEOPLE.operator.login, url: FAKE_GITHUB }]);
+    await page.goto('/');
+    await expect(page.locator('[data-want]')).toBeVisible();
+    await expect(page.locator('[data-landing]')).toHaveCount(0);
+    await page.getByRole('contentinfo').getByRole('link', { name: copy.soon.account }).click();
+    await expect(page).toHaveURL(/\/login\?next=/);
+    await page.getByRole('link', { name: copy.login.github }).click();
+    await expect(page).toHaveURL(/\/account$/);
+    // アカウントのページも、運営には新しいサイトの骨組みで出る（上に「作る」「商品」）
+    await expect(page.getByRole('navigation', { name: copy.site.nav.label }).getByRole('link', { name: copy.site.nav.make })).toBeVisible();
+    await page.getByRole('link', { name: copy.brand }).first().click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator('[data-landing] h1')).toBeVisible();
+    await expect(page.locator('[data-want]')).toHaveCount(0);
+  });
+
+  test('運営の画面から商品を置く：棚、LP、運営の入口の数に出る', async ({ page }) => {
+    const operator = await visitorOf('operator');
+    const id = `e2e-form-${Date.now()}`;
+    const text = copy.site.ops.form;
+    await signIn(page, operator);
+    await page.goto('/admin/products');
+    const form = page.locator('[data-product-form="new"]');
+    await form.getByLabel(text.id).fill(id);
+    await form.getByLabel(text.name, { exact: true }).fill('画面から置いた時計');
+    await form.getByLabel(text.tagline, { exact: true }).fill('机の上で時を知る');
+    await form.getByLabel(text.price).fill('6200');
+    await form.getByLabel(text.nameEn).fill('A clock placed from the page');
+    await form.getByRole('checkbox', { name: text.listed }).check();
+    await form.getByRole('button', { name: text.save }).click();
+    await expect(page.locator(`[data-product-row="${id}"]`)).toContainText('画面から置いた時計');
+    await expect(page.locator(`[data-product-row="${id}"]`)).toContainText(text.listedMark);
+    expect(d1<Record<string, unknown>>(`SELECT * FROM products WHERE id = '${id}'`)[0]).toMatchObject({ name: '画面から置いた時計', tagline: '机の上で時を知る', price_yen: 6200, name_en: 'A clock placed from the page', status: 'listed' });
+
+    try {
+      // 棚と、LP の「棚にある物」
+      await page.goto('/products');
+      await expect(page.locator(`[data-product="${id}"]`)).toContainText('画面から置いた時計');
+      await expect(page.locator(`[data-product="${id}"]`)).toContainText(copy.site.products.price(6200));
+      const listed = d1<{ id: string }>(`SELECT id FROM products WHERE status = 'listed' ORDER BY sort, id`).map((row) => row.id);
+      await page.goto('/');
+      const shelf = page.locator('[data-landing] [data-shelf]');
+      await expect(shelf.getByRole('link', { name: copy.site.landing.shelf.all })).toHaveAttribute('href', '/products');
+      // LP に出すのは、棚の先頭の3つまで
+      await expect(shelf.locator('li')).toHaveCount(Math.min(3, listed.length));
+      if (listed.indexOf(id) < 3) await expect(shelf).toContainText('画面から置いた時計');
+      // 運営の入口の数
+      const counts = d1<{ wants: number; listed: number; drafts: number }>(
+        `SELECT (SELECT COUNT(*) FROM wants) AS wants, (SELECT COUNT(*) FROM products WHERE status = 'listed') AS listed, (SELECT COUNT(*) FROM products WHERE status <> 'listed') AS drafts`,
+      )[0];
+      await page.goto('/admin');
+      await expect(page.locator('[data-count="products"]')).toHaveText(copy.site.ops.counts.products(counts.listed, counts.drafts));
+      await expect(page.locator('[data-count="wants"]')).toHaveText(copy.site.ops.counts.wants(counts.wants));
+    } finally {
+      // ほかのテストと絵のために、棚から下ろしておく（行は消さない）
+      expect((await operator.post('/api/review/products', { id, name: '画面から置いた時計', status: 'draft' })).status).toBe(200);
+    }
+    await page.goto('/');
+    await expect(page.locator('[data-landing]')).toBeVisible();
+    await expect(page.locator('[data-landing]')).not.toContainText('画面から置いた時計');
   });
 
   test('商品の棚：運営が置いたものだけが並ぶ。下書きは見えない。英語は英語の名前', async ({ page }) => {

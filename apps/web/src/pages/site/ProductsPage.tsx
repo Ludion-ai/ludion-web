@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { PRIMARY_BUTTON, WantForm } from '../../components/WantForm';
+import { addSent } from '../../lib/sentWants';
 import { useCopy } from '../../hooks/useCopy';
 import { usePageData } from '../../hooks/usePageData';
 import { NotFound } from '../NotFound';
@@ -99,7 +100,14 @@ export function ProductPage() {
           <>
             <h2 className="text-title font-bold text-site-fg md:text-hero-sm">{text.wantHeading}</h2>
             <div className="mt-10 md:mt-14">
-              <WantForm onSent={() => setSent(true)} initialWant={text.wantText(product.name)} />
+              <WantForm
+                onSent={(sentWant) => {
+                  // 「作る」の画面で見返せるように、この端末に控えを残す
+                  addSent(sentWant);
+                  setSent(true);
+                }}
+                initialWant={text.wantText(product.name)}
+              />
             </div>
           </>
         )}

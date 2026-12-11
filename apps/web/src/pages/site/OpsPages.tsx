@@ -36,9 +36,15 @@ export function OpsPage() {
       <nav className="mt-10 border-t border-site-line">
         <Link to="/admin/wants" reloadDocument className={ROW_LINK}>
           {text.wants}
+          <span data-count="wants" className="text-body font-normal text-site-fg-2">
+            {text.counts.wants(page.counts.wants)}
+          </span>
         </Link>
         <Link to="/admin/products" reloadDocument className={ROW_LINK}>
           {text.products}
+          <span data-count="products" className="text-body font-normal text-site-fg-2">
+            {text.counts.products(page.counts.listed, page.counts.drafts)}
+          </span>
         </Link>
       </nav>
     </div>

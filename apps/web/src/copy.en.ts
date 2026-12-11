@@ -982,6 +982,7 @@ ${code}
         { title: 'A factory makes it and delivers it.', body: 'Even a single one. The finished thing arrives in your hands.' },
       ],
       freedom: ['What you make and how you use it ', 'is up to you.'],
+      shelf: { title: 'On the shelf', all: 'All products' },
       status: {
         title: 'We’re getting ready now.',
         body: 'Design and manufacturing haven’t started yet. Right now we’re asking what you want. What we hear decides what we make and in what order.',
@@ -993,7 +994,26 @@ ${code}
       title: ['What do ', 'you want?'],
       lead: 'It can be something no store sells. Write it in your own words.',
       note: 'We’re getting ready now. Sending this is not an order, and it costs nothing.',
-      again: 'Write another',
+      again: 'Tell us another',
+      steps: {
+        want: { title: ['What do ', 'you want?'], lead: 'It can be something no store sells. Write it in your own words.' },
+        now: { title: ['What do you ', 'do now?'], lead: 'Pick the closest one. You can go on without picking.' },
+        price: { title: ['How much ', 'would you pay?'], lead: 'A rough number is fine. You can leave it empty.' },
+        confirm: { title: ['This is what ', 'we’ll hear.'], lead: 'Use “Back” to change anything.' },
+      },
+      progress: (step: number, total: number) => `${step} / ${total}`,
+      next: 'Next',
+      back: 'Back',
+      none: 'Not written',
+      done: {
+        lead: 'What we hear decides what we make and in what order.',
+        seeProducts: 'See products',
+      },
+      sent: {
+        heading: 'Sent from this device',
+        note: 'This record stays only in this device’s browser. Ludion doesn’t keep who sent it.',
+        clear: 'Clear the record',
+      },
     },
     products: {
       pageTitle: 'Products · Ludion',
@@ -1022,6 +1042,10 @@ ${code}
       modeNote: 'SITE_MODE in apps/web/wrangler.jsonc decides this. To change it, change the value and deploy.',
       wants: 'Wants',
       products: 'Manage products',
+      counts: {
+        wants: (count: number) => `${count}`,
+        products: (listed: number, drafts: number) => `${listed} on the shelf, ${drafts} drafts`,
+      },
       productsTitle: 'Manage products · Ludion',
       productsHeading: 'Manage products',
       productsNote: 'Put only things you will really offer. Unchecking “On the shelf” takes it off the shelf (it isn’t deleted).',
@@ -1093,6 +1117,7 @@ ${code}
         'Because it isn’t linked to an account, we can’t tell which entry is yours after you send it. If you want one deleted, tell us what you wrote at the address below.',
         'A count for rate limiting: we count how many were sent per key, a hash of the IP with a secret value and the date (it can’t be turned back into the IP, and it becomes a different key the next day). It is deleted after 2 days. The key is not attached to what you wrote.',
         'What you write in the form is not sent to Google Analytics.',
+        'What you send from “Make” and from a product page leaves a record (what you want, the price and the day) only in your device’s browser, up to 20 items. It is not sent to our servers. You can clear it with “Clear the record” on the “Make” page.',
       ],
     },
     notStored: {

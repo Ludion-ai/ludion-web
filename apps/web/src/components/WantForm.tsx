@@ -3,17 +3,17 @@ import { Link } from 'react-router';
 import { useCopy, useLocale } from '../hooks/useCopy';
 import { NOW_DOING, WANT_LIMITS_TEXT, postWant, type NowDoing } from '../lib/want';
 
-const LABEL = 'block text-body font-semibold text-site-fg';
-const OPTIONAL = 'ml-2 text-small font-normal text-site-fg-2';
-const FIELD = 'w-full rounded-control border border-transparent bg-site-field px-4 text-input text-site-fg placeholder:text-site-fg-2 focus-visible:border-site-primary';
+export const LABEL = 'block text-body font-semibold text-site-fg';
+export const OPTIONAL = 'ml-2 text-small font-normal text-site-fg-2';
+export const FIELD = 'w-full rounded-control border border-transparent bg-site-field px-4 text-input text-site-fg placeholder:text-site-fg-2 focus-visible:border-site-primary';
 /** 主な動作のボタン（新しいサイトでは、1つの画面に1つだけ置く）。 */
 export const PRIMARY_BUTTON = 'inline-flex h-12 min-w-[200px] items-center justify-center rounded-chip bg-site-primary px-10 text-input font-semibold text-site-bg disabled:opacity-60';
 
 /** 字の数（worker/want.ts と同じ数え方）。 */
-const lengthOf = (text: string) => [...text].length;
+export const lengthOf = (text: string) => [...text].length;
 
 /** 値段の欄の文字を円の整数にする。全角の数字と区切りの , も受ける。空は null、読めなければ 'invalid'。 */
-function parsePrice(text: string): number | null | 'invalid' {
+export function parsePrice(text: string): number | null | 'invalid' {
   const plain = text
     .trim()
     .replace(/[０-９]/g, (digit) => String.fromCharCode(digit.charCodeAt(0) - 0xfee0))
@@ -31,7 +31,7 @@ type Problem = 'want' | 'why' | 'price' | 'x' | 'limited' | 'failed';
  * 最初に見せるのは、欲しい物と、払ってよい値段と、送るボタンだけ。ほかの任意の項目は「もう少し教える」で開く。
  * 中身は本文だけに入れ、URL にも GA4 にも送らない。
  */
-export function WantForm({ onSent, initialWant = '' }: { onSent: () => void; initialWant?: string }) {
+export function WantForm({ onSent, initialWant = '' }: { onSent: (sent: { want: string; price_yen: number | null }) => void; initialWant?: string }) {
   const text = useCopy().soon.want;
   const locale = useLocale();
   const id = useId();
@@ -64,7 +64,7 @@ export function WantForm({ onSent, initialWant = '' }: { onSent: () => void; ini
     setBusy(true);
     try {
       const answer = await postWant({ want: wanted, why: why.trim(), now_doing: nowDoing, price_yen: priceYen, x_handle: xHandle, lang: locale });
-      if (answer === 'ok') onSent();
+      if (answer === 'ok') onSent({ want: wanted, price_yen: priceYen });
       else setProblem(answer === 'limited' ? 'limited' : answer === 'invalid' ? 'want' : 'failed');
     } catch {
       setProblem('failed');

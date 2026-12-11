@@ -175,8 +175,10 @@ export function redirectSaved(c: PageContext): Response {
 
 /** アカウントのページ。中身はブラウザが API で読む（GET /api/account など）。HTML は枠だけで、人によって変えない。 */
 export async function renderAccountPage(c: PageContext): Promise<Response> {
-  if (!(await getSessionUser(c))) return c.redirect(`${localizedPath(localeOfPath(c.req.path), '/login')}?next=${encodeURIComponent(c.req.path)}`);
-  return renderDocument(c, { head: { title: copyOf(c).account.pageTitle } });
+  const user = await getSessionUser(c);
+  if (!user) return c.redirect(`${localizedPath(localeOfPath(c.req.path), '/login')}?next=${encodeURIComponent(c.req.path)}`);
+  // 作り直しのあいだ（soon）、運営には新しいサイトの骨組み（上に「作る」「商品」）で出す。このページはキャッシュしないので、人で変えてよい
+  return renderDocument(c, { inside: user.isOperator === true, head: { title: copyOf(c).account.pageTitle } });
 }
 
 /** 作品を置く画面（docs/tasks/T021.md 段階 B）。ログインが要る。中身はブラウザが作る。HTML は人によって変えず、キャッシュしない。 */
@@ -230,7 +232,14 @@ export async function renderProductPage(c: PageContext): Promise<Response> {
 export async function renderOpsPage(c: PageContext): Promise<Response> {
   const mode = siteModeOf(c.env);
   if (mode === 'open' || !(await getSessionUser(c))?.isOperator) return renderNotFound(c);
-  return renderDocument(c, { inside: true, page: { kind: 'ops', mode }, head: { title: copyOf(c).site.ops.pageTitle } });
+  // 入口に、たまっている数を出す（欲しい物、棚の商品、下書き）
+  const [wants, products] = await c.env.DB.batch<{ n: number; listed: number | null }>([
+    c.env.DB.prepare('SELECT COUNT(*) AS n, NULL AS listed FROM wants'),
+    c.env.DB.prepare(`SELECT COUNT(*) AS n, SUM(status = 'listed') AS listed FROM products`),
+  ]);
+  const listed = products.results[0]?.listed ?? 0;
+  const counts = { wants: wants.results[0]?.n ?? 0, listed, drafts: (products.results[0]?.n ?? 0) - listed };
+  return renderDocument(c, { inside: true, page: { kind: 'ops', mode, counts }, head: { title: copyOf(c).site.ops.pageTitle } });
 }
 
 /** 商品の出し入れ。運営だけ。中身はブラウザが API で読む。 */

@@ -8,11 +8,14 @@ import { CANONICAL_ORIGIN, canonicalUrl } from './cachePolicy';
 import { listApprovedWorks } from './catalog';
 import type { Env } from './env';
 import { siteImage } from './pages';
+import { listProducts } from './products';
 import { siteModeOf } from './siteMode';
 import { canEnter } from './siteView';
 import { renderDocument } from './ssr';
 
 const HOME_URL = canonicalUrl('/');
+/** LP に見せる商品の数。 */
+const LANDING_PRODUCTS = 3;
 
 /** 検索エンジンに、サイトの名前と運営を伝える。 */
 const STRUCTURED_DATA = [
@@ -35,6 +38,8 @@ export async function renderHome(c: Context<{ Bindings: Env }>): Promise<Respons
     const inside = await canEnter(c);
     const response = await renderDocument(c, {
       inside,
+      // LP には、棚の先頭の商品を少しだけ見せる（運営が棚に並べたものだけ。なければ出さない）
+      ...(inside ? { page: { kind: 'landing' as const, products: (await listProducts(c.env.DB, localeOfPath(c.req.path))).slice(0, LANDING_PRODUCTS) } } : {}),
       head: inside ? { title: site.landing.pageTitle, description: site.landing.description, path: '/' } : { title: soon.pageTitle, description: soon.description, path: '/' },
     });
     // "soon" の / は、運営とほかの人で中身が違う。キャッシュのキーに cookie は入らないので、どちらも残さない（cachePolicy.ts）

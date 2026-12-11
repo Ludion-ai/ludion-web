@@ -40,7 +40,8 @@ export function SoonShell() {
   return (
     <div data-soon className="flex min-h-dvh flex-col">
       <header className="flex h-16 items-center justify-between gap-4 px-6 md:h-header md:px-10">
-        <Link to="/" reloadDocument={inside} className="rounded-key text-logo font-extrabold tracking-logo text-site-fg">
+        {/* / は、人によって出すものが違う（準備中のページか、新しいサイトの入口）。Worker に決めさせるので、いつも読み直す */}
+        <Link to="/" reloadDocument className="rounded-key text-logo font-extrabold tracking-logo text-site-fg">
           {copy.brand}
         </Link>
         <div className="flex items-center gap-5 md:gap-8">
@@ -72,7 +73,7 @@ export function SoonShell() {
             {copy.siteInfo.terms}
           </Link>
           {/* 今の利用者のため。ログインしていなければ、行った先がログインの画面へ送る */}
-          <Link to="/account" reloadDocument={inside} className={FOOT_LINK}>
+          <Link to="/account" reloadDocument className={FOOT_LINK}>
             {copy.soon.account}
           </Link>
           {operator && (
