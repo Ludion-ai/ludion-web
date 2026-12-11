@@ -4,6 +4,7 @@
 // - "live"（全員に出す）と "open"（今までのサイト）は、Worker を直に呼んで確かめる
 // 欲しい物の欄（送る、400、429、表の列、一覧と CSV）は want.spec.ts
 
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -494,6 +495,39 @@ test.describe('運営', () => {
 });
 
 // ---------------------------------------------------------------- live と open（Worker を直に呼ぶ）
+
+test.describe('見た目の決まり（準備中のページと、新しいサイトの中）', () => {
+  /** axe-core の critical と serious、横へのはみ出し、h1 の数を確かめる。 */
+  async function check(page: Page, path: string, width: number) {
+    await page.goto(path);
+    await expect(page.locator('h1'), `${width} ${path}`).toHaveCount(1);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    const blocking = violations
+      .filter((v) => v.impact === 'critical' || v.impact === 'serious')
+      .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+    expect(blocking, `${width} ${path}`).toEqual([]);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `${width} ${path}`).toBeLessThanOrEqual(0);
+  }
+
+  for (const { width, height } of [
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+  ]) {
+    test(`幅${width}：準備中のページ、ログイン、決まりのページ`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      for (const path of ['/', '/en', '/login', '/privacy']) await check(page, path, width);
+    });
+
+    test(`幅${width}：新しいサイトの中（LP、作る、商品、運営の画面、アカウント）`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await signIn(page, await visitorOf('operator'));
+      for (const path of ['/', '/en', '/make', '/en/make', '/products', '/admin', '/admin/wants', '/admin/products', '/account']) {
+        await check(page, path, width);
+      }
+    });
+  }
+});
 
 test.describe('live（全員に出す）と open（今までのサイト）', () => {
   async function loadApp() {
