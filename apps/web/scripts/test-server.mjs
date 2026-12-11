@@ -6,12 +6,15 @@
 // - LD_TEST_ACCOUNTS_PORT：開発のデータ全部（ログイン、いいね、しおりのテスト。いいねの数が動くので分ける）
 // - LD_TEST_MIGRATION_PORT：今の本番と同じ形の行を 0001 の形で入れ、本番と同じ migrations apply で移したもの（docs/tasks/T020.md「4」）
 // - LD_TEST_PASSKEY_PORT：seed の50作品（パスキーのテスト。localhost で開く）
+// - LD_TEST_SOON_PORT：SITE_MODE が "soon" のもの（準備中と、運営だけが入れる新しいサイトのテスト）。作品は入れず、前からいる人だけを入れる（scripts/soon-fixture.mjs）
+// ほかのサーバーは、SITE_MODE を "open"（今までのサイト）にして動かす。
 // どのサーバーの Worker も、ログインは手元の偽の GitHub（LD_TEST_GITHUB_PORT）と偽の Google（LD_TEST_GOOGLE_PORT）へ行く。
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MARK_0001_APPLIED, oldShapeSql } from './migration-fixture.mjs';
+import { soonPeopleSql } from './soon-fixture.mjs';
 
 const webDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const {
@@ -21,6 +24,8 @@ const {
   LD_TEST_ACCOUNTS_PERSIST_DIR: accountsDir,
   LD_TEST_MIGRATION_PERSIST_DIR: migrationDir,
   LD_TEST_PASSKEY_PERSIST_DIR: passkeyDir,
+  LD_TEST_SOON_PERSIST_DIR: soonDir,
+  LD_TEST_SOON_PORT: soonPort,
   LD_TEST_PORT: port,
   LD_TEST_UPLOAD_PORT: uploadPort,
   LD_TEST_PAGES_PORT: pagesPort,
@@ -30,6 +35,7 @@ const {
   LD_TEST_GITHUB_PORT: githubPort,
   LD_TEST_GOOGLE_PORT: googlePort,
 } = process.env;
+if (!soonDir || !soonPort) throw new Error('LD_TEST_SOON_PERSIST_DIR、LD_TEST_SOON_PORT が要る（playwright.config.ts が渡す）');
 if (!seededDir || !uploadDir || !pagesDir || !accountsDir || !migrationDir || !passkeyDir || !passkeyPort || !port || !uploadPort || !pagesPort || !accountsPort || !migrationPort || !githubPort || !googlePort) {
   throw new Error(
     'LD_PERSIST_DIR、LD_TEST_UPLOAD_PERSIST_DIR、LD_TEST_PAGES_PERSIST_DIR、LD_TEST_ACCOUNTS_PERSIST_DIR、LD_TEST_MIGRATION_PERSIST_DIR、LD_TEST_PASSKEY_PERSIST_DIR、LD_TEST_PASSKEY_PORT、LD_TEST_PORT、LD_TEST_UPLOAD_PORT、LD_TEST_PAGES_PORT、LD_TEST_ACCOUNTS_PORT、LD_TEST_MIGRATION_PORT、LD_TEST_GITHUB_PORT、LD_TEST_GOOGLE_PORT が要る（playwright.config.ts が渡す）',
@@ -43,7 +49,7 @@ if (!seededDir || !uploadDir || !pagesDir || !accountsDir || !migrationDir || !p
  */
 function writeTestVars() {
   const devVars = join(webDir, 'dist/ludion_web/.dev.vars');
-  const kept = existsSync(devVars) ? readFileSync(devVars, 'utf8').split('\n').filter((line) => line && !line.startsWith('GITHUB_') && !line.startsWith('GOOGLE_') && !line.startsWith('PASSKEY_') && !line.startsWith('RATE_KEY_SECRET') && !line.startsWith('POSTING_OPEN')) : [];
+  const kept = existsSync(devVars) ? readFileSync(devVars, 'utf8').split('\n').filter((line) => line && !line.startsWith('GITHUB_') && !line.startsWith('GOOGLE_') && !line.startsWith('PASSKEY_') && !line.startsWith('RATE_KEY_SECRET') && !line.startsWith('POSTING_OPEN') && !line.startsWith('SITE_MODE')) : [];
   // Chrome は 127.0.0.1 と localhost を別のサイトとして扱う。本物と同じく、GitHub から別のサイトとして戻ってくる
   const url = `http://localhost:${githubPort}`;
   const google = `http://localhost:${googlePort}`;
@@ -64,7 +70,20 @@ function writeTestVars() {
     // 投稿を開いた形で試す。閉じた形は e2e/post.spec.ts が Worker を直に呼んで確かめる
     `POSTING_OPEN='1'`,
   ];
-  writeFileSync(devVars, `${[...kept, ...fake].join('\n')}\n`);
+  // 今までのテストは、今までのサイト（open）で流す。準備中（soon）は、下の写しで別のサーバーにする
+  writeFileSync(devVars, `${[...kept, ...fake, `SITE_MODE='open'`].join('\n')}\n`);
+  // 準備中のサーバーは、ビルドの写しを自分の .dev.vars で動かす（.dev.vars は1つのビルドに1つなので）
+  const soonBuild = join(webDir, 'dist/ludion_web_soon');
+  rmSync(soonBuild, { recursive: true, force: true });
+  cpSync(join(webDir, 'dist/ludion_web'), soonBuild, { recursive: true });
+  // wrangler dev は、routes があると Worker に見せる URL をその名前（本番の名前）に書き換える。
+  // ログインの戻り先が本番の名前になり、テストが本番へ要求を出してしまうので、写しからは routes を外す
+  const soonConfig = join(soonBuild, 'wrangler.json');
+  const { routes: _routes, ...config } = JSON.parse(readFileSync(soonConfig, 'utf8'));
+  writeFileSync(soonConfig, JSON.stringify(config));
+  // wrangler dev は、.dev.vars があると環境変数の ADMIN_TOKEN を読まない。.dev.vars に無いときは、テストの値を書く
+  const admin = !kept.some((line) => line.startsWith('ADMIN_TOKEN')) && process.env.ADMIN_TOKEN ? [`ADMIN_TOKEN='${process.env.ADMIN_TOKEN}'`] : [];
+  writeFileSync(join(soonBuild, '.dev.vars'), `${[...kept, ...fake, ...admin, `SITE_MODE='soon'`].join('\n')}\n`);
 }
 writeTestVars();
 
@@ -82,6 +101,7 @@ rmSync(pagesDir, { recursive: true, force: true });
 rmSync(accountsDir, { recursive: true, force: true });
 rmSync(migrationDir, { recursive: true, force: true });
 rmSync(passkeyDir, { recursive: true, force: true });
+rmSync(soonDir, { recursive: true, force: true });
 script('migrate.mjs', seededDir);
 script('seed-dev.mjs', seededDir, { LD_SEED_NO_FIXTURES: '1' });
 script('migrate.mjs', uploadDir);
@@ -104,6 +124,9 @@ d1(migrationDir, '--file', join(webDir, 'migrations/0001_init.sql'));
 d1(migrationDir, '--command', MARK_0001_APPLIED);
 d1(migrationDir, '--command', oldShapeSql());
 script('migrate.mjs', migrationDir);
+// 準備中のサーバー。新しい登録は止まるので、前からいる人を先に入れる
+script('migrate.mjs', soonDir);
+d1(soonDir, '--command', soonPeopleSql());
 
 const preview = (persistDir, listenPort) =>
   spawn(process.execPath, [bin('vite/bin/vite.js'), 'preview', '--host', '127.0.0.1', '--port', listenPort, '--strictPort'], {
@@ -112,9 +135,17 @@ const preview = (persistDir, listenPort) =>
     env: { ...process.env, LD_PERSIST_DIR: persistDir, LD_NO_INSPECTOR: '1' },
   });
 
+/** 準備中のサーバー。ビルドの写しを wrangler dev で動かす（vite preview は dist/ludion_web だけを読むので）。 */
+const soonServer = () =>
+  spawn(process.execPath, [bin('wrangler/bin/wrangler.js'), 'dev', '-c', join(webDir, 'dist/ludion_web_soon/wrangler.json'), '--ip', '127.0.0.1', '--port', soonPort, '--local-upstream', `127.0.0.1:${soonPort}`, '--upstream-protocol', 'http', '--persist-to', soonDir, '--inspector-port', '0', '--show-interactive-dev-session=false'], {
+    cwd: webDir,
+    stdio: ['ignore', 'inherit', 'inherit'],
+    env: { ...process.env, CI: '1' },
+  });
+
 const fakeGitHub = spawn(process.execPath, [join(webDir, 'scripts/fake-github.mjs')], { cwd: webDir, stdio: 'inherit' });
 const fakeGoogle = spawn(process.execPath, [join(webDir, 'scripts/fake-google.mjs')], { cwd: webDir, stdio: 'inherit' });
-const servers = [fakeGitHub, fakeGoogle, preview(seededDir, port), preview(uploadDir, uploadPort), preview(pagesDir, pagesPort), preview(accountsDir, accountsPort), preview(migrationDir, migrationPort), preview(passkeyDir, passkeyPort)];
+const servers = [fakeGitHub, fakeGoogle, preview(seededDir, port), preview(uploadDir, uploadPort), preview(pagesDir, pagesPort), preview(accountsDir, accountsPort), preview(migrationDir, migrationPort), preview(passkeyDir, passkeyPort), soonServer()];
 const stop = () => servers.forEach((server) => server.kill());
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);

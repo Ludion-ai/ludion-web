@@ -13,7 +13,7 @@ import { survivesHtmlText } from '../src/lib/codeText';
 import type { Work } from '../src/data/works';
 import { canonicalUrl } from './cachePolicy';
 import type { Env } from './env';
-import { isSoon } from './siteMode';
+import { siteModeOf } from './siteMode';
 
 const ROOT = '<div id="root"></div>';
 const ROOT_OPEN = '<div id="root">';
@@ -113,13 +113,19 @@ export interface DocumentOptions {
   status?: 200 | 404;
   /** 作品の枠があるページ（作品のページのほか、投稿と審査の画面）。今はヘッダーのスイッチがどのページにもあるので、見張りはどのページにも入る */
   frameGuard?: boolean;
+  /**
+   * 新しいサイトの中の画面として描く（SOON001）。"soon" のとき、道が運営だと確かめた後にだけ立てる（worker/siteView.ts）。
+   * 立てた応答は人によって変わるので、道の側でキャッシュさせない。"live" では、立てなくてもどの画面も中の形になる
+   */
+  inside?: boolean;
 }
 
 export async function renderDocument(c: Context<{ Bindings: Env }>, options: DocumentOptions): Promise<Response> {
   const { works = null, page = null, status = 200 } = options;
-  // 準備中（SOON001）は、共有の画像を付けない（サイトの1枚は UI の作品の一覧の絵）
-  const soon = isSoon(c.env);
-  const pageHead = soon && options.head ? { ...options.head, image: undefined } : options.head;
+  // 今までの形でないとき（SOON001）は、共有の画像を付けない（サイトの1枚は UI の作品の一覧の絵）
+  const mode = siteModeOf(c.env);
+  const site = mode === 'open' ? 'open' : mode === 'live' || options.inside ? 'inside' : 'soon';
+  const pageHead = site !== 'open' && options.head ? { ...options.head, image: undefined } : options.head;
   const url = new URL(c.req.url);
   // index.html はビルドの結果（開発では Vite が変換したもの）
   const templateResponse = await c.env.ASSETS.fetch(new Request(new URL('/', url)));
@@ -129,10 +135,11 @@ export async function renderDocument(c: Context<{ Bindings: Env }>, options: Doc
   const locale = localeOfPath(url.pathname);
   const withHead = pageHead ? head.replace(TITLE, () => headTags(pageHead, locale)) : head;
   const localized = locale === 'en' ? withHead.replace('<html lang="ja">', '<html lang="en">') : withHead;
-  // 準備中の印。ブラウザの React が、Worker と同じ形で載るために読む（src/hooks/useSiteMode.tsx）。開いた形の HTML は1文字も変えない
-  const documentHead = soon ? localized.replace('<html lang="', '<html data-site="soon" lang="') : localized;
+  // サイトの形の印（soon は準備中、inside は新しいサイトの中）。ブラウザの React が、Worker と同じ形で載るために読む（src/hooks/useSiteMode.tsx）。
+  // 開いた形の HTML は1文字も変えない
+  const documentHead = site === 'open' ? localized : localized.replace('<html lang="', `<html data-site="${site}" lang="`);
 
-  const app = await renderApp({ location: url.pathname + url.search, works, page, soon });
+  const app = await renderApp({ location: url.pathname + url.search, works, page, site });
   const data = [
     works ? `<script type="application/json" id="ld-works">${embedJson(works)}</script>` : '',
     page ? `<script type="application/json" id="ld-page">${embedJson(pageJson(page))}</script>` : '',

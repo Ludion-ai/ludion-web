@@ -15,6 +15,8 @@ import { findMovedCreator, getApprovedWork, getCreator, getCreatorTotals, getPri
 import type { Env } from './env';
 import { canPost, draftFrameUrls, loadRevisionFiles, ownedWork, privateCurrentRevision, revisionFile } from './revisions';
 import { getSessionUser } from './session';
+import { getProduct, listProducts } from './products';
+import { isSoon, siteModeOf } from './siteMode';
 import { renderDocument } from './ssr';
 import { loadOutline } from './outline';
 import { buildAbout, buildTree, loadHistory } from './workAbout';
@@ -197,7 +199,44 @@ export async function renderReviewPage(c: PageContext): Promise<Response> {
 export async function renderWantsPage(c: PageContext): Promise<Response> {
   const user = await getSessionUser(c);
   if (!user?.isOperator) return renderNotFound(c);
-  return renderDocument(c, { head: { title: copyOf(c).wants.pageTitle } });
+  return renderDocument(c, { inside: true, head: { title: copyOf(c).wants.pageTitle } });
+}
+
+// ---- 新しいサイトの中（SOON001）。"open" では、どれもないページ。"soon" では、道の手前（app.ts）で運営だけに絞ってある
+
+/** 作る場所。欲しい物を言う所。中身はブラウザが作る。 */
+export async function renderMakePage(c: PageContext): Promise<Response> {
+  if (!isSoon(c.env)) return renderNotFound(c);
+  return renderDocument(c, { inside: true, head: { title: copyOf(c).site.make.pageTitle, description: copyOf(c).site.make.description } });
+}
+
+/** 商品の棚。並んでいる商品を HTML に入れる。 */
+export async function renderProductsPage(c: PageContext): Promise<Response> {
+  if (!isSoon(c.env)) return renderNotFound(c);
+  const products = await listProducts(c.env.DB, localeOfPath(c.req.path));
+  return renderDocument(c, { inside: true, page: { kind: 'products', products }, head: { title: copyOf(c).site.products.pageTitle, description: copyOf(c).site.products.description } });
+}
+
+/** 商品の1つ。棚に並んでいなければ、ないページ。 */
+export async function renderProductPage(c: PageContext): Promise<Response> {
+  if (!isSoon(c.env)) return renderNotFound(c);
+  const product = await getProduct(c.env.DB, c.req.param('id') ?? '', localeOfPath(c.req.path));
+  // ここへ来るのは中に入れる人だけ（worker/app.ts の門）。ない商品も、中の形のないページで返す
+  if (!product) return renderDocument(c, { inside: true, page: { kind: 'not-found' }, head: { title: copyOf(c).notFound.pageTitle }, status: 404 });
+  return renderDocument(c, { inside: true, page: { kind: 'product', product }, head: { title: copyOf(c).site.products.productTitle(product.name), description: product.tagline ?? undefined } });
+}
+
+/** 運営の画面の入口。運営だけ。ほかの人には、ないページと同じ 404。 */
+export async function renderOpsPage(c: PageContext): Promise<Response> {
+  const mode = siteModeOf(c.env);
+  if (mode === 'open' || !(await getSessionUser(c))?.isOperator) return renderNotFound(c);
+  return renderDocument(c, { inside: true, page: { kind: 'ops', mode }, head: { title: copyOf(c).site.ops.pageTitle } });
+}
+
+/** 商品の出し入れ。運営だけ。中身はブラウザが API で読む。 */
+export async function renderProductsAdminPage(c: PageContext): Promise<Response> {
+  if (!isSoon(c.env) || !(await getSessionUser(c))?.isOperator) return renderNotFound(c);
+  return renderDocument(c, { inside: true, head: { title: copyOf(c).site.ops.productsTitle } });
 }
 
 /** サイトを表す1枚（apps/web/public/og-home.png。scripts/make-site-images.mjs が作る）。 */

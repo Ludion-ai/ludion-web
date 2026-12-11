@@ -91,9 +91,11 @@
 | `text-small` | `12px / 16px` | 「人気」「新着」、カードの「@作者」と「保存」、作品のページの数 |
 | `text-key` | `12px / 17px` | 「⌘ K」、ツールチップ |
 | `text-input` | `16px / 24px` | 幅767px以下の「リミックス」の入力欄（iOS の Safari は 16px 未満の入力欄で画面を拡大するため） |
-| `text-hero` | `56px / 68px` | 準備中のページの題（768px 以上。「20」） |
-| `text-hero-sm` | `32px / 42px` | 準備中のページの題（767px 以下） |
-| `text-lead` | `20px / 32px` | 準備中のページの説明（768px 以上） |
+| `text-display` | `80px / 92px` | 新しいサイトの入口（LP）と「作る」の題（768px 以上。「20」） |
+| `text-display-sm` | `40px / 50px` | 同じ題（767px 以下） |
+| `text-hero` | `56px / 68px` | 準備中のページの題、LP の段の題、商品の名前（768px 以上。「20」） |
+| `text-hero-sm` | `32px / 42px` | 同じ（767px 以下） |
+| `text-lead` | `20px / 32px` | 準備中のページと新しいサイトの説明（768px 以上） |
 | `tracking-logo` | `-0.02em` | ロゴ |
 
 - 書体：`Inter Variable, "Hiragino Sans", "Noto Sans JP", "BIZ UDPGothic", "Yu Gothic UI", system-ui, sans-serif`。日本語の書体はダウンロードしない（表示の速さのため）。

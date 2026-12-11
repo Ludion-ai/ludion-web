@@ -22,7 +22,7 @@ declare module 'virtual:ludion/preview-start' {
 declare module 'virtual:ludion/entry-server' {
   import type { PageData } from '../src/data/pages';
   import type { Work } from '../src/data/works';
-  export function renderApp(options: { location: string; works: Work[] | null; page: PageData | null; soon?: boolean }): Promise<ReadableStream<Uint8Array>>;
+  export function renderApp(options: { location: string; works: Work[] | null; page: PageData | null; site?: 'open' | 'soon' | 'inside' }): Promise<ReadableStream<Uint8Array>>;
 }
 
 declare module '*.wasm' {

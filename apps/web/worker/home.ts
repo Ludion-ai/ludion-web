@@ -8,7 +8,8 @@ import { CANONICAL_ORIGIN, canonicalUrl } from './cachePolicy';
 import { listApprovedWorks } from './catalog';
 import type { Env } from './env';
 import { siteImage } from './pages';
-import { isSoon } from './siteMode';
+import { siteModeOf } from './siteMode';
+import { canEnter } from './siteView';
 import { renderDocument } from './ssr';
 
 const HOME_URL = canonicalUrl('/');
@@ -27,10 +28,18 @@ const STRUCTURED_DATA = [
 ];
 
 export async function renderHome(c: Context<{ Bindings: Env }>): Promise<Response> {
-  // 準備中（SOON001）：準備中のページ。作品の一覧は読まず、HTML にも入れない
-  if (isSoon(c.env)) {
-    const { soon } = copyFor(localeOfPath(c.req.path));
-    return renderDocument(c, { head: { title: soon.pageTitle, description: soon.description, path: '/' } });
+  // 今までの形でないとき（SOON001）：中に入れる人には新しいサイトの入口（LP）、ほかの人には準備中のページ。作品の一覧は読まず、HTML にも入れない
+  const mode = siteModeOf(c.env);
+  if (mode !== 'open') {
+    const { soon, site } = copyFor(localeOfPath(c.req.path));
+    const inside = await canEnter(c);
+    const response = await renderDocument(c, {
+      inside,
+      head: inside ? { title: site.landing.pageTitle, description: site.landing.description, path: '/' } : { title: soon.pageTitle, description: soon.description, path: '/' },
+    });
+    // "soon" の / は、運営とほかの人で中身が違う。キャッシュのキーに cookie は入らないので、どちらも残さない（cachePolicy.ts）
+    if (mode === 'soon') response.headers.set('Cache-Control', 'private, no-store');
+    return response;
   }
   const { home } = copyFor(localeOfPath(c.req.path));
   return renderDocument(c, {

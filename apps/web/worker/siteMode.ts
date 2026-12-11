@@ -1,18 +1,21 @@
 // サイトの形の切り替え（SOON001）。wrangler.jsonc の vars.SITE_MODE の1つの値で決まる。
 // - "open"：今までの形（UI の作品の場）
-// - それ以外（既定は "soon"）：準備中。作品、アカウント、R2、D1 の行は消さず、表に出さないだけ
-// 値がない、または知らない値のときも準備中にする（閉じる側に倒す）。
+// - "soon"（既定）：作り直しのあいだ。運営（users.is_operator）でない人には、準備中のページと欲しい物の欄だけを出す。
+//   運営には、新しいサイトの中（LP、作る、商品）を出す。作品、アカウント、R2、D1 の行は消さず、表に出さないだけ
+// - "live"：新しいサイトを全員に出す
+// 値がない、または知らない値のときは "soon" にする（閉じる側に倒す）。
 //
-// 準備中のときに通す道は、下の一覧だけ。一覧にない道は、画面なら / へ移し、API なら 503 を返す。
-// この中で Worker の束縛を使わない（soonVerdict を e2e がそのまま読むため）。
+// "open" のほかで通す道は、下の一覧だけ。一覧にない道は、画面なら / へ移し、API なら 503 を返す。
+// この中で Worker の束縛を使わない（soonVerdict を e2e がそのまま読むため）。運営かどうかの確かめは worker/siteView.ts。
 
 import { localeOfPath, localizedPath, pathWithoutLocale } from '../src/i18n';
 
-export type SiteMode = 'open' | 'soon';
+export type SiteMode = 'open' | 'soon' | 'live';
 
-export const siteModeOf = (env: { SITE_MODE?: string }): SiteMode => (env.SITE_MODE === 'open' ? 'open' : 'soon');
+export const siteModeOf = (env: { SITE_MODE?: string }): SiteMode => (env.SITE_MODE === 'open' ? 'open' : env.SITE_MODE === 'live' ? 'live' : 'soon');
 
-export const isSoon = (env: { SITE_MODE?: string }): boolean => siteModeOf(env) === 'soon';
+/** 今までの形（open）ではないか。作品の道、API、MCP、新しい登録は、"soon" でも "live" でも止まる。 */
+export const isSoon = (env: { SITE_MODE?: string }): boolean => siteModeOf(env) !== 'open';
 
 /** 準備中の 503 の本文。短い JSON で、準備中であることだけを伝える。 */
 export const SOON_BODY = { error: 'site_preparing', message: 'Ludion is being prepared. This is not available right now.' } as const;
@@ -32,11 +35,15 @@ The UI works, the API (/api/v1) and the MCP server (/mcp) are not available righ
  * - unavailable：API、MCP、作品の取得。503 と短い JSON
  * - llms：準備中の /llms.txt
  * - static：一覧にない GET。静的アセットならそのまま返し、なければ / へ 302（index.ts の後ろの道には渡さない）
+ * - inside：新しいサイトの中の画面（作る、商品）。"live" では全員に、"soon" では運営にだけ通す。ほかの人は / へ 302
  */
-export type SoonVerdict = 'pass' | 'redirect' | 'unavailable' | 'llms' | 'static';
+export type SoonVerdict = 'pass' | 'redirect' | 'unavailable' | 'llms' | 'static' | 'inside';
 
 /** 準備中でも出す画面（言語のない道）。退会とプライバシーに関わるものと、今の利用者のログイン。 */
-const SOON_PAGES = new Set(['/', '/privacy', '/about', '/terms', '/login', '/account', '/account/delete', '/admin/wants', '/sitemap.xml']);
+const SOON_PAGES = new Set(['/', '/privacy', '/about', '/terms', '/login', '/account', '/account/delete', '/admin', '/admin/wants', '/admin/products', '/sitemap.xml']);
+
+/** 新しいサイトの中の画面（言語のない道）。運営の画面（/admin…）は上の一覧にあり、道の中で運営かを確かめる。 */
+const INSIDE_PAGES = /^\/(?:make|products(?:\/[a-z0-9-]{1,60})?)$/;
 
 /** 準備中は / へ移す画面の道（言語のない道の頭）。 */
 const REDIRECT_PREFIXES = ['/p/', '/c/', '/frame/', '/draft-frame/', '/account/', '/admin/', '/download/'];
@@ -60,6 +67,8 @@ function isOpenApi(method: string, path: string): boolean {
   if (path === '/api/account/works') return false;
   if (path === '/api/account' || path.startsWith('/api/account/')) return true;
   if (path === '/api/review/wants' || path === '/api/review/wants.csv') return method === 'GET' || method === 'HEAD';
+  // 商品の棚の出し入れ（運営だけ。worker/products.ts）
+  if (path === '/api/review/products') return true;
   // 管理トークンの口（ld upload、取り下げ）。運営だけが使い、表には出ない
   if (path.startsWith('/api/admin/')) return true;
   return false;
@@ -83,6 +92,7 @@ export function soonVerdict(method: string, pathname: string): SoonVerdict {
   const path = pathWithoutLocale(pathname);
   // '/en/' は '/en' へ送り直す今の道に渡す
   if (SOON_PAGES.has(path) || pathname === '/en/') return 'pass';
+  if (INSIDE_PAGES.test(path)) return 'inside';
   if (WORK_DATA.test(path)) return 'unavailable';
   if (REDIRECT_PATHS.has(path) || startsWithAny(path, REDIRECT_PREFIXES)) return 'redirect';
   return 'static';

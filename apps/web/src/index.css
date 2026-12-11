@@ -61,6 +61,10 @@
   --text-key--line-height: 17px;
   --text-input: 16px;
   --text-input--line-height: 24px;
+  --text-display: 80px;
+  --text-display--line-height: 92px;
+  --text-display-sm: 40px;
+  --text-display-sm--line-height: 50px;
   --text-hero: 56px;
   --text-hero--line-height: 68px;
   --text-hero-sm: 32px;

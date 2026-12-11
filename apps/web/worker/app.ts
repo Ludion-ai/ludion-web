@@ -20,11 +20,12 @@ import { oauth, wellKnown } from './oauth';
 import { passkey } from './passkey';
 import { post } from './post';
 import { review } from './review';
-import { redirectSaved, renderAboutPage, renderAccountPage, renderNewWorkPage, renderReviewPage, renderCreatorPage, renderLoginPage, renderNotFound, renderPrivacyPage, renderSignupPage, renderTermsPage, renderWantsPage, renderWorkCode, renderWorkPage } from './pages';
+import { redirectSaved, renderAboutPage, renderAccountPage, renderNewWorkPage, renderReviewPage, renderCreatorPage, renderLoginPage, renderNotFound, renderPrivacyPage, renderSignupPage, renderTermsPage, renderMakePage, renderOpsPage, renderProductPage, renderProductsAdminPage, renderProductsPage, renderWantsPage, renderWorkCode, renderWorkPage } from './pages';
 import { rateLimit } from './rateLimit';
 import { publicHandleCheck, signup } from './signup';
 import { renderSitemap } from './sitemap';
 import { SOON_BODY, SOON_LLMS_TXT, isSoon, soonHome, soonVerdict } from './siteMode';
+import { canEnter } from './siteView';
 import { want } from './want';
 import { renderWallPage } from './wall';
 import { renderWorkFile } from './workFile';
@@ -42,6 +43,8 @@ app.use('*', async (c, next) => {
   if (!isSoon(c.env)) return next();
   const verdict = soonVerdict(c.req.method, c.req.path);
   if (verdict === 'pass') return next();
+  // 新しいサイトの中の画面。入れる人（"live" は全員、"soon" は運営）にだけ通す。ほかの人には、道があることも見せずに / へ移す
+  if (verdict === 'inside') return (await canEnter(c)) ? next() : c.redirect(soonHome(c.req.path), 302);
   if (verdict === 'unavailable') return c.json(SOON_BODY, 503);
   if (verdict === 'llms') return c.text(SOON_LLMS_TXT);
   if (verdict === 'static') {
@@ -136,6 +139,12 @@ app.get('/account/delete', renderAccountPage);
 app.get('/new', renderNewWorkPage);
 app.get('/admin/review', renderReviewPage);
 app.get('/admin/wants', renderWantsPage);
+// 新しいサイトの中（SOON001）。"open" では、どれもないページ（worker/pages.ts）
+app.get('/make', renderMakePage);
+app.get('/products', renderProductsPage);
+app.get('/products/:id', renderProductPage);
+app.get('/admin', renderOpsPage);
+app.get('/admin/products', renderProductsAdminPage);
 app.get('/privacy', renderPrivacyPage);
 app.get('/about', renderAboutPage);
 app.get('/terms', renderTermsPage);
@@ -158,6 +167,11 @@ app.get('/en/account/delete', renderAccountPage);
 app.get('/en/new', renderNewWorkPage);
 app.get('/en/admin/review', renderReviewPage);
 app.get('/en/admin/wants', renderWantsPage);
+app.get('/en/make', renderMakePage);
+app.get('/en/products', renderProductsPage);
+app.get('/en/products/:id', renderProductPage);
+app.get('/en/admin', renderOpsPage);
+app.get('/en/admin/products', renderProductsAdminPage);
 app.get('/en/privacy', renderPrivacyPage);
 app.get('/en/about', renderAboutPage);
 app.get('/en/terms', renderTermsPage);

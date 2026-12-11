@@ -9,6 +9,7 @@ import { isSameOrigin } from './origin';
 import { purgeWithRetry } from './purge';
 import { REVISION_ID, draftFrameUrls, draftThumbUrl, loadRevisionFiles, operatorMaySee, ownedRevision, remixSource, revisionFile, type RevisionRow } from './revisions';
 import { getSessionUser, type SessionUser } from './session';
+import { productAdmin } from './products';
 import { WANT_CSV_MAX, WANT_PAGE, listWants, wantsCsv } from './want';
 
 type ReviewEnv = { Bindings: Env; Variables: { user: SessionUser } };
@@ -51,6 +52,9 @@ review.get('/wants.csv', async (c) => {
     'Content-Disposition': `attachment; filename="ludion-wants-${new Date().toISOString().slice(0, 10)}.csv"`,
   });
 });
+
+// 商品の棚の出し入れ（SOON001。worker/products.ts）。運営だけ（上の確かめ）
+review.route('/products', productAdmin);
 
 /** 審査待ちの一覧。古い順。 */
 review.get('/queue', async (c) => {
