@@ -28,8 +28,13 @@ async function waitFor(url: string, ready: (body: string) => boolean) {
 export default async function globalSetup(config: FullConfig) {
   await Promise.all(
     config.projects.map((project) =>
-      // seed の入ったサーバーはカードまで、空のサーバーはホームが返ることまで確かめる
-      waitFor(project.use.baseURL!, (body) => project.name !== 'home' || body.includes('data-masonry')),
+      // seed の入ったサーバーはカードまで、空のサーバーはホームが返ることまで確かめる。
+      // サイトの形（worker/siteMode.ts）も確かめる。準備中の印は soon のサーバーにだけある。違う形で走ると、テストの意味がなくなる
+      waitFor(project.use.baseURL!, (body) => {
+        const soon = body.includes('data-site="soon"');
+        if (project.name === 'soon') return soon;
+        return !soon && (project.name !== 'home' || body.includes('data-masonry'));
+      }),
     ),
   );
 }

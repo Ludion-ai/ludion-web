@@ -230,6 +230,8 @@ test.describe('ログに要求と例外の中身を出さない（原則6）', (
     LIMIT_REGISTER: passLimit,
     LIMIT_PAGE: passLimit,
     RATE_KEY_SECRET: LEAKS.bound,
+    // 今までの形で確かめる（値がなければ準備中になる。worker/siteMode.ts）
+    SITE_MODE: 'open',
     DB: {
       prepare: () => {
         throw leakyError();

@@ -4,6 +4,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { join } from 'node:path';
 import { SOON_PEOPLE } from '../scripts/soon-fixture.mjs';
+import { keepLocal, loginAs } from './soon-helpers';
 import { ownOrigin, Visitor } from './visitor';
 
 const SCREENS = process.env.LD_SHOTS_DIR ?? '';
@@ -12,21 +13,22 @@ test.skip(!SCREENS, 'LD_SHOTS_DIR があるときだけ撮る');
 // 人が見る絵なので、細かさは2倍
 test.use({ deviceScaleFactor: 2 });
 
-const shot = async (page: Page, name: string, width: number) => {
+test.beforeEach(async ({ page }) => {
+  await keepLocal(page);
+});
+
+/** 幅の名前。390 は phone、1440 は pc。 */
+const deviceOf = (width: number) => (width < 768 ? 'phone' : 'pc');
+
+const shot = async (page: Page, name: string, width: number, fullPage = true) => {
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: join(SCREENS, `soon001-${name}-${width}.png`), fullPage: true });
+  await page.screenshot({ path: join(SCREENS, `soon001-${name}-${deviceOf(width)}${fullPage ? '' : '-top'}.png`), fullPage });
 };
 
-/** 運営としてログインする（偽の GitHub）。戻り先がこのテストのサーバーであることを確かめてから開く。 */
+/** 運営としてログインする（偽の GitHub）。 */
 async function operator() {
   const visitor = new Visitor();
-  const start = await visitor.fetch('/auth/github?next=/');
-  const authorize = new URL(start.headers.get('location')!);
-  authorize.searchParams.set('login_as', SOON_PEOPLE.operator.login);
-  const back = await fetch(authorize, { redirect: 'manual' });
-  const callback = new URL(back.headers.get('location')!);
-  expect(callback.origin).toBe(ownOrigin());
-  await visitor.fetch(callback.pathname + callback.search);
+  expect((await loginAs(visitor, SOON_PEOPLE.operator.login)).status).toBe(302);
   return visitor;
 }
 
@@ -48,13 +50,16 @@ for (const [width, height] of [
 ]) {
   test(`準備中のページ 幅${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
+    // 準備中のページ：soon001-<言語>-<幅>.png（全部）と、-top.png（最初に見える所）
     await page.goto('/');
-    await shot(page, 'door-ja', width);
+    await shot(page, 'ja', width);
+    await shot(page, 'ja', width, false);
     await page.goto('/en');
-    await shot(page, 'door-en', width);
+    await shot(page, 'en', width);
+    await shot(page, 'en', width, false);
     await page.goto('/');
     await page.locator('[data-want]').getByRole('button', { name: 'もう少し教える' }).click();
-    await shot(page, 'door-more-ja', width);
+    await shot(page, 'more-ja', width);
   });
 
   test(`新しいサイトの中 幅${width}`, async ({ page }) => {

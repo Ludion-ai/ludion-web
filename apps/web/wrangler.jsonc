@@ -88,9 +88,11 @@
     // 開く条件は docs/PHASE0.md（利用規約と取り下げの窓口。T027）。開くかは CEO が決める（docs/reports/T021.md）
     // 11/10 に CEO の決定で全員に開いた（docs/reports/T032.md）。閉じるときは "0" にして、main に入れて npm run deploy する
     "POSTING_OPEN": "1",
-    // サイトの形（worker/siteMode.ts。SOON001）。"soon" は準備中（/ は準備中のページ。作品の道は / へ移り、API と MCP は 503）。
-    // "open" で今までの形に戻る。作品、アカウント、R2、D1 の行は、どちらでも消さない。
-    // 戻すときは "open" にして、main に入れて npm run deploy する
+    // サイトの形（worker/siteMode.ts。SOON001）。値は3つ。作品、アカウント、R2、D1 の行は、どれでも消さない。
+    // - "soon"：作り直しのあいだ。運営でない人には準備中のページだけ（作品の道は / へ移り、API と MCP は 503）。運営には新しいサイトの中を出す
+    // - "live"：新しいサイトを全員に出す
+    // - "open"：今までの形（UI の作品の場）に戻す
+    // 変えるときは、この値を書き換えて main に入れ、デプロイする
     "SITE_MODE": "soon"
   },
   // 管理トークン、GitHub の OAuth App、Google の OAuth クライアント、回数の制限の鍵の秘密の値。開発は apps/web/.dev.vars（コミットしない）、本番は wrangler secret（T010、T020、T024）

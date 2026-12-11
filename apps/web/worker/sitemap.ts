@@ -5,7 +5,7 @@ import type { Context } from 'hono';
 import { localizedPath } from '../src/i18n';
 import { canonicalUrl } from './cachePolicy';
 import type { Env } from './env';
-import { isSoon } from './siteMode';
+import { isSoon, siteModeOf } from './siteMode';
 
 const STATIC_PATHS = ['/', '/about', '/privacy', '/terms'];
 
@@ -14,8 +14,8 @@ function escapeXml(text: string): string {
 }
 
 export async function renderSitemap(c: Context<{ Bindings: Env }>): Promise<Response> {
-  // 準備中（SOON001）は / だけ（その英語の道を含む）。D1 は読まない
-  if (isSoon(c.env)) return sitemapOf(c, ['/']);
+  // 準備中（SOON001）は / だけ（その英語の道を含む）。新しいサイトを全員に出すとき（live）は、その入口も。D1 は読まない
+  if (isSoon(c.env)) return sitemapOf(c, siteModeOf(c.env) === 'live' ? ['/', '/make', '/products', '/about', '/privacy', '/terms'] : ['/']);
   const db = c.env.DB;
   // 一覧の上限（catalog.ts の MAX_WORKS）で切らない。承認済みを全部載せる
   const [works, creators] = await db.batch<{ path: string }>([

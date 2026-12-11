@@ -10,7 +10,8 @@ import { purgeWithRetry } from './purge';
 import { REVISION_ID, draftFrameUrls, draftThumbUrl, loadRevisionFiles, operatorMaySee, ownedRevision, remixSource, revisionFile, type RevisionRow } from './revisions';
 import { getSessionUser, type SessionUser } from './session';
 import { productAdmin } from './products';
-import { WANT_CSV_MAX, WANT_PAGE, listWants, wantsCsv } from './want';
+import { listWants } from './want';
+import { WANT_CSV_MAX, WANT_PAGE, wantsCsv } from './wantRules';
 
 type ReviewEnv = { Bindings: Env; Variables: { user: SessionUser } };
 type ReviewContext = Context<ReviewEnv>;

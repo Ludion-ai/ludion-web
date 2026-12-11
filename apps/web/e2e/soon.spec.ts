@@ -2,6 +2,7 @@
 // - 運営でない人：準備中のページ、欲しい物の欄、決まりのページ、ログイン、退会だけ。ほかは / へ移すか 503
 // - 運営：新しいサイトの中（LP、作る、商品、運営の画面）
 // - "live"（全員に出す）と "open"（今までのサイト）は、Worker を直に呼んで確かめる
+// 欲しい物の欄（送る、400、429、表の列、一覧と CSV）は want.spec.ts
 
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -10,15 +11,17 @@ import { createServer } from 'vite';
 import { SOON_PEOPLE } from '../scripts/soon-fixture.mjs';
 import { copy } from '../src/copy';
 import { copyEn } from '../src/copy.en';
-import { WANT_LIMITS_TEXT } from '../src/lib/want';
 import { siteModeOf, soonVerdict } from '../worker/siteMode';
+import { keepLocal, loginAs } from './soon-helpers';
 import { ownOrigin, Visitor } from './visitor';
 
 const WEB = join(import.meta.dirname, '..');
 const WRANGLER = join(WEB, '../../node_modules/wrangler/bin/wrangler.js');
 const PERSIST = process.env.LD_TEST_SOON_PERSIST_DIR!;
-/** 欲しい物の表の列（migrations/0011_wants.sql、worker/want.ts の WANT_COLUMNS と同じ）。 */
-const WANT_COLUMNS = ['id', 'want', 'why', 'now_doing', 'price_yen', 'x_handle', 'lang', 'created_day'];
+
+test.beforeEach(async ({ page }) => {
+  await keepLocal(page);
+});
 
 /** 準備中のサーバーの D1 を直に読む。 */
 function d1<T = Record<string, unknown>>(sql: string): T[] {
@@ -28,21 +31,6 @@ function d1<T = Record<string, unknown>>(sql: string): T[] {
     stdio: ['ignore', 'pipe', 'ignore'],
   });
   return (JSON.parse(out) as { results: T[] }[])[0].results;
-}
-
-/**
- * GitHub のログインを最後まで通す（偽の GitHub）。戻り先がこのテストのサーバーであることを確かめてから開く
- * （wrangler dev が URL を本番の名前に書き換えていたら、ここで止める。本番へは要求を出さない）。
- */
-async function loginAs(visitor: Visitor, login: string) {
-  const start = await visitor.fetch('/auth/github?next=/');
-  const authorize = new URL(start.headers.get('location')!);
-  expect(new URL(authorize.searchParams.get('redirect_uri')!).origin).toBe(ownOrigin());
-  authorize.searchParams.set('login_as', login);
-  const back = await fetch(authorize, { redirect: 'manual' });
-  const callback = new URL(back.headers.get('location')!);
-  expect(callback.origin).toBe(ownOrigin());
-  return visitor.fetch(callback.pathname + callback.search);
 }
 
 /** 前からいる人としてログインした訪問者。 */
@@ -63,9 +51,6 @@ const html = async (visitor: Visitor, path: string) => {
   const response = await visitor.fetch(path);
   return { response, body: await response.text() };
 };
-
-const sendWant = (body: unknown, headers: Record<string, string> = {}) =>
-  fetch(new URL('/api/want', ownOrigin()), { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: ownOrigin(), ...headers }, body: JSON.stringify(body) });
 
 // ---------------------------------------------------------------- 道の決まり（Worker の束縛を使わない所）
 
@@ -150,6 +135,7 @@ test.describe('準備中（運営でない人）', () => {
     expect(en.body).toContain('<html data-site="soon" lang="en">');
     expect(en.body).toContain(`<title>${copyEn.soon.pageTitle}</title>`);
     expect(en.body).toContain(copyEn.soon.notice);
+    expect(en.response.headers.get('Cache-Control')).toBe('private, no-store');
   });
 
   test('作品の道と、中の道は / へ移す（英語は /en へ）', async () => {
@@ -260,122 +246,9 @@ test.describe('準備中（運営でない人）', () => {
   });
 });
 
-// ---------------------------------------------------------------- 欲しい物
-
-test.describe('欲しい物の欄', () => {
-  test('表の列は決めたものだけ。メール、IP、UA、名前、users.id の列はない', () => {
-    const columns = d1<{ name: string }>('PRAGMA table_info(wants)').map(({ name }) => name);
-    expect(columns).toEqual(WANT_COLUMNS);
-    for (const name of columns) expect(name).not.toMatch(/mail|ip$|^ip|_ip|addr|ua$|agent|user|name|session|token/i);
-  });
-
-  test('送れる。持つのは、書いた文字と、日と、言語だけ。ログインしていても人とつながない', async () => {
-    const member = await visitorOf('member');
-    const mark = `soon-e2e-${Date.now()}`;
-    const response = await member.post('/api/want', { want: `${mark} 机の上の時計`, why: '今のは大きい', now_doing: 'substitute', price_yen: 3000, x_handle: '@some_one', lang: 'ja' });
-    expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ ok: true });
-    const rows = d1<Record<string, unknown>>(`SELECT * FROM wants WHERE want LIKE '${mark}%'`);
-    expect(rows).toHaveLength(1);
-    expect(Object.keys(rows[0]).sort()).toEqual(['created_day', 'id', 'lang', 'now_doing', 'price_yen', 'want', 'why', 'x_handle']);
-    expect(rows[0]).toMatchObject({ want: `${mark} 机の上の時計`, why: '今のは大きい', now_doing: 'substitute', price_yen: 3000, x_handle: 'some_one', lang: 'ja', created_day: new Date().toISOString().slice(0, 10) });
-    // 行のどこにも、人の番号や handle は入らない
-    expect(JSON.stringify(rows[0])).not.toContain(SOON_PEOPLE.member.handle);
-    expect(rows[0].id).toMatch(/^[0-9a-f]{32}$/);
-  });
-
-  test('空、長すぎ、形の違うものは 400。ほかのサイトからは 403', async () => {
-    const before = d1<{ n: number }>('SELECT COUNT(*) AS n FROM wants')[0].n;
-    const long = 'あ'.repeat(WANT_LIMITS_TEXT.want + 1);
-    for (const [body, field] of [
-      [{ want: '' }, 'want'],
-      [{ want: '   ' }, 'want'],
-      [{}, 'want'],
-      [{ want: long }, 'want'],
-      [{ want: 'ok', why: 'い'.repeat(WANT_LIMITS_TEXT.why + 1) }, 'why'],
-      [{ want: 'ok', now_doing: 'nothing' }, 'now_doing'],
-      [{ want: 'ok', price_yen: -1 }, 'price_yen'],
-      [{ want: 'ok', price_yen: WANT_LIMITS_TEXT.priceMax + 1 }, 'price_yen'],
-      [{ want: 'ok', price_yen: '3000' }, 'price_yen'],
-      [{ want: 'ok', x_handle: 'not a handle!' }, 'x_handle'],
-    ] as const) {
-      const response = await sendWant(body);
-      expect(response.status, JSON.stringify(body).slice(0, 60)).toBe(400);
-      expect(await response.json()).toEqual({ error: 'invalid', field });
-    }
-    expect((await fetch(new URL('/api/want', ownOrigin()), { method: 'POST', headers: { Origin: ownOrigin() }, body: 'not json' })).status).toBe(400);
-    expect((await sendWant({ want: 'ok' }, { Origin: 'https://example.com' })).status).toBe(403);
-    // ちょうど上限の長さは通る
-    expect((await sendWant({ want: 'あ'.repeat(WANT_LIMITS_TEXT.want) })).status).toBe(201);
-    expect(d1<{ n: number }>('SELECT COUNT(*) AS n FROM wants')[0].n).toBe(before + 1);
-  });
-
-  test('同じ所から続けて送ると 429（1分に5回まで）', async () => {
-    const from = { 'CF-Connecting-IP': '203.0.113.77' };
-    const statuses: number[] = [];
-    for (let i = 0; i < 7; i += 1) statuses.push((await sendWant({ want: `rate ${i}` }, from)).status);
-    expect(statuses.slice(0, 5)).toEqual([201, 201, 201, 201, 201]);
-    expect(statuses.slice(5)).toEqual([429, 429]);
-    // ほかの所からは送れる
-    expect((await sendWant({ want: 'rate other' }, { 'CF-Connecting-IP': '203.0.113.78' })).status).toBe(201);
-    // 数えるための行に、生の IP は残らない
-    expect(JSON.stringify(d1('SELECT * FROM quotas'))).not.toContain('203.0.113');
-  });
-
-  test('画面から送れる。最初に見えるのは、欲しい物と値段と「送る」だけ', async ({ page }) => {
-    const mark = `soon-ui-${Date.now()}`;
-    await page.goto('/');
-    const form = page.locator('[data-want]');
-    await expect(form.getByLabel(copy.soon.want.want)).toBeVisible();
-    await expect(form.getByLabel(copy.soon.want.why)).toBeHidden();
-    // 空のまま送ると、送らずに知らせる
-    await form.getByRole('button', { name: copy.soon.want.submit }).click();
-    await expect(form.getByRole('alert')).toBeVisible();
-    await form.getByLabel(copy.soon.want.want).fill(`${mark} 小さい照明`);
-    await form.getByLabel(copy.soon.want.price).fill('5,000');
-    await form.getByRole('button', { name: copy.soon.want.more }).click();
-    await form.getByLabel(copy.soon.want.why).fill('机が暗い');
-    await form.getByRole('button', { name: copy.soon.want.submit }).click();
-    await expect(page.getByRole('status').filter({ hasText: copy.soon.want.thanks })).toBeVisible();
-    const rows = d1<Record<string, unknown>>(`SELECT * FROM wants WHERE want LIKE '${mark}%'`);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ price_yen: 5000, why: '机が暗い', lang: 'ja' });
-  });
-});
-
-// ---------------------------------------------------------------- 運営：一覧、CSV、新しいサイトの中
+// ---------------------------------------------------------------- 運営：新しいサイトの中（欲しい物の一覧と CSV は want.spec.ts）
 
 test.describe('運営', () => {
-  test('欲しい物の一覧と CSV は運営だけ。<script> は文字のまま出る', async ({ page }) => {
-    const script = `<script>window.__soonXss = 1</script><img src=x onerror="window.__soonXss = 2"> ${Date.now()}`;
-    expect((await sendWant({ want: script, why: '=1+1', x_handle: 'csv_person' })).status).toBe(201);
-
-    const operator = await visitorOf('operator');
-    const list = await operator.fetch('/api/review/wants');
-    expect(list.status).toBe(200);
-    const { wants, total } = (await list.json()) as { wants: { want: string }[]; total: number };
-    expect(total).toBeGreaterThan(0);
-    expect(wants.some(({ want }) => want === script)).toBe(true);
-
-    const csv = await operator.fetch('/api/review/wants.csv');
-    expect(csv.status).toBe(200);
-    expect(csv.headers.get('Content-Type')).toContain('text/csv');
-    expect(csv.headers.get('Content-Disposition')).toMatch(/^attachment; filename="ludion-wants-\d{4}-\d{2}-\d{2}\.csv"$/);
-    const text = Buffer.from(await csv.arrayBuffer()).toString('utf8');
-    // 頭は BOM（表計算のソフトが UTF-8 と分かるように）
-    expect(text.charCodeAt(0)).toBe(0xfeff);
-    expect(text.split('\r\n')[0].slice(1).split(',').sort()).toEqual([...WANT_COLUMNS].sort());
-    // 表計算のソフトが式として読まないように、頭に ' を付ける
-    expect(text).toContain(`'=1+1`);
-    expect(text).not.toMatch(/(^|,)=1\+1/m);
-
-    await signIn(page, operator);
-    await page.goto('/admin/wants');
-    await expect(page.locator('[data-want-row]').filter({ hasText: script })).toBeVisible();
-    expect(await page.evaluate(() => (window as unknown as { __soonXss?: number }).__soonXss)).toBeUndefined();
-    await expect(page.locator('[data-want-row] script, [data-want-row] img')).toHaveCount(0);
-  });
-
   test('運営には新しいサイトが見える：LP、作る、商品、運営の画面', async ({ page }) => {
     const operator = await visitorOf('operator');
     const home = await html(operator, '/');
@@ -388,6 +261,8 @@ test.describe('運営', () => {
       const { response, body } = await html(operator, path);
       expect(response.status, path).toBe(200);
       expect(body, path).toContain('data-site="inside"');
+      // 運営だけに出す中身を、共有のキャッシュに置かない
+      expect(response.headers.get('Cache-Control'), path).toBe('private, no-store');
     }
     // 中でも、作品の道と API は閉じたまま
     expect((await operator.fetch('/p/seed-trail-guide')).status).toBe(302);
@@ -516,6 +391,9 @@ test.describe('live（全員に出す）と open（今までのサイト）', ()
       expect((await app.request('/p/abc', {}, env)).status).toBe(302);
       expect((await app.request('/api/works', {}, env)).status).toBe(503);
       expect((await app.request('/api/review/products', {}, env)).status).toBe(404);
+      const sitemap = await (await app.request('/sitemap.xml', {}, env)).text();
+      for (const path of ['/make', '/products', '/en/make']) expect(sitemap, path).toContain(`${path}</loc>`);
+      expect(sitemap).not.toContain('/p/');
     } finally {
       await close();
     }

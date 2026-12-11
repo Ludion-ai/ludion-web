@@ -72,6 +72,8 @@ process.env.LD_TEST_ACCOUNTS_PERSIST_DIR = ACCOUNTS_PERSIST_DIR;
 process.env.LD_TEST_MIGRATION_PERSIST_DIR = MIGRATION_PERSIST_DIR;
 process.env.LD_TEST_PASSKEY_PERSIST_DIR = PASSKEY_PERSIST_DIR;
 process.env.LD_TEST_SOON_PERSIST_DIR = SOON_PERSIST_DIR;
+// 準備中のテストが、今までの形（open）のサーバーにも聞けるように
+process.env.LD_TEST_OPEN_URL = BASE_URL;
 process.env.LD_TEST_GITHUB_PORT = String(GITHUB_PORT);
 process.env.LD_TEST_GOOGLE_PORT = String(GOOGLE_PORT);
 
@@ -90,7 +92,7 @@ export default defineConfig({
     trace: process.env.CI ? 'retain-on-failure' : 'off',
   },
   projects: [
-    { name: 'home', testIgnore: /(upload|pages|accounts|account-page|api-v1|mcp|google|login-flow|post|private|own-nav|passkey|shots-t020|migration|frame-escape|motion|remix-scroll|wall-size|preview-dpr|frame-storage|frame-document|thumb-capture|nav-refresh|soon)\.spec\.ts/, use: { baseURL: BASE_URL } },
+    { name: 'home', testIgnore: /(upload|pages|accounts|account-page|api-v1|mcp|google|login-flow|post|private|own-nav|passkey|shots-t020|migration|frame-escape|motion|remix-scroll|wall-size|preview-dpr|frame-storage|frame-document|thumb-capture|nav-refresh|soon|want)\.spec\.ts/, use: { baseURL: BASE_URL } },
     { name: 'upload', testMatch: /upload\.spec\.ts/, use: { baseURL: UPLOAD_URL } },
     { name: 'pages', testMatch: /pages\.spec\.ts/, use: { baseURL: PAGES_URL } },
     // 枠の移動を止めるのはブラウザなので、全部のブラウザで確かめる（docs/tasks/T022.md「1」）
@@ -141,7 +143,7 @@ export default defineConfig({
     { name: 'accounts', testMatch: /(accounts|account-page|api-v1|mcp|google|login-flow|post|private|own-nav)\.spec\.ts/, fullyParallel: false, workers: 1, use: { baseURL: ACCOUNTS_URL } },
     { name: 'migration', testMatch: /migration\.spec\.ts/, fullyParallel: false, workers: 1, use: { baseURL: MIGRATION_URL } },
     // 準備中と、運営だけが入れる新しいサイト（SOON001）。1つの D1 を使い、回数の制限も数えるので、順に走らせる
-    { name: 'soon', testMatch: /soon\.spec\.ts/, fullyParallel: false, workers: 1, use: { baseURL: SOON_URL, browserName: 'chromium' } },
+    { name: 'soon', testMatch: /(soon|want)\.spec\.ts/, fullyParallel: false, workers: 1, use: { baseURL: SOON_URL, browserName: 'chromium' } },
     { name: 'passkey', testMatch: /(passkey|shots-t020)\.spec\.ts/, fullyParallel: false, workers: 1, use: { baseURL: PASSKEY_URL, browserName: 'chromium' } },
   ],
   webServer: {

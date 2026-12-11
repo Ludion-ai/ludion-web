@@ -113,6 +113,13 @@ test.describe('値の正本は SPEC.md の1つだけ', () => {
 
 /** 固有名詞など、英字のままでよい語（SPEC.md 9）。長いものから消す。 */
 const LATIN_ALLOWED = [
+  // 欲しい物の一覧（SOON001）。ファイルの形式の名前
+  'CSV',
+  // 運営の画面（SOON001）。サイトの形の値の名前と、それを書くファイルの名前（コードの名前のまま）
+  'apps/web/wrangler.jsonc',
+  'SITE_MODE',
+  '（soon）',
+  '（live）',
   // 作品を置く画面（docs/tasks/T021.md 段階 B）。コードの名前とファイルの形式
   'export function mount(root)',
   // 1つの箱とリミックスの指示文（docs/tasks/T033.md）。HTML の要素の名前
@@ -273,6 +280,10 @@ test.describe('サイトの文言は日本語（SPEC 9）', () => {
       path.startsWith('copy.work.remix.modes.') ||
       path.startsWith('copy.account.aiKeys.') ||
       path.startsWith('copy.account.aiConnect.') ||
+      // 準備中のページと新しいサイトの入口の説明（SOON001）。これからの Ludion（AI が道具を設計する場）の説明で、作品の作り方の文ではない
+      path === 'copy.soon.description' ||
+      path === 'copy.soon.lead' ||
+      path.startsWith('copy.site.landing.') ||
       path === 'copy.ownNav.empty' ||
       path === 'copy.ownNav.connectAi';
     const aboutKeys = (text: string) => text.replace(/AI の鍵|どの AI から置いた|AI から置いた|AI につないだ|つないだ AI/g, '');
