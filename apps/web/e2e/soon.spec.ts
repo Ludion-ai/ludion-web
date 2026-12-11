@@ -7,6 +7,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createServer } from 'vite';
 import { SOON_PEOPLE } from '../scripts/soon-fixture.mjs';
@@ -188,6 +189,35 @@ test.describe('準備中（運営でない人）', () => {
     // / と /en の2つだけ
     expect(sitemap.body.match(/<loc>[^<]*<\/loc>/g)?.map((loc) => new URL(loc.slice(5, -6)).pathname).sort()).toEqual(['/', '/en']);
     expect(sitemap.body).not.toContain('/p/');
+  });
+
+  test('決まりのページは、運営にも、ほかの人にも、同じ HTML（共有のキャッシュに置くので、人で変えない）', async () => {
+    const anonymous = new Visitor();
+    const operator = await visitorOf('operator');
+    for (const path of ['/privacy', '/about', '/terms', '/en/privacy', '/en/about', '/en/terms']) {
+      const seenByAnyone = await html(anonymous, path);
+      const seenByOperator = await html(operator, path);
+      expect(seenByAnyone.body, path).toContain('data-site="soon"');
+      expect(seenByOperator.body, path).toBe(seenByAnyone.body);
+    }
+    // 人で変わる画面（ログイン、アカウント）は、キャッシュに置かない
+    for (const path of ['/login', '/account']) {
+      expect((await operator.fetch(path)).headers.get('Cache-Control'), path).toBe('private, no-store');
+    }
+  });
+
+  test('本番に出したあとの確かめ（.github/workflows/deploy.yml）が見る物が、準備中のサーバーにある', async () => {
+    const workflow = readFileSync(join(WEB, '../../.github/workflows/deploy.yml'), 'utf8');
+    // 形は wrangler.jsonc から1行で読む。読み方が壊れると、出したあとの確かめが落ちる
+    expect(workflow).toContain(`mode=$(grep -o '"SITE_MODE": *"[a-z]*"' apps/web/wrangler.jsonc | grep -o '"[a-z]*"$' | tr -d '"')`);
+    const modes = readFileSync(join(WEB, 'wrangler.jsonc'), 'utf8').match(/"SITE_MODE": *"[a-z]*"/g);
+    expect(modes).toEqual(['"SITE_MODE": "soon"']);
+    const anonymous = new Visitor();
+    expect(workflow).toContain(`check https://ludion.ai/ 'data-site="soon"'`);
+    expect((await html(anonymous, '/')).body).toContain('data-site="soon"');
+    expect(workflow).toContain("check https://ludion.ai/login '<title>ログイン'");
+    expect((await html(anonymous, '/login')).body).toContain('<title>ログイン');
+    expect((await anonymous.fetch('/api/works')).status).toBe(503);
   });
 
   test('新しい登録は止まる。行も増えない', async () => {

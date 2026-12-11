@@ -143,8 +143,7 @@ jobs:
             echo "::error::$1 が 200 で「$2」を含まない（最後は $code）"; return 1
           }
           # サイトの形（apps/web/wrangler.jsonc の SITE_MODE）で、確かめる中身が変わる
-          mode=$(grep -o '"SITE_MODE": *"[a-z]*"' apps/web/wrangler.jsonc | grep -o '"[a-z]*"
- | tr -d '"')
+          mode=$(grep -o '"SITE_MODE": *"[a-z]*"' apps/web/wrangler.jsonc | grep -o '"[a-z]*"$' | tr -d '"')
           echo "SITE_MODE は ${mode}"
           if [ "$mode" = open ]; then
             check https://ludion.ai/ 'data-masonry'
