@@ -2,7 +2,9 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { FIELD, HINT, LABEL, OPTIONAL, PRIMARY_BUTTON, lengthOf, parsePrice } from '../../components/WantForm';
 import { useCopy, useLocale } from '../../hooks/useCopy';
+import { useMe } from '../../hooks/useMe';
 import { addSent, clearSent, readSent, type SentWant } from '../../lib/sentWants';
+import { takeCarriedWant } from '../../lib/carryWant';
 import { NOW_DOING, WANT_LIMITS_TEXT, postWant, type NowDoing } from '../../lib/want';
 import { Phrases } from './LandingPage';
 
@@ -35,12 +37,18 @@ export function MakePage() {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<SentWant[]>([]);
   const moved = useRef(false);
+  const { user } = useMe();
 
   useEffect(() => {
     document.title = text.pageTitle;
   }, [text.pageTitle]);
   // 控えは端末にあるので、ブラウザで読む（Worker の HTML には入れない）
   useEffect(() => setSent(readSent()), []);
+  // 入口やハブの欄に書いた物を、最初の段に入れる（lib/want.ts の carryWant。読んだら消える）
+  useEffect(() => {
+    const carried = takeCarriedWant();
+    if (carried !== '') setWant(carried);
+  }, []);
   // 画面が替わったら、題へフォーカスを移す（読み上げが、次に聞くことから始まるように）
   useEffect(() => {
     if (moved.current) heading.current?.focus();
@@ -290,6 +298,12 @@ export function MakePage() {
                 </Link>
               </>
             )}
+          </p>
+        )}
+        {/* ログインしている人の物は、その人のアカウントに結ぶ（DESIGN002）。送る前に言う */}
+        {user && (
+          <p data-kept className="mt-3 max-w-[560px] text-center text-small text-site-fg-2">
+            {text.kept}
           </p>
         )}
       </form>

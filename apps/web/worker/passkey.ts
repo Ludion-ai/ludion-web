@@ -14,7 +14,7 @@ import { safeNext } from './loginFlow';
 import { isPasskeyAvailable } from './methods';
 import { isSameOrigin } from './origin';
 import { takeSignupQuota } from './quota';
-import { SOON_BODY, isSoon } from './siteMode';
+import { SOON_BODY, signupClosed } from './siteMode';
 import { parsePasskeyLabel } from './profile';
 import { generateRecoveryCode, hashRecoveryCode } from './recoveryCode';
 import { getSessionUser, isRecentAuth, startSession } from './session';
@@ -86,7 +86,7 @@ passkey.post('/register/options', async (c) => {
     if (excluded.length >= MAX_PASSKEYS) return c.json({ error: 'too_many_passkeys' }, 409);
   } else {
     // 準備中は、新しい登録を止める（SOON001）。ログイン中の人が自分に足すのは上で通る
-    if (isSoon(c.env)) return c.json(SOON_BODY, 503);
+    if (signupClosed(c.env)) return c.json(SOON_BODY, 503);
     handle = typeof body.handle === 'string' ? body.handle.toLowerCase() : '';
     const status = await checkHandle(db, handle, null);
     if (status !== 'ok') return c.json({ error: 'handle_rejected', status }, 400);
@@ -153,7 +153,7 @@ passkey.post('/register/verify', async (c) => {
   }
 
   // 準備中は、新しい登録を止める（SOON001）。切り替えの前に作り始めた人も、ここで止まる
-  if (isSoon(c.env)) return c.json(SOON_BODY, 503);
+  if (signupClosed(c.env)) return c.json(SOON_BODY, 503);
   // 新しい人を作る回数の上限（docs/tasks/T021.md）
   if (!(await takeSignupQuota(c.env, c.req.header('CF-Connecting-IP')))) return c.json({ error: 'signup_limited' }, 429);
 

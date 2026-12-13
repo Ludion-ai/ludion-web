@@ -125,8 +125,10 @@ export type PageData =
   | { kind: 'signup'; methods: { passkey: boolean } }
   /** 新しいサイトの「商品」（SOON001）。棚に並んでいる商品。空のこともある */
   | { kind: 'products'; products: Product[] }
-  /** 新しいサイトの入口（LP）。棚の先頭の商品（3つまで。なければ空）。hero は、1段目の案（DESIGN001。テスト用のサーバーの値で決まり、ふだんは a） */
-  | { kind: 'landing'; products: Product[]; hero?: 'a' | 'b' }
+  /** 新しいサイトの入口（LP）。棚の先頭の商品（3つまで。なければ空） */
+  | { kind: 'landing'; products: Product[] }
+  /** ログインした人の場所（ハブ。DESIGN002）。HTML は人によって変えない。棚の先頭の商品だけ入れる */
+  | { kind: 'hub'; products: Product[] }
   | { kind: 'product'; product: Product }
   /** 運営の画面（/admin）。今のサイトの形（wrangler.jsonc の SITE_MODE） */
   | { kind: 'ops'; mode: 'soon' | 'live'; counts: { wants: number; listed: number; drafts: number } }

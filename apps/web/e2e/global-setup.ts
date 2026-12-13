@@ -32,7 +32,9 @@ export default async function globalSetup(config: FullConfig) {
       // サイトの形（worker/siteMode.ts）も確かめる。準備中の印は soon のサーバーにだけある。違う形で走ると、テストの意味がなくなる
       waitFor(project.use.baseURL!, (body) => {
         const soon = body.includes('data-site="soon"');
-        if (project.name === 'soon' || project.name === 'soonb') return soon;
+        if (project.name === 'soon') return soon;
+        // 全員に出す形（live）は、ログインしていない人にも中の印が付く
+        if (project.name === 'live') return body.includes('data-site="inside"');
         return !soon && (project.name !== 'home' || body.includes('data-masonry'));
       }),
     ),

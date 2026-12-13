@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useCopy } from '../hooks/useCopy';
 import { useResetTitle } from '../hooks/useResetTitle';
-import { WANTS_CSV_URL, fetchWants, type WantRow } from '../lib/want';
+import { WANTS_CSV_URL, WANT_STATUSES, fetchWants, postWantStatus, type WantRow, type WantStatus } from '../lib/want';
 
 const WHITE_BUTTON = 'inline-flex h-11 items-center justify-center rounded-control border border-site-line-2 bg-site-bg px-4 text-body font-semibold text-site-fg hover:bg-site-hover';
 
@@ -28,6 +28,12 @@ export function WantsPage() {
       current = false;
     };
   }, [text.pageTitle]);
+
+  /** 進み具合を変える。置けたときだけ、画面の値を替える */
+  const setStatus = async (id: string, status: WantStatus) => {
+    if (!(await postWantStatus(id, status).catch(() => false))) return;
+    setState((current) => (current.status === 'ready' ? { ...current, wants: current.wants.map((row) => (row.id === id ? { ...row, status } : row)) } : current));
+  };
 
   const more = async () => {
     if (state.status !== 'ready') return;
@@ -83,6 +89,17 @@ export function WantsPage() {
                     <dd>{row.lang}</dd>
                   </div>
                 </dl>
+                {/* 進み具合（DESIGN002）。変えると、送った本人のハブにそのまま出る。だれが送ったかは、ここには出ない */}
+                <label className="mt-3 flex items-center gap-2 text-small text-site-fg-2">
+                  {text.columns.status}
+                  <select data-want-status value={row.status} onChange={(event) => void setStatus(row.id, event.target.value as WantStatus)} className="h-11 rounded-control border border-site-line-2 bg-site-bg px-3 text-input text-site-fg">
+                    {WANT_STATUSES.map((status) => (
+                      <option key={status} value={status}>
+                        {copy.site.hub.wants.status[status]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </li>
             ))}
           </ul>

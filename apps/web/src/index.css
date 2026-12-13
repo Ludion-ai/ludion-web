@@ -30,6 +30,13 @@
   --color-site-code-string: #1a6b37;
   --color-site-code-number: #8f4700;
   --color-site-code-name: #0b6477;
+  --color-site-stage: #0b0b0f;
+  --color-site-stage-fg: #f5f5f7;
+  --color-site-stage-fg-2: #c6c6d0;
+  --color-site-studio: #c9c7c3;
+  --color-site-glow-a: #5ef2c2;
+  --color-site-glow-b: #4d8dff;
+  --color-site-glow-c: #9b6bff;
 
   --radius-*: initial;
   --radius-control: 12px;
@@ -43,6 +50,8 @@
   --shadow-card: 0 1px 2px rgb(16 16 24 / .04);
   --shadow-menu: 0 8px 24px rgb(16 16 24 / .08);
   --shadow-float: 0 24px 64px rgb(16 16 24 / .12);
+  --shadow-glass: inset 0 1px 0 rgb(255 255 255 / .28), inset 0 -1px 0 rgb(255 255 255 / .06), 0 2px 6px rgb(0 0 0 / .3), 0 24px 64px rgb(0 0 0 / .45);
+  --shadow-glass-light: inset 0 1px 0 rgb(255 255 255 / .9), 0 1px 2px rgb(16 16 24 / .08), 0 12px 40px rgb(16 16 24 / .14);
 
   --font-sans: 'Inter Variable', 'Hiragino Sans', 'Noto Sans JP', 'BIZ UDPGothic', 'Yu Gothic UI', system-ui, sans-serif;
 
@@ -63,6 +72,8 @@
   --text-key--line-height: 17px;
   --text-input: 16px;
   --text-input--line-height: 24px;
+  --text-mega: 104px;
+  --text-mega--line-height: 112px;
   --text-display: 80px;
   --text-display--line-height: 92px;
   --text-display-sm: 40px;
@@ -89,6 +100,7 @@
   --ease-site: cubic-bezier(0.2, 0, 0, 1);
   --duration-press: 120ms;
   --duration-reveal: 600ms;
+  --duration-ambient: 28s;
 }
 
 /*
@@ -124,6 +136,13 @@
   --color-site-code-string: #9fd99a;
   --color-site-code-number: #f2a65a;
   --color-site-code-name: #7ad7e0;
+  --color-site-stage: #0b0b0f;
+  --color-site-stage-fg: #f5f5f7;
+  --color-site-stage-fg-2: #c6c6d0;
+  --color-site-studio: #c9c7c3;
+  --color-site-glow-a: #5ef2c2;
+  --color-site-glow-b: #4d8dff;
+  --color-site-glow-c: #9b6bff;
 }
 
 /*
@@ -154,6 +173,13 @@
   --color-site-code-string: #1a6b37;
   --color-site-code-number: #8f4700;
   --color-site-code-name: #0b6477;
+  --color-site-stage: #0b0b0f;
+  --color-site-stage-fg: #f5f5f7;
+  --color-site-stage-fg-2: #c6c6d0;
+  --color-site-studio: #c9c7c3;
+  --color-site-glow-a: #5ef2c2;
+  --color-site-glow-b: #4d8dff;
+  --color-site-glow-c: #9b6bff;
 }
 
 /* index.html が最初の描画の前に付ける */
@@ -369,5 +395,147 @@
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+}
+
+/*
+ * 暗い舞台、光、ガラス（DESIGN002。SPEC.md の 20「見た目の考え方」）。
+ * - stage：暗い地。上に光（aurora）と粒（grain）を置き、その上にガラスを浮かせる。ガラスは、うしろに色や絵がある所でだけ使う。
+ * - glass：暗い舞台の上のガラス。glass-light：どの地の上にも置ける、明るいガラス（上の帯）。
+ *   うしろをぼかせないブラウザと、透けを減らす設定では、地を濃くして字の読みやすさを守る。
+ * - 動かすのは transform と opacity だけ。動きを減らす設定では止める。
+ */
+@utility stage {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background-color: var(--color-site-stage);
+  color: var(--color-site-stage-fg);
+
+  & :focus-visible {
+    outline-color: var(--color-site-stage-fg);
+  }
+}
+
+@keyframes aurora-drift {
+  from {
+    transform: translate3d(-3%, -2%, 0) rotate(0deg) scale(1);
+  }
+
+  to {
+    transform: translate3d(3%, 2%, 0) rotate(8deg) scale(1.08);
+  }
+}
+
+@utility aurora {
+  position: absolute;
+  inset: -20%;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 46% at 20% 30%, color-mix(in oklab, var(--color-site-glow-c) 46%, transparent), transparent 72%),
+    radial-gradient(42% 50% at 80% 24%, color-mix(in oklab, var(--color-site-glow-b) 46%, transparent), transparent 72%),
+    radial-gradient(46% 44% at 56% 84%, color-mix(in oklab, var(--color-site-glow-a) 30%, transparent), transparent 72%);
+  animation: aurora-drift var(--duration-ambient) ease-in-out infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* 粒。色の帯のむら（バンディング）を消し、面に手ざわりを足す。絵は SVG のノイズで、要求は出ない */
+@utility grain {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@utility glass {
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background-color: rgb(255 255 255 / 0.1);
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: rgb(46 46 54 / 0.94);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: rgb(46 46 54 / 0.96);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* 上の帯のガラス。濃い色で、白い字。暗い舞台の上ではうしろの光が透け、白い地の上では濃いカプセルに見える。
+   地の濃さ（82%）は、白い地の上でも弱い字が 4.5 を越える濃さ */
+@utility glass-dark {
+  border: 1px solid rgb(255 255 255 / 0.14);
+  background-color: rgb(18 18 24 / 0.82);
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  color: var(--color-site-stage-fg);
+
+  & :focus-visible {
+    outline-color: var(--color-site-stage-fg);
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: rgb(18 18 24 / 0.96);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: rgb(18 18 24 / 0.97);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@utility glass-light {
+  border: 1px solid rgb(255 255 255 / 0.7);
+  background-color: rgb(255 255 255 / 0.72);
+  box-shadow: var(--shadow-glass-light);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: rgb(255 255 255 / 0.95);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: rgb(255 255 255 / 0.97);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* 設計の絵のふちを、地に溶かす（絵のファイルは変えない。出し方だけ）。絵の地と近い色の面の上で使う */
+@utility melt {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 14%, black 86%, transparent), linear-gradient(to bottom, transparent, black 14%, black 86%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, black 14%, black 86%, transparent), linear-gradient(to bottom, transparent, black 14%, black 86%, transparent);
+  mask-composite: intersect;
+}
+
+/* スクロールに合わせて、少し遅れて動く（奥行き）。効かないブラウザと、動きを減らす設定では、動かない */
+@keyframes float-away {
+  to {
+    transform: translate3d(0, var(--float, -72px), 0);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-float] {
+      animation: float-away linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 100vh;
+    }
   }
 }

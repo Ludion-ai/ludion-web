@@ -3,20 +3,17 @@
 
 import type { Context } from 'hono';
 import { copy } from '../src/copy';
-import { copyFor, localeOfPath } from '../src/i18n';
+import { copyFor, localeOfPath, localizedPath } from '../src/i18n';
 import { CANONICAL_ORIGIN, canonicalUrl } from './cachePolicy';
 import { listApprovedWorks } from './catalog';
 import type { Env } from './env';
-import { siteImage } from './pages';
-import { listProducts } from './products';
+import { landingPage, siteImage } from './pages';
+import { getSessionUser } from './session';
 import { siteModeOf } from './siteMode';
 import { canEnter } from './siteView';
 import { renderDocument } from './ssr';
 
 const HOME_URL = canonicalUrl('/');
-/** LP に見せる商品の数。 */
-const LANDING_PRODUCTS = 3;
-
 /** 検索エンジンに、サイトの名前と運営を伝える。 */
 const STRUCTURED_DATA = [
   { '@context': 'https://schema.org', '@type': 'WebSite', name: copy.brand, url: HOME_URL },
@@ -31,19 +28,29 @@ const STRUCTURED_DATA = [
 ];
 
 export async function renderHome(c: Context<{ Bindings: Env }>): Promise<Response> {
-  // 今までの形でないとき（SOON001）：中に入れる人には新しいサイトの入口（LP）、ほかの人には準備中のページ。作品の一覧は読まず、HTML にも入れない
+  // 今までの形でないとき（SOON001、DESIGN002）：
+  // - 中に入れて、ログインしている人：ハブ（/home）へ送る
+  // - 中に入れて、ログインしていない人：入口（LP）
+  // - 中に入れない人（"soon" の運営でない人）：準備中のページ
+  // 作品の一覧は読まず、HTML にも入れない
   const mode = siteModeOf(c.env);
   if (mode !== 'open') {
-    const { soon, site } = copyFor(localeOfPath(c.req.path));
+    const locale = localeOfPath(c.req.path);
+    const { soon, site } = copyFor(locale);
     const inside = await canEnter(c);
+    if (inside && (await getSessionUser(c))) {
+      const moved = c.redirect(localizedPath(locale, '/home'), 302);
+      moved.headers.set('Cache-Control', 'private, no-store');
+      return moved;
+    }
     const response = await renderDocument(c, {
       inside,
-      // LP には、棚の先頭の商品を少しだけ見せる（運営が棚に並べたものだけ。なければ出さない）
-      ...(inside ? { page: { kind: 'landing' as const, products: (await listProducts(c.env.DB, localeOfPath(c.req.path))).slice(0, LANDING_PRODUCTS), hero: c.env.LANDING_HERO === 'b' ? ('b' as const) : ('a' as const) } } : {}),
+      ...(inside ? { page: await landingPage(c) } : {}),
       head: inside ? { title: site.landing.pageTitle, description: site.landing.description, path: '/' } : { title: soon.pageTitle, description: soon.description, path: '/' },
     });
-    // "soon" の / は、運営とほかの人で中身が違う。キャッシュのキーに cookie は入らないので、どちらも残さない（cachePolicy.ts）
-    if (mode === 'soon') response.headers.set('Cache-Control', 'private, no-store');
+    // / は、人によって答えが違う（ログインしている人は /home へ、"soon" では運営とほかの人で中身も違う）。
+    // キャッシュのキーに cookie は入らないので、どれも残さない（cachePolicy.ts）
+    response.headers.set('Cache-Control', 'private, no-store');
     return response;
   }
   const { home } = copyFor(localeOfPath(c.req.path));

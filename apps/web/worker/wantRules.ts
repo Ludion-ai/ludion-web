@@ -68,14 +68,34 @@ export interface WantRow {
   x_handle: string | null;
   lang: string;
   created_day: string;
+  status: WantStatus;
 }
+
+/**
+ * 進み具合（DESIGN002）。運営が手で変える。起きた順に並べる。
+ * received（受け取った）、read（運営が読んだ）、designing（設計している）、making（作っている）、shipped（送った）
+ */
+export const WANT_STATUSES = ['received', 'read', 'designing', 'making', 'shipped'] as const;
+export type WantStatus = (typeof WANT_STATUSES)[number];
+export const isWantStatus = (value: unknown): value is WantStatus => (WANT_STATUSES as readonly unknown[]).includes(value);
+
+/** 本人のハブに返す1件。書いた文の頭と、送った日、進み具合だけ。 */
+export interface OwnWant {
+  id: string;
+  want: string;
+  created_day: string;
+  status: WantStatus;
+}
+/** 本人のハブに返す数の上限（新しい順）。 */
+export const OWN_WANTS_MAX = 50;
 
 /** 運営の一覧に1回で返す数。 */
 export const WANT_PAGE = 200;
 /** CSV に入れる数の上限（Worker のメモリーに収める）。 */
 export const WANT_CSV_MAX = 20000;
 
-export const WANT_COLUMNS = ['id', 'created_day', 'lang', 'want', 'why', 'now_doing', 'price_yen', 'x_handle'] as const;
+/** 運営の一覧と CSV の列。だれが送ったか（user_id）は入れない。 */
+export const WANT_COLUMNS = ['id', 'created_day', 'lang', 'want', 'why', 'now_doing', 'price_yen', 'x_handle', 'status'] as const;
 
 /**
  * CSV の1つの値。いつも " で囲み、中の " は2つにする。

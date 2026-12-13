@@ -10,8 +10,8 @@ import { purgeWithRetry } from './purge';
 import { REVISION_ID, draftFrameUrls, draftThumbUrl, loadRevisionFiles, operatorMaySee, ownedRevision, remixSource, revisionFile, type RevisionRow } from './revisions';
 import { getSessionUser, type SessionUser } from './session';
 import { productAdmin } from './products';
-import { listWants } from './want';
-import { WANT_CSV_MAX, WANT_PAGE, wantsCsv } from './wantRules';
+import { listWants, setWantStatus } from './want';
+import { WANT_CSV_MAX, WANT_PAGE, isWantStatus, wantsCsv } from './wantRules';
 
 type ReviewEnv = { Bindings: Env; Variables: { user: SessionUser } };
 type ReviewContext = Context<ReviewEnv>;
@@ -43,6 +43,15 @@ async function readJson(c: ReviewContext): Promise<Record<string, unknown> | nul
 review.get('/wants', async (c) => {
   const offset = Math.max(0, Math.floor(Number(c.req.query('offset') ?? '0')) || 0);
   return c.json(await listWants(c.env.DB, WANT_PAGE, offset));
+});
+
+/** 欲しい物の進み具合を変える（DESIGN002）。本人のハブに、そのまま出る。 */
+review.post('/wants/:id/status', async (c) => {
+  const id = c.req.param('id');
+  const status = (await readJson(c))?.status;
+  if (!/^[0-9a-f]{32}$/.test(id) || !isWantStatus(status)) return c.json({ error: 'bad_request' }, 400);
+  if (!(await setWantStatus(c.env.DB, id, status))) return c.json({ error: 'not_found' }, 404);
+  return c.json({ ok: true, status });
 });
 
 /** 欲しい物の CSV（SOON001）。落とすファイルとして返す。キャッシュしない（cachePolicy.ts に書かない）。 */

@@ -14,8 +14,14 @@ export type SiteMode = 'open' | 'soon' | 'live';
 
 export const siteModeOf = (env: { SITE_MODE?: string }): SiteMode => (env.SITE_MODE === 'open' ? 'open' : env.SITE_MODE === 'live' ? 'live' : 'soon');
 
-/** 今までの形（open）ではないか。作品の道、API、MCP、新しい登録は、"soon" でも "live" でも止まる。 */
+/** 今までの形（open）ではないか。作品の道、API、MCP は、"soon" でも "live" でも止まる。 */
 export const isSoon = (env: { SITE_MODE?: string }): boolean => siteModeOf(env) !== 'open';
+
+/**
+ * 新しい人の登録を止めているか（DESIGN002。12/14 に CEO が決定）。止めるのは、準備中（"soon"）だけ。
+ * "live" では、新しい人も GitHub、Google、パスキーで登録できる（登録の作りは今までの物）。"open" は前と同じで開いている。
+ */
+export const signupClosed = (env: { SITE_MODE?: string }): boolean => siteModeOf(env) === 'soon';
 
 /** 準備中の 503 の本文。短い JSON で、準備中であることだけを伝える。 */
 export const SOON_BODY = { error: 'site_preparing', message: 'Ludion is being prepared. This is not available right now.' } as const;
@@ -35,7 +41,9 @@ The UI works, the API (/api/v1) and the MCP server (/mcp) are not available righ
  * - unavailable：API、MCP、作品の取得。503 と短い JSON
  * - llms：準備中の /llms.txt
  * - static：一覧にない GET。静的アセットならそのまま返し、なければ / へ 302（index.ts の後ろの道には渡さない）
- * - inside：新しいサイトの中の画面（作る、商品）。"live" では全員に、"soon" では運営にだけ通す。ほかの人は / へ 302
+ * - inside：新しいサイトの中の画面（ハブ、作る、商品）。"live" では全員に、"soon" では運営にだけ通す。ほかの人は / へ 302
+ *
+ * mode が "live" のときだけ、新しい登録の道（/signup、/auth/signup/…、/api/signup/handle-check）も通す。
  */
 export type SoonVerdict = 'pass' | 'redirect' | 'unavailable' | 'llms' | 'static' | 'inside';
 
@@ -43,7 +51,7 @@ export type SoonVerdict = 'pass' | 'redirect' | 'unavailable' | 'llms' | 'static
 const SOON_PAGES = new Set(['/', '/privacy', '/about', '/terms', '/login', '/account', '/account/delete', '/admin', '/admin/wants', '/admin/products', '/sitemap.xml']);
 
 /** 新しいサイトの中の画面（言語のない道）。運営の画面（/admin…）は上の一覧にあり、道の中で運営かを確かめる。 */
-const INSIDE_PAGES = /^\/(?:make|products(?:\/[a-z0-9-]{1,60})?)$/;
+const INSIDE_PAGES = /^\/(?:home|welcome|make|products(?:\/[a-z0-9-]{1,60})?)$/;
 
 /** 準備中は / へ移す画面の道（言語のない道の頭）。 */
 const REDIRECT_PREFIXES = ['/p/', '/c/', '/frame/', '/draft-frame/', '/account/', '/admin/', '/download/'];
@@ -67,6 +75,8 @@ function isOpenApi(method: string, path: string): boolean {
   if (path === '/api/account/works') return false;
   if (path === '/api/account' || path.startsWith('/api/account/')) return true;
   if (path === '/api/review/wants' || path === '/api/review/wants.csv') return method === 'GET' || method === 'HEAD';
+  // 進み具合を変える（運営だけ。worker/review.ts）
+  if (/^\/api\/review\/wants\/[0-9a-f]{32}\/status$/.test(path)) return method === 'POST';
   // 商品の棚の出し入れ（運営だけ。worker/products.ts）
   if (path === '/api/review/products') return true;
   // 管理トークンの口（ld upload、取り下げ）。運営だけが使い、表には出ない
@@ -74,8 +84,16 @@ function isOpenApi(method: string, path: string): boolean {
   return false;
 }
 
-export function soonVerdict(method: string, pathname: string): SoonVerdict {
+/** "live" のときだけ通す、新しい登録の道。 */
+function isSignupPath(read: boolean, pathname: string): boolean {
+  if (pathname === '/api/signup/handle-check') return read;
+  if (pathname === '/auth/signup' || pathname.startsWith('/auth/signup/')) return true;
+  return read && pathWithoutLocale(pathname) === '/signup';
+}
+
+export function soonVerdict(method: string, pathname: string, mode: Exclude<SiteMode, 'open'> = 'soon'): SoonVerdict {
   const read = method === 'GET' || method === 'HEAD';
+  if (mode === 'live' && isSignupPath(read, pathname)) return 'pass';
   // API とログインの道には言語がない。画面の道だけ、言語を外して見る
   if (pathname === '/api' || pathname.startsWith('/api/')) return isOpenApi(method, pathname) ? 'pass' : 'unavailable';
   if (startsWithAny(pathname, UNAVAILABLE_PREFIXES) || UNAVAILABLE_PATHS.has(pathname)) {

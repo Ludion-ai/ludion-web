@@ -18,6 +18,7 @@ import { LoginPage, SignupPage } from './pages/LoginPage';
 import { NotFound } from './pages/NotFound';
 import { LikedPage, SavedPage } from './pages/SavedPage';
 import { SoonPage } from './pages/SoonPage';
+import { HubPage } from './pages/site/HubPage';
 import { LandingPage } from './pages/site/LandingPage';
 import { MakePage } from './pages/site/MakePage';
 import { ProductPage, ProductsPage } from './pages/site/ProductsPage';
@@ -95,6 +96,8 @@ function InsideApp() {
     <Routes>
       <Route element={<SoonShell />}>
         <Route index element={<LandingPage />} />
+        <Route path="welcome" element={<LandingPage />} />
+        <Route path="home" element={<HubPage />} />
         <Route path="make" element={<MakePage />} />
         <Route path="products" element={<ProductsPage />} />
         <Route path="products/:id" element={<ProductPage />} />

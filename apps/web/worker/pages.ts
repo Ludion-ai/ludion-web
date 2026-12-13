@@ -206,6 +206,32 @@ export async function renderWantsPage(c: PageContext): Promise<Response> {
 
 // ---- 新しいサイトの中（SOON001）。"open" では、どれもないページ。"soon" では、道の手前（app.ts）で運営だけに絞ってある
 
+/** 入口とハブに見せる商品の数。 */
+const SHELF_PREVIEW = 3;
+
+/** 入口（LP）の中身。棚の先頭の商品を少しだけ見せる（運営が棚に並べたものだけ。なければ出さない）。 */
+export const landingPage = async (c: PageContext) => ({ kind: 'landing' as const, products: (await listProducts(c.env.DB, localeOfPath(c.req.path))).slice(0, SHELF_PREVIEW) });
+
+/**
+ * ハブ（DESIGN002）。ログインした人の場所。ログインしていなければ、ログインの画面へ送る（終わったら戻る）。
+ * HTML は人によって変えない（名前、自分が頼んだ物は、載った後に /api/me と /api/account/wants で読む）。棚の先頭だけ HTML に入れる。
+ * キャッシュの一覧（cachePolicy.ts）に入れないので、private, no-store になる。
+ */
+export async function renderHubPage(c: PageContext): Promise<Response> {
+  if (!isSoon(c.env)) return renderNotFound(c);
+  const locale = localeOfPath(c.req.path);
+  if (!(await getSessionUser(c))) return c.redirect(`${localizedPath(locale, '/login')}?next=${encodeURIComponent(localizedPath(locale, '/home'))}`, 302);
+  const products = (await listProducts(c.env.DB, locale)).slice(0, SHELF_PREVIEW);
+  return renderDocument(c, { inside: true, page: { kind: 'hub', products }, head: { title: copyOf(c).site.hub.pageTitle } });
+}
+
+/** 入口（LP）を、ログインしている人にも見せる道（DESIGN002）。/ は、ログインしている人をハブへ送るため。検索には / を伝える。 */
+export async function renderWelcomePage(c: PageContext): Promise<Response> {
+  if (!isSoon(c.env)) return renderNotFound(c);
+  const { site } = copyFor(localeOfPath(c.req.path));
+  return renderDocument(c, { inside: true, page: await landingPage(c), head: { title: site.landing.pageTitle, description: site.landing.description, path: '/' } });
+}
+
 /** 作る場所。欲しい物を言う所。中身はブラウザが作る。 */
 export async function renderMakePage(c: PageContext): Promise<Response> {
   if (!isSoon(c.env)) return renderNotFound(c);

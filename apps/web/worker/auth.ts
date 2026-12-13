@@ -14,7 +14,7 @@ import { finishProviderLogin, loginFailedPage, loginPageWithError, parseIntent, 
 import { isSameOrigin } from './origin';
 import { takeSignupQuota } from './quota';
 import { endSession, getSessionUser, isRecentAuth, randomHex, startSession } from './session';
-import { isSoon } from './siteMode';
+import { signupClosed } from './siteMode';
 
 
 type AuthEnv = { Bindings: Env };
@@ -142,8 +142,8 @@ auth.get('/github/callback', async (c) => {
   }
   const subject = String(user.id);
   return finishProviderLogin(c, { provider: 'github', subject, label: user.login, avatarUrl: user.avatar_url }, intent, next, async () => {
-    // 準備中は、新しい登録を止める（SOON001）。今の利用者のログインは上で通っている
-    if (isSoon(c.env)) return c.redirect(loginPageWithError(next, 'signup_closed'));
+    // 準備中（soon）は、新しい登録を止める（SOON001。live では開ける：DESIGN002）。今の利用者のログインは上で通っている
+    if (signupClosed(c.env)) return c.redirect(loginPageWithError(next, 'signup_closed'));
     // 新しい人を作る回数の上限（docs/tasks/T021.md）。ログインの画面で知らせる
     if (!(await takeSignupQuota(c.env, c.req.header('CF-Connecting-IP')))) {
       return c.redirect(loginPageWithError(next, 'signup_limited'));

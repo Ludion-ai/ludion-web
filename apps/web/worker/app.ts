@@ -20,11 +20,11 @@ import { oauth, wellKnown } from './oauth';
 import { passkey } from './passkey';
 import { post } from './post';
 import { review } from './review';
-import { redirectSaved, renderAboutPage, renderAccountPage, renderNewWorkPage, renderReviewPage, renderCreatorPage, renderLoginPage, renderNotFound, renderPrivacyPage, renderSignupPage, renderTermsPage, renderMakePage, renderOpsPage, renderProductPage, renderProductsAdminPage, renderProductsPage, renderWantsPage, renderWorkCode, renderWorkPage } from './pages';
+import { redirectSaved, renderAboutPage, renderAccountPage, renderNewWorkPage, renderReviewPage, renderCreatorPage, renderLoginPage, renderNotFound, renderPrivacyPage, renderSignupPage, renderTermsPage, renderHubPage, renderMakePage, renderOpsPage, renderWelcomePage, renderProductPage, renderProductsAdminPage, renderProductsPage, renderWantsPage, renderWorkCode, renderWorkPage } from './pages';
 import { rateLimit } from './rateLimit';
 import { publicHandleCheck, signup } from './signup';
 import { renderSitemap } from './sitemap';
-import { SOON_BODY, SOON_LLMS_TXT, isSoon, soonHome, soonVerdict } from './siteMode';
+import { SOON_BODY, SOON_LLMS_TXT, isSoon, siteModeOf, soonHome, soonVerdict } from './siteMode';
 import { canEnter } from './siteView';
 import { want } from './want';
 import { renderWallPage } from './wall';
@@ -41,7 +41,7 @@ const WORK_MAP_ROUTE = '/p/:file{[a-z0-9-]+\\.json}';
 // 一覧にない道は、ここで答えて後ろの道には渡さない（画面は / へ 302、API と MCP と作品の取得は 503）
 app.use('*', async (c, next) => {
   if (!isSoon(c.env)) return next();
-  const verdict = soonVerdict(c.req.method, c.req.path);
+  const verdict = soonVerdict(c.req.method, c.req.path, siteModeOf(c.env) === 'live' ? 'live' : 'soon');
   if (verdict === 'pass') return next();
   // 新しいサイトの中の画面。入れる人（"live" は全員、"soon" は運営）にだけ通す。ほかの人には、道があることも見せずに / へ移す
   if (verdict === 'inside') return (await canEnter(c)) ? next() : c.redirect(soonHome(c.req.path), 302);
@@ -140,6 +140,8 @@ app.get('/new', renderNewWorkPage);
 app.get('/admin/review', renderReviewPage);
 app.get('/admin/wants', renderWantsPage);
 // 新しいサイトの中（SOON001）。"open" では、どれもないページ（worker/pages.ts）
+app.get('/home', renderHubPage);
+app.get('/welcome', renderWelcomePage);
 app.get('/make', renderMakePage);
 app.get('/products', renderProductsPage);
 app.get('/products/:id', renderProductPage);
@@ -167,6 +169,8 @@ app.get('/en/account/delete', renderAccountPage);
 app.get('/en/new', renderNewWorkPage);
 app.get('/en/admin/review', renderReviewPage);
 app.get('/en/admin/wants', renderWantsPage);
+app.get('/en/home', renderHubPage);
+app.get('/en/welcome', renderWelcomePage);
 app.get('/en/make', renderMakePage);
 app.get('/en/products', renderProductsPage);
 app.get('/en/products/:id', renderProductPage);

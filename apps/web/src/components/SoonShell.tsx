@@ -1,71 +1,91 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
-import { useCopy } from '../hooks/useCopy';
+import { useCopy, useLocale } from '../hooks/useCopy';
+import { MeProvider, useMe } from '../hooks/useMe';
+import { usePageData } from '../hooks/usePageData';
 import { useInside } from '../hooks/useSiteMode';
+import { localizedPath } from '../i18n';
 import { trackLocationChange } from '../lib/analytics';
 import { keepLight } from '../lib/siteLight';
+import { Avatar } from './Avatar';
 import { LanguageLink } from './LanguageLink';
 
 const FOOT_LINK = 'inline-flex h-11 items-center rounded-key text-small text-site-fg-2 hover:text-site-fg hover:underline';
-const HEAD_LINK = 'inline-flex h-11 items-center rounded-key text-body text-site-fg-3 hover:text-site-fg';
-/** 地の色の帯。骨組みの左右の余白の外まで広げる（LP と準備中のページの段）。 */
+const HEAD_LINK = 'inline-flex h-11 items-center rounded-key px-1 text-body font-medium text-site-stage-fg-2 hover:text-site-stage-fg';
+/** 地の色の帯。骨組みの左右の余白の外まで広げる（LP、ハブ、準備中のページの段）。 */
 export const BAND = '-mx-6 px-6 md:-mx-10 md:px-10';
-
-/** 運営か。運営にだけ返る値（/api/me の review_pending）で見分ける。HTML には出さず、載った後に読む。 */
-function useOperator(enabled: boolean): boolean {
-  const [operator, setOperator] = useState(false);
-  useEffect(() => {
-    if (!enabled) return;
-    let current = true;
-    fetch('/api/me')
-      .then((response) => (response.ok ? (response.json() as Promise<{ user: { review_pending?: number } | null }>) : null))
-      .then((me) => current && setOperator(me?.user?.review_pending !== undefined))
-      .catch(() => undefined);
-    return () => {
-      current = false;
-    };
-  }, [enabled]);
-  return operator;
-}
+/** 上の帯の下に入りこむ段（暗い舞台）の、上の余白。帯（上の空き 12px + 高さ 56px）の分と、その下の空き。 */
+export const UNDER_BAR = 'pt-28 md:pt-36 xl:pt-40';
 
 /**
- * 準備中のページと、新しいサイトの中の骨組み（SOON001）。上は名前と言語だけ（中では「作る」「商品」も）、下にサイトの情報。
- * 検索、左のナビ、下のタブ、作品の枠は出さない。広い余白、少ない要素。HTML は人によって変えない（運営への道だけ、載った後に足す）。
- * 上の帯は薄く、地が少し透けて、うしろがぼけ、スクロールしても上に残る。下は静かな地の色の帯（線で区切らない。DESIGN001）。
- * 中のリンクは、ページを読み直して移る（商品の中身は Worker が HTML に入れるため）。
+ * 上の帯の右はし：ログインしていれば自分のアカウントへ、していなければログインへ。
+ * HTML は人によって変えない。入口（LP）はログインしていない形、ハブはログインしている形で出し、ほかの画面は、答え（/api/me）が来るまで場所だけ取る。
  */
-export function SoonShell() {
+function AccountSlot() {
+  const copy = useCopy();
+  const locale = useLocale();
+  const page = usePageData();
+  const { user, ready } = useMe();
+  const signedIn = user !== null || (!ready && page?.kind === 'hub');
+  const known = ready || page?.kind === 'hub' || page?.kind === 'landing';
+  return (
+    <span data-account-slot className="flex w-[88px] shrink-0 justify-end">
+      {!known ? null : signedIn ? (
+        <Link to="/account" reloadDocument aria-label={copy.site.nav.account} className="press grid size-11 place-items-center rounded-full">
+          {user ? <Avatar url={user.avatar_url} handle={user.handle} size={36} /> : <span aria-hidden="true" className="size-9 rounded-chip bg-site-key" />}
+        </Link>
+      ) : (
+        <Link to={`/login?next=${encodeURIComponent(localizedPath(locale, '/home'))}`} reloadDocument className="press inline-flex h-11 items-center rounded-chip bg-site-stage-fg px-5 text-body font-semibold whitespace-nowrap text-site-stage">
+          {copy.site.nav.login}
+        </Link>
+      )}
+    </span>
+  );
+}
+
+function Frame() {
   const copy = useCopy();
   const inside = useInside();
-  const operator = useOperator(inside);
+  const page = usePageData();
+  const { user, ready, operator } = useMe();
+  const signedIn = user !== null || (!ready && page?.kind === 'hub');
   const location = useLocation();
   useEffect(() => trackLocationChange(), [location]);
-  // この回はライトだけ
+  // この回はライトだけ（暗い舞台は、明暗の切り替えではなく、段の地の色）
   useEffect(() => keepLight(), []);
 
   return (
     <div data-soon className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-30 flex h-bar items-center justify-between gap-4 bg-site-bg/92 px-6 backdrop-blur-[20px] backdrop-saturate-150 supports-[backdrop-filter:blur(1px)]:bg-site-bg/80 md:px-10">
-        {/* / は、人によって出すものが違う（準備中のページか、新しいサイトの入口）。Worker に決めさせるので、いつも読み直す */}
-        <Link to="/" reloadDocument className="rounded-key text-logo font-extrabold tracking-logo text-site-fg">
-          {copy.brand}
-        </Link>
-        <div className="flex items-center gap-6 md:gap-8">
-          {inside && (
-            <nav aria-label={copy.site.nav.label} className="flex items-center gap-6 md:gap-8">
-              <Link to="/make" reloadDocument className={HEAD_LINK}>
-                {copy.site.nav.make}
-              </Link>
-              <Link to="/products" reloadDocument className={HEAD_LINK}>
-                {copy.site.nav.products}
-              </Link>
-            </nav>
-          )}
-          <LanguageLink className={HEAD_LINK} />
+      {/* 上の帯：浮いたガラスのカプセル。スクロールしても上に残る。どの地（暗い舞台、白）の上でも字が読めるよう、地は濃いガラスで、字は白 */}
+      <header className="pointer-events-none sticky top-3 z-30 mt-3 flex h-bar justify-center px-3 md:px-6">
+        <div data-bar className="glass-dark pointer-events-auto flex h-full w-full max-w-[1120px] items-center justify-between gap-2 rounded-chip pr-1.5 pl-5 md:pr-2 md:pl-7">
+          {/* / は、人によって出すものが違う（入口、ハブ、準備中のページ）。Worker に決めさせるので、いつも読み直す */}
+          <Link to="/" reloadDocument className="rounded-key text-logo font-extrabold tracking-logo text-site-stage-fg">
+            {copy.brand}
+          </Link>
+          <div className="flex items-center gap-3 md:gap-6">
+            {inside && (
+              <nav aria-label={copy.site.nav.label} className="flex items-center gap-3 md:gap-6">
+                {signedIn && (
+                  <Link to="/home" reloadDocument className={`${HEAD_LINK} max-md:hidden`}>
+                    {copy.site.nav.home}
+                  </Link>
+                )}
+                <Link to="/make" reloadDocument className={HEAD_LINK}>
+                  {copy.site.nav.make}
+                </Link>
+                <Link to="/products" reloadDocument className={HEAD_LINK}>
+                  {copy.site.nav.products}
+                </Link>
+              </nav>
+            )}
+            <LanguageLink className={HEAD_LINK} />
+            {inside && <AccountSlot />}
+          </div>
         </div>
       </header>
-      {/* 段を地の色で分けるページ（data-bands）は、最後の段が下の帯に付く。ほかのページは、下に余白を取る */}
-      <main className="min-w-0 flex-1 px-6 pb-28 has-[[data-bands]]:pb-0 md:px-10 md:pb-40">
+      {/* 段を地の色で分けるページ（data-bands）は、最初の段が上の帯の下に入りこみ、最後の段が下の帯に付く。ほかのページは、上下に余白を取る */}
+      <main className="min-w-0 flex-1 px-6 pb-28 has-[[data-bands]]:-mt-[68px] has-[[data-bands]]:pb-0 md:px-10 md:pb-40">
         <Outlet />
       </main>
       <footer className="bg-site-field px-6 py-8 md:px-10 md:py-10">
@@ -94,10 +114,24 @@ export function SoonShell() {
   );
 }
 
+/**
+ * 準備中のページと、新しいサイトの中の骨組み（SOON001。見た目は DESIGN002）。
+ * 上は、浮いたガラスのカプセル（名前、中では「作る」「商品」、言語、ログインかアカウント）。下に、サイトの情報の静かな帯。
+ * 検索、左のナビ、下のタブ、作品の枠は出さない。HTML は人によって変えない（本人の情報は、載った後に /api/me で読む）。
+ * 中のリンクは、ページを読み直して移る（商品の中身は Worker が HTML に入れるため）。
+ */
+export function SoonShell() {
+  return (
+    <MeProvider>
+      <Frame />
+    </MeProvider>
+  );
+}
+
 /** 文のページ（ログイン、アカウント、プライバシー、運営の画面など）の幅。まん中に置く。 */
 export function SoonNarrow() {
   return (
-    <div className="mx-auto w-full max-w-[640px] pt-6 md:pt-10">
+    <div className="mx-auto w-full max-w-[640px] pt-10 md:pt-16">
       <Outlet />
     </div>
   );

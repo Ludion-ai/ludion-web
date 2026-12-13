@@ -10,7 +10,7 @@ import { findIdentityUser, type Provider } from './identities';
 import { isSameOrigin } from './origin';
 import { takeSignupQuota } from './quota';
 import { getSessionUser, startSession } from './session';
-import { SOON_BODY, isSoon } from './siteMode';
+import { SOON_BODY, signupClosed } from './siteMode';
 
 type SignupEnv = { Bindings: Env };
 
@@ -46,7 +46,7 @@ signup.get('/pending', async (c) => {
 signup.post('/complete', async (c) => {
   if (!isSameOrigin(c)) return c.json({ error: 'forbidden_origin' }, 403);
   // 準備中は、新しい登録を止める（SOON001）。切り替えの前に handle を選び始めた人も、ここで止まる
-  if (isSoon(c.env)) return c.json(SOON_BODY, 503);
+  if (signupClosed(c.env)) return c.json(SOON_BODY, 503);
   const pending = await readFlow<PendingSignup, SignupEnv>(c, SIGNUP_FLOW);
   if (!pending) return c.json({ error: 'no_pending' }, 404);
   const body = (await c.req.json().catch(() => null)) as { handle?: unknown } | null;

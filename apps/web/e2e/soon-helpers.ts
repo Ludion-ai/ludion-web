@@ -27,10 +27,13 @@ export const keepLocal = (page: Page) =>
     (route) => route.abort(),
   );
 
-/** 運営としてログインしたブラウザにする（偽の GitHub）。 */
-export async function signInOperator(page: Page) {
+/** その人としてログインしたブラウザにする（偽の GitHub）。 */
+export async function signInAs(page: Page, login: string) {
   const visitor = new Visitor();
-  expect((await loginAs(visitor, SOON_PEOPLE.operator.login)).status).toBe(302);
+  expect((await loginAs(visitor, login)).status).toBe(302);
   await page.context().addCookies([{ name: 'ld_session', value: visitor.cookies.get('ld_session')!, url: ownOrigin() }]);
   return visitor;
 }
+
+/** 運営としてログインしたブラウザにする（偽の GitHub）。 */
+export const signInOperator = (page: Page) => signInAs(page, SOON_PEOPLE.operator.login);
