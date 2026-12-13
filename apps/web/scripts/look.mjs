@@ -40,9 +40,20 @@ const servers = LOOKS.map(({ name, port, vars }) => {
 console.log('\n見る所（止めるのは Ctrl+C）：');
 for (const { port, label } of LOOKS) console.log(`  http://127.0.0.1:${port}/  ${label}`);
 
-const stop = () => servers.forEach((server) => server.kill());
+// Windows の kill は wrangler だけを止め、その下の workerd が番号を持ったまま残る。下の物ごと止める
+const stop = () =>
+  servers.forEach((server) => {
+    if (server.exitCode !== null || server.pid === undefined) return;
+    if (process.platform !== 'win32') return void server.kill();
+    try {
+      execFileSync('taskkill', ['/pid', String(server.pid), '/T', '/F'], { stdio: 'ignore' });
+    } catch {
+      // もう止まっている
+    }
+  });
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
+process.on('exit', stop);
 servers.forEach((server) =>
   server.on('exit', (code) => {
     stop();
