@@ -7,6 +7,7 @@
 // - LD_TEST_MIGRATION_PORT：今の本番と同じ形の行を 0001 の形で入れ、本番と同じ migrations apply で移したもの（docs/tasks/T020.md「4」）
 // - LD_TEST_PASSKEY_PORT：seed の50作品（パスキーのテスト。localhost で開く）
 // - LD_TEST_SOON_PORT：SITE_MODE が "soon" のもの（準備中と、運営だけが入れる新しいサイトのテスト）。作品は入れず、前からいる人だけを入れる（scripts/soon-fixture.mjs）
+// - LD_TEST_SOONB_PORT：同じ "soon" で、LP の1段目を案 B にしたもの（DESIGN001。LANDING_HERO は、このサーバーを起こすときの --var でだけ渡す）
 // ほかのサーバーは、SITE_MODE を "open"（今までのサイト）にして動かす。
 // どのサーバーの Worker も、ログインは手元の偽の GitHub（LD_TEST_GITHUB_PORT）と偽の Google（LD_TEST_GOOGLE_PORT）へ行く。
 import { execFileSync, spawn } from 'node:child_process';
@@ -26,6 +27,8 @@ const {
   LD_TEST_PASSKEY_PERSIST_DIR: passkeyDir,
   LD_TEST_SOON_PERSIST_DIR: soonDir,
   LD_TEST_SOON_PORT: soonPort,
+  LD_TEST_SOONB_PERSIST_DIR: soonbDir,
+  LD_TEST_SOONB_PORT: soonbPort,
   LD_TEST_PORT: port,
   LD_TEST_UPLOAD_PORT: uploadPort,
   LD_TEST_PAGES_PORT: pagesPort,
@@ -36,6 +39,7 @@ const {
   LD_TEST_GOOGLE_PORT: googlePort,
 } = process.env;
 if (!soonDir || !soonPort) throw new Error('LD_TEST_SOON_PERSIST_DIR、LD_TEST_SOON_PORT が要る（playwright.config.ts が渡す）');
+if (!soonbDir || !soonbPort) throw new Error('LD_TEST_SOONB_PERSIST_DIR、LD_TEST_SOONB_PORT が要る（playwright.config.ts が渡す）');
 if (!seededDir || !uploadDir || !pagesDir || !accountsDir || !migrationDir || !passkeyDir || !passkeyPort || !port || !uploadPort || !pagesPort || !accountsPort || !migrationPort || !githubPort || !googlePort) {
   throw new Error(
     'LD_PERSIST_DIR、LD_TEST_UPLOAD_PERSIST_DIR、LD_TEST_PAGES_PERSIST_DIR、LD_TEST_ACCOUNTS_PERSIST_DIR、LD_TEST_MIGRATION_PERSIST_DIR、LD_TEST_PASSKEY_PERSIST_DIR、LD_TEST_PASSKEY_PORT、LD_TEST_PORT、LD_TEST_UPLOAD_PORT、LD_TEST_PAGES_PORT、LD_TEST_ACCOUNTS_PORT、LD_TEST_MIGRATION_PORT、LD_TEST_GITHUB_PORT、LD_TEST_GOOGLE_PORT が要る（playwright.config.ts が渡す）',
@@ -84,6 +88,10 @@ function writeTestVars() {
   // wrangler dev は、.dev.vars があると環境変数の ADMIN_TOKEN を読まない。.dev.vars に無いときは、テストの値を書く
   const admin = !kept.some((line) => line.startsWith('ADMIN_TOKEN')) && process.env.ADMIN_TOKEN ? [`ADMIN_TOKEN='${process.env.ADMIN_TOKEN}'`] : [];
   writeFileSync(join(soonBuild, '.dev.vars'), `${[...kept, ...fake, ...admin, `SITE_MODE='soon'`].join('\n')}\n`);
+  // LP の1段目の案 B を見るサーバー（DESIGN001）。準備中の写しをもう1つ作る（2つの wrangler dev が、同じフォルダで動かないように）
+  const soonbBuild = join(webDir, 'dist/ludion_web_soonb');
+  rmSync(soonbBuild, { recursive: true, force: true });
+  cpSync(soonBuild, soonbBuild, { recursive: true });
 }
 writeTestVars();
 
@@ -102,6 +110,7 @@ rmSync(accountsDir, { recursive: true, force: true });
 rmSync(migrationDir, { recursive: true, force: true });
 rmSync(passkeyDir, { recursive: true, force: true });
 rmSync(soonDir, { recursive: true, force: true });
+rmSync(soonbDir, { recursive: true, force: true });
 script('migrate.mjs', seededDir);
 script('seed-dev.mjs', seededDir, { LD_SEED_NO_FIXTURES: '1' });
 script('migrate.mjs', uploadDir);
@@ -127,6 +136,8 @@ script('migrate.mjs', migrationDir);
 // 準備中のサーバー。新しい登録は止まるので、前からいる人を先に入れる
 script('migrate.mjs', soonDir);
 d1(soonDir, '--command', soonPeopleSql());
+script('migrate.mjs', soonbDir);
+d1(soonbDir, '--command', soonPeopleSql());
 
 const preview = (persistDir, listenPort) =>
   spawn(process.execPath, [bin('vite/bin/vite.js'), 'preview', '--host', '127.0.0.1', '--port', listenPort, '--strictPort'], {
@@ -136,8 +147,8 @@ const preview = (persistDir, listenPort) =>
   });
 
 /** 準備中のサーバー。ビルドの写しを wrangler dev で動かす（vite preview は dist/ludion_web だけを読むので）。 */
-const soonServer = () =>
-  spawn(process.execPath, [bin('wrangler/bin/wrangler.js'), 'dev', '-c', join(webDir, 'dist/ludion_web_soon/wrangler.json'), '--ip', '127.0.0.1', '--port', soonPort, '--local-upstream', `127.0.0.1:${soonPort}`, '--upstream-protocol', 'http', '--persist-to', soonDir, '--inspector-port', '0', '--show-interactive-dev-session=false'], {
+const soonServer = (build = 'ludion_web_soon', listenPort = soonPort, persistDir = soonDir, vars = []) =>
+  spawn(process.execPath, [bin('wrangler/bin/wrangler.js'), 'dev', '-c', join(webDir, 'dist', build, 'wrangler.json'), '--ip', '127.0.0.1', '--port', listenPort, '--local-upstream', `127.0.0.1:${listenPort}`, '--upstream-protocol', 'http', '--persist-to', persistDir, '--inspector-port', '0', '--show-interactive-dev-session=false', ...vars.flatMap((pair) => ['--var', pair])], {
     cwd: webDir,
     stdio: ['ignore', 'inherit', 'inherit'],
     env: { ...process.env, CI: '1' },
@@ -145,7 +156,7 @@ const soonServer = () =>
 
 const fakeGitHub = spawn(process.execPath, [join(webDir, 'scripts/fake-github.mjs')], { cwd: webDir, stdio: 'inherit' });
 const fakeGoogle = spawn(process.execPath, [join(webDir, 'scripts/fake-google.mjs')], { cwd: webDir, stdio: 'inherit' });
-const servers = [fakeGitHub, fakeGoogle, preview(seededDir, port), preview(uploadDir, uploadPort), preview(pagesDir, pagesPort), preview(accountsDir, accountsPort), preview(migrationDir, migrationPort), preview(passkeyDir, passkeyPort), soonServer()];
+const servers = [fakeGitHub, fakeGoogle, preview(seededDir, port), preview(uploadDir, uploadPort), preview(pagesDir, pagesPort), preview(accountsDir, accountsPort), preview(migrationDir, migrationPort), preview(passkeyDir, passkeyPort), soonServer(), soonServer('ludion_web_soonb', soonbPort, soonbDir, ['LANDING_HERO:b'])];
 const stop = () => servers.forEach((server) => server.kill());
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);

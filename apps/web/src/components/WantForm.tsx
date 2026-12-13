@@ -1,3 +1,4 @@
+import { CircleAlert } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useCopy, useLocale } from '../hooks/useCopy';
@@ -7,9 +8,11 @@ export const LABEL = 'block text-body font-semibold text-site-fg';
 /** 入力の下の小さな1行。 */
 export const HINT = 'mt-2 text-small text-site-fg-2';
 export const OPTIONAL = 'ml-2 text-small font-normal text-site-fg-2';
-export const FIELD = 'w-full rounded-control border border-transparent bg-site-field px-4 text-input text-site-fg placeholder:text-site-fg-2 focus-visible:border-site-primary';
+/** 入力の地は、白い地の上では site-field。地の色の帯の上では、帯が --field-ground で白に替える。 */
+export const FIELD =
+  'w-full rounded-control border border-transparent bg-[color:var(--field-ground,var(--color-site-field))] px-4 text-input text-site-fg placeholder:text-site-fg-2 focus-visible:border-site-primary aria-invalid:border-site-primary';
 /** 主な動作のボタン（新しいサイトでは、1つの画面に1つだけ置く）。 */
-export const PRIMARY_BUTTON = 'inline-flex h-12 min-w-[200px] items-center justify-center rounded-chip bg-site-primary px-10 text-input font-semibold text-site-bg disabled:opacity-60';
+export const PRIMARY_BUTTON = 'press inline-flex h-12 min-w-[200px] items-center justify-center gap-3 rounded-chip bg-site-primary px-10 text-input font-semibold text-site-bg disabled:opacity-60';
 
 /** 字の数（worker/want.ts と同じ数え方）。 */
 export const lengthOf = (text: string) => [...text].length;
@@ -76,7 +79,7 @@ export function WantForm({ onSent, initialWant = '', bulk = false }: { onSent: (
   };
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-8 text-left">
+    <form onSubmit={onSubmit} noValidate aria-busy={busy} className="flex flex-col gap-8 text-left">
       <div>
         <label htmlFor={`${id}-want`} className={LABEL}>
           {text.want}
@@ -189,10 +192,17 @@ export function WantForm({ onSent, initialWant = '', bulk = false }: { onSent: (
 
       <div className="mt-2 flex flex-col items-center gap-4">
         <button type="submit" disabled={busy} className={PRIMARY_BUTTON}>
+          {/* 送っている間の印 */}
+          {busy && <span aria-hidden="true" data-busy className="spin-site size-4 rounded-chip border-2 border-site-bg/40 border-t-site-bg" />}
           {busy ? text.sending : text.submit}
         </button>
-        <p role="alert" className="min-h-5 text-center text-body font-semibold text-site-fg">
-          {problem && text.errors[problem]}
+        <p role="alert" className="flex min-h-6 items-center justify-center gap-2 text-center text-body font-semibold text-site-fg">
+          {problem && (
+            <>
+              <CircleAlert aria-hidden="true" className="size-4 shrink-0" />
+              {text.errors[problem]}
+            </>
+          )}
         </p>
         <p className="text-center text-small text-site-fg-2">
           {text.privacy}{' '}

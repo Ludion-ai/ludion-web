@@ -37,10 +37,12 @@
   --radius-tab: 14px;
   --radius-chip: 999px;
   --radius-key: 6px;
+  --radius-picture: 28px;
 
   --shadow-*: initial;
   --shadow-card: 0 1px 2px rgb(16 16 24 / .04);
   --shadow-menu: 0 8px 24px rgb(16 16 24 / .08);
+  --shadow-float: 0 24px 64px rgb(16 16 24 / .12);
 
   --font-sans: 'Inter Variable', 'Hiragino Sans', 'Noto Sans JP', 'BIZ UDPGothic', 'Yu Gothic UI', system-ui, sans-serif;
 
@@ -71,14 +73,22 @@
   --text-hero-sm--line-height: 42px;
   --text-lead: 20px;
   --text-lead--line-height: 32px;
+  --text-read: 17px;
+  --text-read--line-height: 30px;
 
   --tracking-*: initial;
   --tracking-logo: -0.02em;
+  --tracking-title: -0.02em;
 
   --spacing-header: 88px;
   --spacing-sidebar: 68px;
   --spacing-sidebar-open: 264px;
   --spacing-chip: 38px;
+  --spacing-bar: 56px;
+
+  --ease-site: cubic-bezier(0.2, 0, 0, 1);
+  --duration-press: 120ms;
+  --duration-reveal: 600ms;
 }
 
 /*
@@ -114,6 +124,36 @@
   --color-site-code-string: #9fd99a;
   --color-site-code-number: #f2a65a;
   --color-site-code-name: #7ad7e0;
+}
+
+/*
+ * 新しいサイト（<html data-site>。SPEC.md の 20）は、この回はライトだけ（DESIGN001）。
+ * 端末の設定や、前のサイトで選んだダークを当てない。値は上の @theme のライトと同じ（e2e/design.soon.spec.ts が確かめる）。
+ */
+:root[data-site][data-theme='dark'] {
+  color-scheme: light;
+  --color-site-bg: #ffffff;
+  --color-site-fg: #111114;
+  --color-site-fg-2: #6b6b76;
+  --color-site-fg-3: #4a4a55;
+  --color-site-line: #ececf0;
+  --color-site-line-2: #e4e4ea;
+  --color-site-field: #f4f4f6;
+  --color-site-key: #e9e9ee;
+  --color-site-hover: #f1f1f4;
+  --color-site-primary: #16161d;
+  --color-site-logo: #e5412a;
+  --color-site-tab: rgb(38 38 44 / .78);
+  --color-site-scrim: rgb(0 0 0 / .64);
+  --color-site-remix: #1d4ed8;
+  --color-site-lang-js: #9a6700;
+  --color-site-lang-glsl: #2f6f9f;
+  --color-site-lang-css: #7c4dba;
+  --color-site-lang-html: #c9431e;
+  --color-site-code-keyword: #a31f6b;
+  --color-site-code-string: #1a6b37;
+  --color-site-code-number: #8f4700;
+  --color-site-code-name: #0b6477;
 }
 
 /* index.html が最初の描画の前に付ける */
@@ -249,5 +289,85 @@
 
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/*
+ * 新しいサイトの見た目（DESIGN001。SPEC.md の 20）。<html data-site> のページにだけ当たる。今までのサイトは変えない。
+ */
+@layer base {
+  /* 上の帯が残るので、フォーカスで動いた先が帯の下に隠れないようにする */
+  :root[data-site] {
+    scroll-padding-top: calc(var(--spacing-bar) + 16px);
+  }
+
+  /* 英語の題は、少し詰める。日本語は詰めない（palt に負の字間を重ねない） */
+  :root[data-site]:lang(en) :is(h1, h2) {
+    letter-spacing: var(--tracking-title);
+  }
+
+  /* 日本語の題：「、」「。」の後ろの広い空きを詰める。行の頭と終わり、約物が続く所。
+     text-spacing-trim が効かないブラウザでは、body の palt だけが効く（詰まり方が少し違うだけで、崩れない） */
+  :root[data-site]:lang(ja) :is(h1, h2) {
+    text-spacing-trim: trim-both;
+  }
+}
+
+/* 見えたときに、下から少し上がって現れる（Reveal.tsx）。動かすのは opacity と transform だけ。
+   隠すのは、載った後に、画面の下にある物だけ（HTML の時点では隠さない）。動きを減らす設定では、最初から出す */
+[data-reveal='wait'] {
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+[data-reveal='in'] {
+  transition:
+    opacity var(--duration-reveal) var(--ease-site),
+    transform var(--duration-reveal) var(--ease-site);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* 押せる物の手ごたえ：押している間、少し縮む。hover では少し薄くなる */
+@utility press {
+  transition:
+    transform var(--duration-press) var(--ease-site),
+    opacity var(--duration-press) var(--ease-site);
+
+  &:hover {
+    opacity: 0.86;
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:active {
+      transform: none;
+    }
+  }
+}
+
+/* 送っている間の印（回る輪）。動きを減らす設定では、回さない */
+@keyframes spin-site {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@utility spin-site {
+  animation: spin-site 800ms linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }

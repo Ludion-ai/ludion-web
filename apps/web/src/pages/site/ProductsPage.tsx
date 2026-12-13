@@ -23,7 +23,7 @@ export function ProductsPage() {
   if (page.products.length === 0) {
     return (
       <div data-products className="mx-auto flex max-w-[980px] flex-col items-center pt-20 text-center md:pt-40">
-        <h1 className="text-display-sm font-bold text-site-fg md:text-display">
+        <h1 className="text-display-sm font-bold text-site-fg md:text-hero xl:text-display">
           <Phrases phrases={text.empty.title} />
         </h1>
         <p className="mt-6 max-w-[620px] text-subhead text-site-fg-2 md:mt-10 md:text-lead">{text.empty.body}</p>
@@ -36,7 +36,7 @@ export function ProductsPage() {
 
   return (
     <div data-products className="mx-auto max-w-[980px] pt-16 md:pt-32">
-      <h1 className="text-center text-display-sm font-bold text-site-fg md:text-display">{text.title}</h1>
+      <h1 className="text-center text-display-sm font-bold text-site-fg md:text-hero xl:text-display">{text.title}</h1>
       <ul className="mt-16 border-t border-site-line md:mt-28">
         {page.products.map((product) => (
           <li key={product.id} className="border-b border-site-line">
@@ -73,7 +73,7 @@ export function ProductPage() {
   return (
     <div data-product-page className="mx-auto max-w-[980px]">
       <section className="flex flex-col items-center pt-16 text-center md:pt-32">
-        <h1 className="text-display-sm font-bold wrap-anywhere text-site-fg md:text-display">{product.name}</h1>
+        <h1 className="text-display-sm font-bold wrap-anywhere text-site-fg md:text-hero xl:text-display">{product.name}</h1>
         {product.tagline && <p className="mt-6 max-w-[620px] text-subhead wrap-anywhere text-site-fg-2 md:mt-10 md:text-lead">{product.tagline}</p>}
         {product.price_yen !== null && <p className="mt-6 text-subhead font-semibold text-site-fg md:text-lead">{text.price(product.price_yen)}</p>}
         <p data-not-yet className="mt-4 text-body text-site-fg-2">

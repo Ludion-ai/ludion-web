@@ -42,6 +42,9 @@ const MIGRATION_URL = `http://127.0.0.1:${MIGRATION_PORT}/`;
 /** SITE_MODE が "soon" のサーバー（準備中と、運営だけが入れる新しいサイト）。ほかのサーバーは "open" で動く。 */
 const SOON_PORT = PORT + 9;
 const SOON_URL = `http://127.0.0.1:${SOON_PORT}/`;
+/** 同じ "soon" で、LP の1段目を案 B（物が主役）にしたサーバー（DESIGN001）。値はテスト用のサーバーにだけある。 */
+const SOONB_PORT = PORT + 10;
+const SOONB_URL = `http://127.0.0.1:${SOONB_PORT}/`;
 
 /** テストの D1 と R2 は、毎回作り直す使い捨ての場所に置く（開発用の .wrangler/state には触らない）。 */
 const PERSIST_DIR = join(import.meta.dirname, '.wrangler/test-state');
@@ -51,6 +54,7 @@ const ACCOUNTS_PERSIST_DIR = join(import.meta.dirname, '.wrangler/test-accounts-
 const MIGRATION_PERSIST_DIR = join(import.meta.dirname, '.wrangler/test-migration-state');
 const PASSKEY_PERSIST_DIR = join(import.meta.dirname, '.wrangler/test-passkey-state');
 const SOON_PERSIST_DIR = join(import.meta.dirname, '.wrangler/test-soon-state');
+const SOONB_PERSIST_DIR = join(import.meta.dirname, '.wrangler/test-soonb-state');
 
 /**
  * 管理トークン。Worker は apps/web/.dev.vars があればそれだけを読み、なければ環境変数 ADMIN_TOKEN を読む
@@ -92,7 +96,7 @@ export default defineConfig({
     trace: process.env.CI ? 'retain-on-failure' : 'off',
   },
   projects: [
-    { name: 'home', testIgnore: /(upload|pages|accounts|account-page|api-v1|mcp|google|login-flow|post|private|own-nav|passkey|shots-t020|migration|frame-escape|motion|remix-scroll|wall-size|preview-dpr|frame-storage|frame-document|thumb-capture|nav-refresh|soon|want)\.spec\.ts/, use: { baseURL: BASE_URL } },
+    { name: 'home', testIgnore: /(upload|pages|accounts|account-page|api-v1|mcp|google|login-flow|post|private|own-nav|passkey|shots-t020|migration|frame-escape|motion|remix-scroll|wall-size|preview-dpr|frame-storage|frame-document|thumb-capture|nav-refresh|soon|soonb|want)\.spec\.ts/, use: { baseURL: BASE_URL } },
     { name: 'upload', testMatch: /upload\.spec\.ts/, use: { baseURL: UPLOAD_URL } },
     { name: 'pages', testMatch: /pages\.spec\.ts/, use: { baseURL: PAGES_URL } },
     // 枠の移動を止めるのはブラウザなので、全部のブラウザで確かめる（docs/tasks/T022.md「1」）
@@ -144,6 +148,8 @@ export default defineConfig({
     { name: 'migration', testMatch: /migration\.spec\.ts/, fullyParallel: false, workers: 1, use: { baseURL: MIGRATION_URL } },
     // 準備中と、運営だけが入れる新しいサイト（SOON001）。1つの D1 を使い、回数の制限も数えるので、順に走らせる
     { name: 'soon', testMatch: /(soon|want)\.spec\.ts/, fullyParallel: false, workers: 1, use: { baseURL: SOON_URL, browserName: 'chromium' } },
+    // LP の1段目の案 B（DESIGN001）。案 A は soon で流れる
+    { name: 'soonb', testMatch: /soonb\.spec\.ts/, fullyParallel: false, workers: 1, use: { baseURL: SOONB_URL, browserName: 'chromium' } },
     { name: 'passkey', testMatch: /(passkey|shots-t020)\.spec\.ts/, fullyParallel: false, workers: 1, use: { baseURL: PASSKEY_URL, browserName: 'chromium' } },
   ],
   webServer: {
@@ -160,6 +166,8 @@ export default defineConfig({
       LD_TEST_PASSKEY_PERSIST_DIR: PASSKEY_PERSIST_DIR,
       LD_TEST_SOON_PERSIST_DIR: SOON_PERSIST_DIR,
       LD_TEST_SOON_PORT: String(SOON_PORT),
+      LD_TEST_SOONB_PERSIST_DIR: SOONB_PERSIST_DIR,
+      LD_TEST_SOONB_PORT: String(SOONB_PORT),
       LD_TEST_PORT: String(PORT),
       LD_TEST_UPLOAD_PORT: String(UPLOAD_PORT),
       LD_TEST_PAGES_PORT: String(PAGES_PORT),

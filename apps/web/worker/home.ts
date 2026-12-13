@@ -39,7 +39,7 @@ export async function renderHome(c: Context<{ Bindings: Env }>): Promise<Respons
     const response = await renderDocument(c, {
       inside,
       // LP には、棚の先頭の商品を少しだけ見せる（運営が棚に並べたものだけ。なければ出さない）
-      ...(inside ? { page: { kind: 'landing' as const, products: (await listProducts(c.env.DB, localeOfPath(c.req.path))).slice(0, LANDING_PRODUCTS) } } : {}),
+      ...(inside ? { page: { kind: 'landing' as const, products: (await listProducts(c.env.DB, localeOfPath(c.req.path))).slice(0, LANDING_PRODUCTS), hero: c.env.LANDING_HERO === 'b' ? ('b' as const) : ('a' as const) } } : {}),
       head: inside ? { title: site.landing.pageTitle, description: site.landing.description, path: '/' } : { title: soon.pageTitle, description: soon.description, path: '/' },
     });
     // "soon" の / は、運営とほかの人で中身が違う。キャッシュのキーに cookie は入らないので、どちらも残さない（cachePolicy.ts）

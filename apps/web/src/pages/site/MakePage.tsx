@@ -128,7 +128,7 @@ export function MakePage() {
     return (
       <div data-make data-step="done" className="mx-auto max-w-[980px]">
         <section className="flex flex-col items-center pt-16 text-center md:pt-32">
-          <h1 ref={heading} tabIndex={-1} className="text-display-sm font-bold text-site-fg outline-none md:text-display">
+          <h1 ref={heading} tabIndex={-1} className="text-display-sm font-bold text-site-fg outline-none md:text-hero xl:text-display">
             <span role="status">{form.thanks}</span>
           </h1>
           <p className="mt-6 max-w-[620px] text-subhead text-site-fg-2 md:mt-10 md:text-lead">{text.done.lead}</p>
@@ -159,7 +159,7 @@ export function MakePage() {
         <p data-progress className="text-body font-semibold text-site-fg-2">
           {text.progress(index + 1, STEPS.length)}
         </p>
-        <h1 ref={heading} tabIndex={-1} className="mt-4 text-display-sm font-bold text-site-fg outline-none md:mt-6 md:text-display">
+        <h1 ref={heading} tabIndex={-1} className="mt-4 text-display-sm font-bold text-site-fg outline-none md:mt-6 md:text-hero xl:text-display">
           <Phrases phrases={text.steps[step].title} />
         </h1>
         <p className="mt-6 max-w-[620px] text-subhead text-site-fg-2 md:mt-10 md:text-lead">{text.steps[step].lead}</p>

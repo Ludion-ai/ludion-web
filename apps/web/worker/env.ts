@@ -41,6 +41,8 @@ export interface Env {
   POSTING_OPEN: string;
   /** サイトの形（worker/siteMode.ts。SOON001）。"open" で今までの形。それ以外（既定は "soon"）は準備中 */
   SITE_MODE?: string;
+  /** LP の1段目の案（DESIGN001）。"b" で案 B（物が主役）。ほかは案 A（言葉が主役）。テスト用のサーバーを起こすときにだけ渡す（scripts/test-server.mjs）。wrangler.jsonc には書かない */
+  LANDING_HERO?: string;
   /** 管理トークン（開発は .dev.vars、本番は wrangler secret） */
   ADMIN_TOKEN?: string;
   /** GitHub の OAuth App（開発は .dev.vars、本番は wrangler secret）。ないとログインは 503 */
