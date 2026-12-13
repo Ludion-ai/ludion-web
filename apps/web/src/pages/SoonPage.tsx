@@ -38,7 +38,7 @@ export function SoonPage() {
           <>
             <h2 className="text-title font-bold text-site-fg md:text-hero-sm">{text.want.heading}</h2>
             <div className="mt-10 md:mt-14">
-              <WantForm onSent={() => setSent(true)} />
+              <WantForm bulk onSent={() => setSent(true)} />
             </div>
           </>
         )}

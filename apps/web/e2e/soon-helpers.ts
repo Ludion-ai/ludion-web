@@ -1,7 +1,8 @@
 // 準備中のサーバーのテスト（soon.spec.ts、want.spec.ts、shots-soon.spec.ts）で共通のもの。
 
 import { expect, type Page } from '@playwright/test';
-import { ownOrigin, type Visitor } from './visitor';
+import { SOON_PEOPLE } from '../scripts/soon-fixture.mjs';
+import { ownOrigin, Visitor } from './visitor';
 
 /**
  * GitHub のログインを最後まで通す（偽の GitHub）。戻り先がこのテストのサーバーであることを確かめてから開く。
@@ -25,3 +26,11 @@ export const keepLocal = (page: Page) =>
     (url) => !['127.0.0.1', 'localhost'].includes(url.hostname),
     (route) => route.abort(),
   );
+
+/** 運営としてログインしたブラウザにする（偽の GitHub）。 */
+export async function signInOperator(page: Page) {
+  const visitor = new Visitor();
+  expect((await loginAs(visitor, SOON_PEOPLE.operator.login)).status).toBe(302);
+  await page.context().addCookies([{ name: 'ld_session', value: visitor.cookies.get('ld_session')!, url: ownOrigin() }]);
+  return visitor;
+}

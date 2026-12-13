@@ -907,9 +907,9 @@ ${code}
   },
   soon: {
     pageTitle: 'Ludion · Getting ready',
-    description: 'Ludion is becoming a place where an AI designs an electronic tool just for you, and a factory makes it, even a single one, and delivers it. We’re getting it ready now.',
+    description: 'Ludion is becoming a place where an AI designs an electronic tool just for you, and we make it, even a single one, and deliver it. We’re getting it ready now.',
     title: ['Say what you want. ', 'It arrives.'],
-    lead: 'Ludion is becoming a place where an AI designs an electronic tool just for you, and a factory makes it, even a single one, and delivers it. We’re getting it ready now.',
+    lead: 'Ludion is becoming a place where an AI designs an electronic tool just for you, and we make it, even a single one, and deliver it. We’re getting it ready now.',
     freedom: 'What you make and how you use it is up to you.',
     notice: 'The place for UI works closed in December 2026. Your account data is still here. You can delete your account from the account page.',
     accountLink: 'Account page',
@@ -917,6 +917,7 @@ ${code}
     want: {
       heading: 'Is there something you want that no store sells?',
       want: 'What you want',
+      bulk: 'If you want several of the same thing, or want to deliver it to your own customers, tell us that too.',
       why: 'Why you want it',
       nowDoing: 'What you do now',
       nowDoingOptions: {
@@ -971,15 +972,15 @@ ${code}
     },
     landing: {
       pageTitle: 'Ludion · Say what you want. It arrives.',
-      description: 'Ludion is becoming a place where an AI designs an electronic tool just for you, and a factory makes it, even a single one, and delivers it. We’re getting it ready now.',
+      description: 'Ludion is becoming a place where an AI designs an electronic tool just for you, and we make it, even a single one, and deliver it. We’re getting it ready now.',
       title: ['Say what you want. ', 'It arrives.'],
-      lead: 'An AI designs an electronic tool just for you. A factory makes it, even a single one, and delivers it.',
+      lead: 'An AI designs an electronic tool just for you. We make it, even a single one, and deliver it.',
       start: 'Start making',
       seeProducts: 'See products',
       steps: [
         { title: 'Say it.', body: 'Write what you want in your own words. No drawings, no part names.' },
         { title: 'An AI designs it.', body: 'From the circuit to the outer shape. An AI gives form to the one made for you.' },
-        { title: 'A factory makes it and delivers it.', body: 'Even a single one. The finished thing arrives in your hands.' },
+        { title: 'We make it and deliver it.', body: 'Even a single one. The finished thing arrives in your hands.' },
       ],
       freedom: ['What you make and how you use it ', 'is up to you.'],
       shelf: { title: 'On the shelf', all: 'All products' },

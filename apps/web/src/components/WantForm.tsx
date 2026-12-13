@@ -4,6 +4,8 @@ import { useCopy, useLocale } from '../hooks/useCopy';
 import { NOW_DOING, WANT_LIMITS_TEXT, postWant, type NowDoing } from '../lib/want';
 
 export const LABEL = 'block text-body font-semibold text-site-fg';
+/** 入力の下の小さな1行。 */
+export const HINT = 'mt-2 text-small text-site-fg-2';
 export const OPTIONAL = 'ml-2 text-small font-normal text-site-fg-2';
 export const FIELD = 'w-full rounded-control border border-transparent bg-site-field px-4 text-input text-site-fg placeholder:text-site-fg-2 focus-visible:border-site-primary';
 /** 主な動作のボタン（新しいサイトでは、1つの画面に1つだけ置く）。 */
@@ -31,7 +33,7 @@ type Problem = 'want' | 'why' | 'price' | 'x' | 'limited' | 'failed';
  * 最初に見せるのは、欲しい物と、払ってよい値段と、送るボタンだけ。ほかの任意の項目は「もう少し教える」で開く。
  * 中身は本文だけに入れ、URL にも GA4 にも送らない。
  */
-export function WantForm({ onSent, initialWant = '' }: { onSent: (sent: { want: string; price_yen: number | null }) => void; initialWant?: string }) {
+export function WantForm({ onSent, initialWant = '', bulk = false }: { onSent: (sent: { want: string; price_yen: number | null }) => void; initialWant?: string; /** まとめて作りたい人への1行を、欲しい物の入力の下に出す */ bulk?: boolean }) {
   const text = useCopy().soon.want;
   const locale = useLocale();
   const id = useId();
@@ -86,9 +88,15 @@ export function WantForm({ onSent, initialWant = '' }: { onSent: (sent: { want: 
           rows={4}
           required
           aria-invalid={problem === 'want'}
+          aria-describedby={bulk ? `${id}-bulk` : undefined}
           onChange={(event) => setWant(event.target.value)}
           className={`${FIELD} mt-2 py-3`}
         />
+        {bulk && (
+          <p id={`${id}-bulk`} data-bulk className={HINT}>
+            {text.bulk}
+          </p>
+        )}
       </div>
 
       <div>

@@ -23,7 +23,7 @@ export const SOON_BODY = { error: 'site_preparing', message: 'Ludion is being pr
 /** 準備中のあいだの /llms.txt。API と MCP が止まっていることを、AI にそのまま伝える。 */
 export const SOON_LLMS_TXT = `# Ludion
 
-> Ludion is being prepared. It is becoming a place where an AI designs an electronic product for you and a factory makes it from a single unit and delivers it.
+> Ludion is being prepared. It is becoming a place where an AI designs an electronic product for you, and it is made from a single unit and delivered to you.
 
 The UI works, the API (/api/v1) and the MCP server (/mcp) are not available right now. They answer 503.
 `;

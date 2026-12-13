@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { FIELD, LABEL, OPTIONAL, PRIMARY_BUTTON, lengthOf, parsePrice } from '../../components/WantForm';
+import { FIELD, HINT, LABEL, OPTIONAL, PRIMARY_BUTTON, lengthOf, parsePrice } from '../../components/WantForm';
 import { useCopy, useLocale } from '../../hooks/useCopy';
 import { addSent, clearSent, readSent, type SentWant } from '../../lib/sentWants';
 import { NOW_DOING, WANT_LIMITS_TEXT, postWant, type NowDoing } from '../../lib/want';
@@ -170,7 +170,10 @@ export function MakePage() {
               <label htmlFor={`${id}-want`} className={LABEL}>
                 {form.want}
               </label>
-              <textarea id={`${id}-want`} name="want" value={want} rows={5} required aria-invalid={problem === 'want'} onChange={(event) => setWant(event.target.value)} className={`${FIELD} mt-2 py-3`} />
+              <textarea id={`${id}-want`} name="want" value={want} rows={5} required aria-invalid={problem === 'want'} aria-describedby={`${id}-bulk`} onChange={(event) => setWant(event.target.value)} className={`${FIELD} mt-2 py-3`} />
+              <p id={`${id}-bulk`} data-bulk className={HINT}>
+                {form.bulk}
+              </p>
             </div>
           )}
 
