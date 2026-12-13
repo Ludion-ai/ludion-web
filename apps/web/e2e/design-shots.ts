@@ -103,6 +103,20 @@ export function designShots(hero: 'a' | 'b') {
         });
       }
 
+      // 骨組みを変えたので、同じ骨組みのほかのページも見る
+      for (const { width, height } of [SIZES[0], SIZES[2]]) {
+        test(`作る、商品：ja 幅${width} の最初の画面`, async ({ page }) => {
+          await page.setViewportSize({ width, height });
+          await signInOperator(page);
+          await page.goto('/make');
+          await expect(page.locator('[data-make]')).toBeVisible();
+          await shoot(page, `make-ja-${width}-top`, false);
+          await page.goto('/products');
+          await expect(page.locator('h1')).toBeVisible();
+          await shoot(page, `products-ja-${width}-top`, false);
+        });
+      }
+
       test('LP：動きを減らす設定（prefers-reduced-motion）', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.setViewportSize({ width: 1440, height: 900 });

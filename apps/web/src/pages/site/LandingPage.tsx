@@ -47,7 +47,7 @@ function RenderNote({ children, className = '' }: { children: string; className?
   );
 }
 
-/** 書きこむ所の見た目（1段目の案 A と、「言う。」の段）。文は「作る」の最初の問い。 */
+/** 書きこむ所の見た目（1段目の案 A）。文は「作る」の最初の問い。 */
 function Ask({ children, className = '' }: { children: string; className?: string }) {
   return (
     <span className={`flex items-center gap-2 text-site-fg-2 ${className}`}>
@@ -133,8 +133,16 @@ export function LandingPage() {
               </Reveal>
               <Reveal>
                 {index === 0 ? (
+                  // 書いている所の形：字の代わりの3本の棒と、その先のカーソル。文は入れない（作り話の例を書かないため）
                   <div aria-hidden="true" data-say className="flex aspect-[1200/832] flex-col justify-between rounded-picture bg-site-bg p-6 md:p-8 xl:p-10">
-                    <Ask className="text-subhead md:text-title xl:text-hero-sm">{ask}</Ask>
+                    <span className="flex flex-col gap-3 md:gap-4">
+                      <span className="h-4 w-4/5 rounded-chip bg-site-key md:h-5" />
+                      <span className="h-4 w-3/5 rounded-chip bg-site-key md:h-5" />
+                      <span className="flex items-center gap-2">
+                        <span className="h-4 w-2/5 rounded-chip bg-site-key md:h-5" />
+                        <span className="h-6 w-0.5 bg-site-fg md:h-7" />
+                      </span>
+                    </span>
                     <span className="flex size-12 items-center justify-center self-end rounded-chip bg-site-primary text-site-bg">
                       <ArrowUp className="size-5" />
                     </span>
