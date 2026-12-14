@@ -135,6 +135,8 @@ async function checkOpenAndReset(page: Page, start: number) {
 test.describe('立体の形', () => {
   for (const slug of MADE_SLUGS) {
     test(`${slug}：形が出る。キーボードで回し、寄って、開いて、元に戻せる`, async ({ page }) => {
+      // GitHub Actions の描画はソフトウェアで、1つの形に 15〜33 秒かかる（12/14）。時間の上限だけを延ばす（確かめる物は同じ）
+      test.slow();
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`/made/${slug}`);
       await shapeReady(page);
@@ -176,6 +178,7 @@ test.describe('立体の形', () => {
 
     // 連続してフレームを描くマウス操作は、キーボード操作から独立して検査する。
     test(`${slug}：寄った状態でマウスで回せる。回転後も開閉とリセットが効く`, async ({ page }) => {
+      test.slow();
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`/made/${slug}`);
       await shapeReady(page);
