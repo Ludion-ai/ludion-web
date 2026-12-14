@@ -74,8 +74,9 @@ function Saying() {
  * 溶かす絵は、面より暗い所だけを重ねる（mix-blend-mode: darken）。絵の地が面より少し明るくても、面の色に揃う（絵のファイルは変えない）。
  * 入口（LP）とハブが使う。
  */
-export function Made({ className = '' }: { className?: string }) {
-  const text = useCopy().site.landing.made;
+export function Made({ className = '', more = false }: { className?: string; more?: boolean }) {
+  const copy = useCopy();
+  const text = copy.site.landing.made;
   const pictures: { name: SitePictureName; alt: string; place: string; sizes: string; photo?: boolean }[] = [
     { name: 'macropad4', alt: text.alt.macropad4, place: 'md:col-span-8', sizes: '(min-width: 1280px) 740px, (min-width: 768px) 64vw, 100vw' },
     { name: 'knob', alt: text.alt.knob, place: 'md:col-span-4 md:mt-28', sizes: '(min-width: 1280px) 370px, (min-width: 768px) 32vw, 100vw' },
@@ -101,6 +102,14 @@ export function Made({ className = '' }: { className?: string }) {
             </li>
           ))}
         </ul>
+        {/* ハブでは、1件ずつのページ（/made。DESIGN003）へ行ける */}
+        {more && (
+          <p className="mt-10 md:mt-14">
+            <Link to="/made" reloadDocument data-made-all className="inline-flex h-11 items-center rounded-key text-body font-semibold text-site-fg hover:underline">
+              {copy.site.hub.madeAll}
+            </Link>
+          </p>
+        )}
       </div>
     </section>
   );

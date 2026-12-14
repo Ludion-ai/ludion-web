@@ -45,6 +45,7 @@
   --radius-chip: 999px;
   --radius-key: 6px;
   --radius-picture: 28px;
+  --radius-lens: 22px;
 
   --shadow-*: initial;
   --shadow-card: 0 1px 2px rgb(16 16 24 / .04);
@@ -53,6 +54,8 @@
   --shadow-glass: inset 0 1px 0 rgb(255 255 255 / .28), inset 0 -1px 0 rgb(255 255 255 / .06), 0 2px 6px rgb(0 0 0 / .3), 0 24px 64px rgb(0 0 0 / .45);
   --shadow-glass-light: inset 0 1px 0 rgb(255 255 255 / .9), 0 1px 2px rgb(16 16 24 / .08), 0 12px 40px rgb(16 16 24 / .14);
   --shadow-bar: inset 0 1px 0 rgb(255 255 255 / .14), 0 1px 2px rgb(16 16 24 / .12), 0 10px 28px rgb(16 16 24 / .16);
+  --shadow-dock: inset 0 1px 0 rgb(255 255 255 / .3), inset 0 -1px 0 rgb(255 255 255 / .08), inset 0 0 20px rgb(255 255 255 / .05), 0 2px 6px rgb(16 16 24 / .18), 0 18px 48px rgb(16 16 24 / .28);
+  --shadow-lens: inset 0 1px 0 rgb(255 255 255 / .4), inset 0 -1px 0 rgb(255 255 255 / .1), inset 0 0 12px rgb(255 255 255 / .08);
 
   --font-sans: 'Inter Variable', 'Hiragino Sans', 'Noto Sans JP', 'BIZ UDPGothic', 'Yu Gothic UI', system-ui, sans-serif;
 
@@ -495,6 +498,76 @@
     background-color: rgb(18 18 24 / 0.97);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+
+/* ログインした人の帯（ドック。DESIGN003）。濃いガラスで、字は白。上のふちが光る。
+   地の濃さ（72%）は、白い地の上でも、今いる所の明るいレンズ（白 14%）の上の字が 4.5 を越える濃さ。
+   うしろを曲げる（屈折）のは、効くブラウザでだけ、載った後に足す（src/lib/lens.ts）。足せない所では、このぼかしのガラス */
+@utility glass-dock {
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background-color: rgb(18 18 24 / 0.78);
+  box-shadow: var(--shadow-dock);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  color: var(--color-site-stage-fg);
+
+  & :focus-visible {
+    outline-color: var(--color-site-stage-fg);
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: rgb(18 18 24 / 0.96);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: rgb(18 18 24 / 0.97);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* 今いる所を示す、明るいレンズ（ドックの中） */
+@utility lens-pill {
+  background-color: rgb(255 255 255 / 0.14);
+  box-shadow: var(--shadow-lens);
+}
+
+/*
+ * ログインした人の帯の出し分け（DESIGN003）。HTML は人によって変えないので、帯はいつも HTML にあり、
+ * ログインした人の印（html の data-signed。worker/ssr.ts の台本と、SoonShell が付ける）があるときだけ見せる。
+ * 見せるときは、上の帯の「作る」「商品」をしまう（同じ行き先が帯にあるため）。下に置く幅では、下の帯のリンクが隠れないよう、下を空ける。
+ * ページを移るとき（効くブラウザだけ）、上の帯とドックは動かさず、今いる所のレンズだけを滑らせる。
+ */
+[data-dock] {
+  display: none;
+  view-transition-name: dock;
+}
+
+html[data-signed] [data-dock] {
+  display: block;
+}
+
+html[data-signed] [data-bar-nav] {
+  display: none;
+}
+
+[data-dock-lens] {
+  view-transition-name: dock-lens;
+}
+
+[data-bar] {
+  view-transition-name: bar;
+}
+
+@media (width < 1340px) {
+  /* 下の帯の分。いちばん下の物が帯に隠れず、Tab で進んだ先も帯の上に出る */
+  html[data-signed] {
+    scroll-padding-bottom: 104px;
+  }
+
+  html[data-signed] [data-foot] {
+    padding-bottom: 104px;
   }
 }
 

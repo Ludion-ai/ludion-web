@@ -68,7 +68,8 @@ test.describe('道とキャッシュ', () => {
       const response = await guest.fetch(path);
       const body = await response.text();
       expect(response.status, path).toBe(200);
-      expect(body, path).toContain(`<html data-site="inside" lang="${lang}">`);
+      // 入口（/）には、ログインしていない人の印が付く（帯を出さないため。DESIGN003）。/welcome には付かない
+      expect(body, path).toContain(`<html data-site="inside"${path === '/welcome' ? '' : ' data-anon'} lang="${lang}">`);
       expect(body, path).toContain('data-landing');
       expect(body, path).not.toContain('data-hub');
       expect(response.headers.get('Cache-Control'), path).toBe('private, no-store');
@@ -271,7 +272,7 @@ test.describe('頼んだ物の持ち主', () => {
     expect(d1(`SELECT user_id, status FROM wants WHERE want = ${quote(own)}`)).toEqual([{ user_id: userId('member'), status: 'received' }]);
     expect(d1(`SELECT user_id, status FROM wants WHERE want = ${quote(anonymous)}`)).toEqual([{ user_id: null, status: 'received' }]);
     // 置くのは id だけ。名前、IP、UA の列はない
-    expect(d1<{ name: string }>('PRAGMA table_info(wants)').map((column) => column.name)).toEqual(['id', 'want', 'why', 'now_doing', 'price_yen', 'x_handle', 'lang', 'created_day', 'user_id', 'status']);
+    expect(d1<{ name: string }>('PRAGMA table_info(wants)').map((column) => column.name)).toEqual(['id', 'want', 'why', 'now_doing', 'price_yen', 'x_handle', 'lang', 'created_day', 'user_id', 'status', 'reply', 'reply_day', 'status_day']);
     await clear(member);
   });
 
@@ -358,9 +359,16 @@ test.describe('頼んだ物の持ち主', () => {
     expect((await send(leaver, { want: `${gone} 2` })).status).toBe(201);
     expect((await send(member, { want: stays })).status).toBe(201);
     expect((await send(new Visitor(), { want: loose })).status).toBe(201);
-    expect(d1(`SELECT id FROM wants WHERE user_id = ${quote(userId('leaver'))}`)).toHaveLength(2);
+    const theirs = d1<{ id: string }>(`SELECT id FROM wants WHERE user_id = ${quote(userId('leaver'))}`);
+    expect(theirs).toHaveLength(2);
+    // 運営の返事も、その行と一緒に消える（DESIGN003）
+    const operator = await visitorOf('operator');
+    const reply = mark('reply');
+    expect((await operator.post(`/api/review/wants/${theirs[0].id}/reply`, { reply })).status).toBe(200);
+    expect(d1(`SELECT id FROM wants WHERE reply = ${quote(reply)}`)).toHaveLength(1);
 
     expect((await leaver.post('/api/account/delete')).status).toBe(204);
+    expect(d1(`SELECT id FROM wants WHERE reply = ${quote(reply)}`)).toEqual([]);
     expect(d1(`SELECT id FROM users WHERE id = ${quote(userId('leaver'))}`)).toEqual([]);
     expect(d1(`SELECT id FROM wants WHERE user_id = ${quote(userId('leaver'))}`)).toEqual([]);
     expect(d1(`SELECT id FROM wants WHERE want LIKE ${quote(`${gone}%`)}`)).toEqual([]);

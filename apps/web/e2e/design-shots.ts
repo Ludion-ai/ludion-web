@@ -26,14 +26,16 @@ async function settle(page: Page) {
     window.scrollTo(0, document.documentElement.scrollHeight);
     await new Promise((resolve) => setTimeout(resolve, 900));
     await Promise.all([...document.images].map((image) => (image.complete ? null : new Promise((resolve) => image.addEventListener('load', resolve, { once: true })))));
+    // 絵を描ける形にしておく（decoding="async" の絵が、撮る瞬間に白く抜けないように）
+    await Promise.all([...document.images].map((image) => image.decode().catch(() => null)));
     window.scrollTo(0, 0);
     await new Promise((resolve) => setTimeout(resolve, 300));
   });
 }
 
-export async function shoot(page: Page, name: string, full: boolean) {
+export async function shoot(page: Page, name: string, full: boolean, task = 'design002') {
   await page.evaluate(() => document.fonts.ready);
   await expect.poll(() => page.evaluate(() => [...document.images].filter((image) => image.loading !== 'lazy').every((image) => image.complete))).toBe(true);
   if (full) await settle(page);
-  await page.screenshot({ path: join(SHOTS_DIR!, `design002-${name}.png`), fullPage: full });
+  await page.screenshot({ path: join(SHOTS_DIR!, `${task}-${name}.png`), fullPage: full });
 }

@@ -17,7 +17,7 @@ import { takeWantQuota } from './quota';
 import { getSessionUser, randomHex } from './session';
 import { isSoon } from './siteMode';
 import { canEnter } from './siteView';
-import { OWN_WANTS_MAX, WANT_COLUMNS, parseWant, type OwnWant, type WantRow, type WantStatus } from './wantRules';
+import { OWN_WANTS_MAX, WANT_COLUMNS, parseWant, type OwnWant, type OwnWantDetail, type WantRow, type WantStatus } from './wantRules';
 
 const MAX_JSON_BYTES = 16 * 1024;
 const ID_BYTES = 16;
@@ -70,15 +70,40 @@ export async function deleteOwnWant(db: D1Database, userId: string, id: string):
   return result.meta.changes > 0;
 }
 
-/** 運営が進み具合を変える。ない行なら false。 */
+/** 本人が送った物の1件（DESIGN003）。自分の物でなければ null。 */
+export async function getOwnWant(db: D1Database, userId: string, id: string): Promise<OwnWantDetail | null> {
+  return await db
+    .prepare('SELECT id, want, why, now_doing, price_yen, x_handle, created_day, status, status_day, reply, reply_day FROM wants WHERE id = ? AND user_id = ?')
+    .bind(id, userId)
+    .first<OwnWantDetail>();
+}
+
+/** UTC の日（YYYY-MM-DD）。時刻は持たない。 */
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** 運営が進み具合を変える。ない行なら false。変えた日（UTC の日）を残す。 */
 export async function setWantStatus(db: D1Database, id: string, status: WantStatus): Promise<boolean> {
-  const result = await db.prepare('UPDATE wants SET status = ? WHERE id = ?').bind(status, id).run();
+  const result = await db.prepare('UPDATE wants SET status = ?, status_day = ? WHERE id = ?').bind(status, today(), id).run();
   return result.meta.changes > 0;
+}
+
+/**
+ * 運営が返事を書く、直す、消す（DESIGN003）。返事が出るのは本人の「頼んだ物」のページだけなので、アカウントに結んだ物にだけ書ける。
+ * 答え：ok（書けた）、unlinked（結んでいない物）、missing（ない行）。
+ */
+export async function setWantReply(db: D1Database, id: string, reply: string | null): Promise<'ok' | 'unlinked' | 'missing'> {
+  const result = await db
+    .prepare('UPDATE wants SET reply = ?, reply_day = ? WHERE id = ? AND user_id IS NOT NULL')
+    .bind(reply, reply === null ? null : today(), id)
+    .run();
+  if (result.meta.changes > 0) return 'ok';
+  return (await db.prepare('SELECT 1 FROM wants WHERE id = ?').bind(id).first()) ? 'unlinked' : 'missing';
 }
 
 export async function listWants(db: D1Database, limit: number, offset: number): Promise<{ wants: WantRow[]; total: number }> {
   const [rows, total] = await db.batch<Record<string, unknown>>([
-    db.prepare(`SELECT ${WANT_COLUMNS.join(', ')} FROM wants ORDER BY created_day DESC, rowid DESC LIMIT ? OFFSET ?`).bind(limit, offset),
+    // 返事と「結んだ物か」は、運営の画面のために足す。だれが送ったか（user_id）は返さない
+    db.prepare(`SELECT ${WANT_COLUMNS.join(', ')}, reply, (user_id IS NOT NULL) AS linked FROM wants ORDER BY created_day DESC, rowid DESC LIMIT ? OFFSET ?`).bind(limit, offset),
     db.prepare('SELECT COUNT(*) AS n FROM wants'),
   ]);
   return { wants: rows.results as unknown as WantRow[], total: Number(total.results[0]?.n ?? 0) };

@@ -51,7 +51,7 @@ export type SoonVerdict = 'pass' | 'redirect' | 'unavailable' | 'llms' | 'static
 const SOON_PAGES = new Set(['/', '/privacy', '/about', '/terms', '/login', '/account', '/account/delete', '/admin', '/admin/wants', '/admin/products', '/sitemap.xml']);
 
 /** 新しいサイトの中の画面（言語のない道）。運営の画面（/admin…）は上の一覧にあり、道の中で運営かを確かめる。 */
-const INSIDE_PAGES = /^\/(?:home|welcome|make|products(?:\/[a-z0-9-]{1,60})?)$/;
+const INSIDE_PAGES = /^\/(?:home|welcome|make|products(?:\/[a-z0-9-]{1,60})?|requests(?:\/[0-9a-f]{32})?|made(?:\/[a-z0-9-]{1,40})?)$/;
 
 /** 準備中は / へ移す画面の道（言語のない道の頭）。 */
 const REDIRECT_PREFIXES = ['/p/', '/c/', '/frame/', '/draft-frame/', '/account/', '/admin/', '/download/'];
@@ -75,8 +75,8 @@ function isOpenApi(method: string, path: string): boolean {
   if (path === '/api/account/works') return false;
   if (path === '/api/account' || path.startsWith('/api/account/')) return true;
   if (path === '/api/review/wants' || path === '/api/review/wants.csv') return method === 'GET' || method === 'HEAD';
-  // 進み具合を変える（運営だけ。worker/review.ts）
-  if (/^\/api\/review\/wants\/[0-9a-f]{32}\/status$/.test(path)) return method === 'POST';
+  // 進み具合を変える、返事を書く（運営だけ。worker/review.ts）
+  if (/^\/api\/review\/wants\/[0-9a-f]{32}\/(?:status|reply)$/.test(path)) return method === 'POST';
   // 商品の棚の出し入れ（運営だけ。worker/products.ts）
   if (path === '/api/review/products') return true;
   // 管理トークンの口（ld upload、取り下げ）。運営だけが使い、表には出ない

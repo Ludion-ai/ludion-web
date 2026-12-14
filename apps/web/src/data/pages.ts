@@ -1,3 +1,4 @@
+import type { MadeSlug } from '../made';
 import type { Work } from './works';
 
 /** 作者のページとリンクに要る情報。x_url と site_url は http(s) のものだけが入る。 */
@@ -130,6 +131,12 @@ export type PageData =
   | { kind: 'landing'; products: Product[] }
   /** ログインした人の場所（ハブ。DESIGN002）。HTML は人によって変えない。棚の先頭の商品だけ入れる */
   | { kind: 'hub'; products: Product[] }
+  /** 頼んだ物の一覧と1件（DESIGN003）。本人だけの画面。HTML には、だれの物も入れない */
+  | { kind: 'requests' }
+  | { kind: 'request' }
+  /** 作られた物の一覧と1件（DESIGN003）。中身は src/made.ts */
+  | { kind: 'made' }
+  | { kind: 'made-item'; slug: MadeSlug }
   | { kind: 'product'; product: Product }
   /** 運営の画面（/admin）。今のサイトの形（wrangler.jsonc の SITE_MODE） */
   | { kind: 'ops'; mode: 'soon' | 'live'; counts: { wants: number; listed: number; drafts: number } }

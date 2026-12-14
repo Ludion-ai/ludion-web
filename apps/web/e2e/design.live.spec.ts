@@ -50,9 +50,10 @@ test.describe('骨組み：上の帯（浮いたガラスのカプセル）と�
           await page.goto(path, { waitUntil: 'networkidle' });
           const header = page.locator('[data-soon] > header');
           expect(await barBox(page), label).toEqual({ top: BAR_TOP, height: BAR, position: 'sticky' });
-          // 「Ludion」、ホーム（ログインした人。768px 以上）、作る、商品、言語、人の場所
+          // ログインしていない人：「Ludion」、作る、作られた物（768px 以上）、商品、言語、人の場所。
+          // ログインした人：「Ludion」、言語、人の場所（道は、ログインした人の帯に出る。DESIGN003）
           const links = header.getByRole('link');
-          await expect(links, label).toHaveCount(signedIn && width >= 768 ? 6 : 5);
+          await expect(links, label).toHaveCount(signedIn ? 3 : width >= 768 ? 6 : 5);
           const boxes = await links.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect()).map((rect) => ({ middle: Math.round(rect.top + rect.height / 2), height: rect.height, left: rect.left, right: rect.right })));
           expect(new Set(boxes.map((item) => item.middle)).size, label).toBe(1);
           for (const item of boxes.slice(1)) expect(item.height, label).toBeGreaterThanOrEqual(44);
@@ -68,7 +69,7 @@ test.describe('骨組み：上の帯（浮いたガラスのカプセル）と�
           expect(await header.locator('[data-account-slot]').evaluate((node) => node.getBoundingClientRect().width), label).toBe(88);
           await expect(header.locator('[data-account-slot]').getByRole('link'), label).toHaveAttribute('href', signedIn ? /\/account$/ : /\/login\?next=/);
           // ガラス：濃い地が少し透けて、うしろがぼける。字は白
-          const look = await header.locator('[data-bar]').evaluate((node) => ({ blur: getComputedStyle(node).backdropFilter, ground: getComputedStyle(node).backgroundColor, ink: getComputedStyle(node.querySelector('a')!).color }));
+          const look = await header.locator('[data-bar]').evaluate((node) => ({ blur: ((style) => { const lens = style.backdropFilter; style.backdropFilter = ''; const base = getComputedStyle(node).backdropFilter; style.backdropFilter = lens; return base; })((node as HTMLElement).style), ground: getComputedStyle(node).backgroundColor, ink: getComputedStyle(node.querySelector('a')!).color }));
           expect(look.blur, label).toContain('blur(20px)');
           expect(look.ground, label).toBe('rgba(18, 18, 24, 0.82)');
           expect(look.ink, label).toBe('rgb(245, 245, 247)');
@@ -145,7 +146,7 @@ test.describe('入口（LP）', () => {
   test('書く欄：ガラスの面。字は 16px 以上。空のまま送っても「作る」へ行く', async ({ page }) => {
     await page.goto('/');
     const composer = page.locator('[data-hero] [data-composer]');
-    const look = await composer.evaluate((node) => ({ blur: getComputedStyle(node).backdropFilter, ground: getComputedStyle(node).backgroundColor, size: parseFloat(getComputedStyle(node.querySelector('input')!).fontSize), button: node.querySelector('button')!.getBoundingClientRect().width }));
+    const look = await composer.evaluate((node) => ({ blur: ((style) => { const lens = style.backdropFilter; style.backdropFilter = ''; const base = getComputedStyle(node).backdropFilter; style.backdropFilter = lens; return base; })((node as HTMLElement).style), ground: getComputedStyle(node).backgroundColor, size: parseFloat(getComputedStyle(node.querySelector('input')!).fontSize), button: node.querySelector('button')!.getBoundingClientRect().width }));
     expect(look.blur).toContain('blur(24px)');
     expect(look.blur).toContain('saturate(1.8)');
     expect(look.ground).toBe('rgba(255, 255, 255, 0.1)');
@@ -207,6 +208,7 @@ test.describe('入口（LP）', () => {
     expect(stops.map((stop) => stop.split(':').slice(0, 3).join(':'))).toEqual([
       'header:a:/',
       'header:a:/make',
+      'header:a:/made',
       'header:a:/products',
       'header:a:/en',
       'header:a:/login?next=%2Fhome',
@@ -219,7 +221,7 @@ test.describe('入口（LP）', () => {
       'footer:a:/terms',
       'footer:a:/account',
     ]);
-    expect(stops[6]).toContain(copy.site.landing.start);
+    expect(stops[7]).toContain(copy.site.landing.start);
   });
 
   test('動き：最初の画面は隠さない。下の段は、見えたときに現れる。暗い舞台の光は、ゆっくり動く', async ({ page }) => {
@@ -283,7 +285,7 @@ test.describe('ハブ（ログインした人の場所）', () => {
       // 新しい順。進み具合は、運営が置いた値のまま
       const items = hub.locator('[data-want-item]');
       await expect(items).toHaveCount(3);
-      await expect(items.locator(':scope > div:first-child > p:first-child')).toHaveText([...SAMPLE].reverse());
+      await expect(items.locator('[data-want-open]')).toHaveText([...SAMPLE].reverse());
       expect(await items.locator('[data-want-status]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-want-status')))).toEqual(['received', 'read', 'designing']);
       await expect(items.nth(2).getByRole('img')).toHaveAttribute('aria-label', new RegExp(`${text.wants.status.designing}.*3 / 5`));
       await expect(items.nth(2).locator('[data-want-status]')).toContainText(text.wants.status.designing);
@@ -328,16 +330,24 @@ test.describe('ハブ（ログインした人の場所）', () => {
     const stops = await tabThrough(page, 'ハブ');
     expect(stops.map((stop) => stop.split(':').slice(0, 3).join(':'))).toEqual([
       'header:a:/',
-      'header:a:/home',
-      'header:a:/make',
-      'header:a:/products',
       'header:a:/en/home',
       'header:a:/account',
+      // ログインした人の帯（DESIGN003。上の帯の道は、ここへ移った）
+      'main:a:/home',
+      'main:a:/requests',
+      'main:a:/make',
+      'main:a:/made',
+      'main:a:/products',
       'main:input:text',
       'main:button:submit',
+      // 頼んだ物：1件ごとに、その1件への道と、取り消し
+      expect.stringMatching(/^main:a:\/requests\/[0-9a-f]{32}$/),
       'main:button:button',
+      expect.stringMatching(/^main:a:\/requests\/[0-9a-f]{32}$/),
       'main:button:button',
+      expect.stringMatching(/^main:a:\/requests\/[0-9a-f]{32}$/),
       'main:button:button',
+      'main:a:/made',
       'main:a:/welcome',
       'footer:a:/privacy',
       'footer:a:/about',

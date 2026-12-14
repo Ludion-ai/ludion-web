@@ -1,11 +1,56 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useCopy } from '../hooks/useCopy';
 import { useResetTitle } from '../hooks/useResetTitle';
-import { WANTS_CSV_URL, WANT_STATUSES, fetchWants, postWantStatus, type WantRow, type WantStatus } from '../lib/want';
+import { REPLY_MAX, WANTS_CSV_URL, WANT_STATUSES, fetchWants, postWantReply, postWantStatus, type WantRow, type WantStatus } from '../lib/want';
 
 const WHITE_BUTTON = 'inline-flex h-11 items-center justify-center rounded-control border border-site-line-2 bg-site-bg px-4 text-body font-semibold text-site-fg hover:bg-site-hover';
 
 type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; wants: WantRow[]; total: number };
+
+/** 運営の返事を書く欄。置けたら「置きました」と出す。 */
+function ReplyBox({ id, initial }: { id: string; initial: string }) {
+  const text = useCopy().wants.reply;
+  const field = useId();
+  const [value, setValue] = useState(initial);
+  const [note, setNote] = useState<'saved' | 'failed' | 'unlinked' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    const answer = await postWantReply(id, value).catch(() => 'failed' as const);
+    setBusy(false);
+    setNote(answer === 'ok' ? 'saved' : answer);
+  };
+  return (
+    <div data-want-reply className="mt-3">
+      <label htmlFor={field} className="text-small font-semibold text-site-fg">
+        {text.label}
+      </label>
+      <textarea
+        id={field}
+        value={value}
+        maxLength={REPLY_MAX}
+        rows={3}
+        aria-describedby={`${field}-hint`}
+        onChange={(event) => {
+          setValue(event.target.value);
+          setNote(null);
+        }}
+        className="mt-1 block w-full rounded-control border border-site-line-2 bg-site-bg p-3 text-input text-site-fg"
+      />
+      <p id={`${field}-hint`} className="mt-1 text-small text-site-fg-2">
+        {text.hint}
+      </p>
+      <div className="mt-2 flex items-center gap-3">
+        <button type="button" disabled={busy} onClick={() => void save()} className={`${WHITE_BUTTON} disabled:opacity-60`}>
+          {text.save}
+        </button>
+        <span role="status" className="text-small text-site-fg-2">
+          {note === 'saved' ? text.saved : note === 'failed' ? text.failed : note === 'unlinked' ? text.unlinked : ''}
+        </span>
+      </div>
+    </div>
+  );
+}
 
 /**
  * 欲しい物の一覧（SOON001）。運営だけ（Worker が、ほかの人には 404 を返す）。新しい順。
@@ -100,6 +145,8 @@ export function WantsPage() {
                     ))}
                   </select>
                 </label>
+                {/* 返事（DESIGN003）。本人の「頼んだ物」のページにだけ出る。アカウントに結んでいない物には、出す先がない */}
+                {row.linked ? <ReplyBox id={row.id} initial={row.reply ?? ''} /> : <p data-want-unlinked className="mt-3 text-small text-site-fg-2">{text.reply.unlinked}</p>}
               </li>
             ))}
           </ul>
