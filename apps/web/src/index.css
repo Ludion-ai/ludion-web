@@ -556,18 +556,23 @@
 }
 
 /*
- * ログインした人の帯の出し分け（DESIGN003）。HTML は人によって変えないので、帯はいつも HTML にあり、
- * ログインした人の印（html の data-signed。worker/ssr.ts の台本と、SoonShell が付ける）があるときだけ見せる。
- * 見せるときは、上の帯の「作る」「商品」をしまう（同じ行き先が帯にあるため）。下に置く幅では、下の帯のリンクが隠れないよう、下を空ける。
- * ページを移るとき（効くブラウザだけ）、上の帯とドックは動かさず、今いる所のレンズだけを滑らせる。
+ * ログインした人の行き先の出し分け（DESIGN003。DESIGN005 で PC は左の列にした）。HTML は人によって変えないので、行き先はいつも HTML にあり、
+ * ログインした人の印（html の data-signed。worker/ssr.ts の台本と、SoonShell が付ける）があるときだけ見せる。印は載る前に付くので、出ても本文は動かない。
+ * - モバイル：下に浮いた帯。上の帯の「作る」「商品」はしまう（同じ行き先が下にあるため）。下の帯に隠れないよう、下を空ける。
+ * - PC：左の高さいっぱいの列。作業のページ（data-shell=work）では、上の帯を出さず、本文を列の幅だけ右へ寄せる。
+ *   入口（data-shell=bands）は段を画面の幅いっぱいに見せるので、左の列を出さず、上の帯に行き先を出す。
+ * ページを移るとき（効くブラウザだけ）、行き先は動かさず、今いる所の印だけを滑らせる。
  */
-[data-dock] {
+[data-rail] {
   display: none;
-  view-transition-name: dock;
 }
 
-html[data-signed] [data-dock] {
+html[data-signed] [data-rail] {
   display: block;
+}
+
+[data-dock] {
+  view-transition-name: dock;
 }
 
 html[data-signed] [data-bar-nav] {
@@ -590,6 +595,37 @@ html[data-signed] [data-bar-nav] {
 
   html[data-signed] [data-foot] {
     padding-bottom: 104px;
+  }
+}
+
+/* 作業のページの上の帯の高さ。スクロールしても残す物（作られた物の見る台）は、この下に付く */
+[data-shell='work'] {
+  --top-bar: 56px;
+}
+
+@media (width >= 1024px) {
+  html[data-signed] [data-shell='work'] {
+    --top-bar: 0px;
+  }
+
+  html[data-signed] [data-shell='work'] [data-rail] {
+    display: flex;
+  }
+
+  html[data-signed] [data-shell='work'] {
+    padding-left: 248px;
+  }
+
+  html[data-signed] [data-shell='work'] > header {
+    display: none;
+  }
+
+  html[data-signed] [data-shell='bands'] [data-rail] {
+    display: none;
+  }
+
+  html[data-signed] [data-shell='bands'] [data-bar-nav] {
+    display: block;
   }
 }
 

@@ -14,7 +14,7 @@
   place-items: center;
   background: var(--color-site-stage) url("/site/studio/ink.webp") 42% center / cover;
   color: var(--color-site-stage-fg);
-  border-radius: var(--radius-picture) 0 0 var(--radius-picture);
+  border-radius: var(--radius-picture);
 }
 .access-mark svg {
   width: clamp(76px, 9vw, 140px);
@@ -43,7 +43,6 @@
     margin-top: 24px;
   }
   .access-mark {
-    border-radius: var(--radius-picture) var(--radius-picture) 0 0;
     min-height: clamp(112px, 19svh, 192px);
     background-position: center 68%;
   }
@@ -75,12 +74,12 @@
   min-height: 52px;
   border-radius: var(--radius-chip);
 }
-.settings-rail a:is(:hover, [aria-current]) { background: var(--color-site-bg); }
-.settings-rail a[aria-current] { box-shadow: var(--shadow-card); }
+.settings-rail a:hover { background: var(--color-site-hover); }
+.settings-rail a[aria-current] { background: var(--color-site-key); }
+/* 中身は板にしない。左の列と、細い縦の線で分ける */
 .settings-sheet {
-  padding: 32px clamp(28px, 3.2vw, 48px);
-  border-radius: var(--radius-picture);
-  background: var(--color-site-bg);
+  padding: 8px 0 8px clamp(32px, 4vw, 64px);
+  border-left: var(--hairline);
 }
 .settings-sheet section:first-child { margin: 0; border: 0; padding: 0; }
 .settings-sheet input { background-color: var(--color-site-field); border-color: transparent; font-size: var(--text-input); }
@@ -112,8 +111,8 @@
   }
   .leave-account > div > :is(h1,p,div) { grid-column: 1/-1; }
   .leave-account > div > div { justify-self: center; width: 100%; }
-  .leave-account h2 { grid-row: 3; border-radius: var(--radius-picture) var(--radius-picture) 0 0; background: var(--color-site-bg); padding: 28px 32px 12px; }
-  .leave-account ul { grid-row: 4; border-radius: 0 0 var(--radius-picture) var(--radius-picture); margin: 0; background: var(--color-site-bg); padding: 0 28px 28px 48px; }
+  .leave-account h2 { grid-row: 3; padding: 24px 0 12px; border-top: var(--hairline); }
+  .leave-account ul { grid-row: 4; margin: 0; padding: 0 0 24px 20px; }
 }
 @media (width < 1024px) {
   [data-studio] .settings, [data-studio] .leave-account { max-width: 640px; }
@@ -128,9 +127,10 @@
     border-radius: var(--radius-chip);
     gap: 0;
   }
+  .settings-rail a[aria-current] { background: var(--color-site-bg); box-shadow: var(--shadow-card); }
   .settings-rail a { flex: auto; min-width: 44px; min-height: 44px; justify-content: center; font-size: var(--text-body); padding: 6px 4px; }
   .settings-rail a svg { display: none; }
-  .settings-sheet { margin: 20px calc(-1 * var(--inset)) 0; padding: var(--inset); border-radius: 0; }
+  .settings-sheet { margin-top: 20px; padding: 20px 0 0; border-left: 0; border-top: var(--hairline); }
   .settings-sheet [type=submit] { padding-inline: 16px; }
   .settings-sheet section:first-child:has(form[id]) > h2 { position: absolute; clip-path: inset(50%); }
   .settings-sheet section:first-child > h2 + div { margin-top: 0; }

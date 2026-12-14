@@ -1,8 +1,7 @@
 .shelf-empty {
-  padding: clamp(56px, 10vw, 124px) 6%;
+  padding-block: clamp(40px, 8vw, 96px);
   margin-block: 28px;
-  background: var(--color-site-bg) url("/site/studio/silver.webp") center 36% / cover;
-  border-radius: var(--radius-picture);
+  border-block: var(--hairline);
 }
 .shelf-empty h2 {
   font-size: var(--text-hero-sm);
@@ -13,9 +12,7 @@
 .shelf [data-not-yet] { margin-top: 24px; font-size: var(--text-body); color: var(--color-site-fg-3); line-height: 1.7; }
 .shelf-items {
   margin-top: 28px;
-  background: var(--color-site-bg);
-  padding-inline: 32px;
-  border-radius: var(--radius-picture);
+  border-block: var(--hairline);
 }
 .shelf-items li + li { border-top: var(--hairline); }
 .shelf-items a {
@@ -23,28 +20,28 @@
   align-items: center;
   min-height: 104px;
   padding-block: 32px;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 24px;
-  gap: clamp(24px, 4vw, 68px);
+  grid-template-columns: minmax(0, 1fr) auto 24px;
+  gap: clamp(16px, 3vw, 48px);
 }
-.shelf-items svg { grid-column: -2; grid-row: 1; }
 .shelf-detail {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: clamp(32px, 6vw, 112px);
 }
-.shelf-detail [data-want] { padding: clamp(28px, 3vw, 48px); background: var(--color-site-bg); border-radius: var(--radius-picture); }
+.shelf-detail [data-want] { padding: 8px 0 8px clamp(32px, 4vw, 64px); border-left: var(--hairline); }
 .shelf-detail form { margin-top: 28px; gap: 24px; }
 .shelf-detail [data-not-yet] { margin-top: 24px; font-size: var(--text-body); color: var(--color-site-fg-3); }
 .shelf-story { display: grid; gap: 20px; padding-top: 24px; margin-top: 24px; border-top: var(--hairline); line-height: 1.8; }
 @media (width < 1024px) {
   [data-studio] :is(.shelf,.shelf-detail) { max-width: 680px; padding-top: 20px; }
-  .shelf-empty, .shelf-items, .shelf-detail [data-want] { margin-inline: calc(-1 * var(--inset)); padding-inline: var(--inset); border-radius: 0; }
+  .shelf-empty, .shelf-items { margin-inline: calc(-1 * var(--inset)); padding-inline: var(--inset); }
+  .shelf-detail [data-want] { padding: 0; border-left: 0; border-top: var(--hairline); }
   .shelf-empty h2 { font-size: var(--text-title); }
   .shelf-empty p { font-size: var(--text-body); }
-  .shelf-items a { grid-template-columns: minmax(0, 1fr) 24px; gap: 8px; padding-block: 22px; min-height: 80px; }
-  .shelf-items svg { align-self: center; }
-  .shelf-items a span { grid-column: 1; }
+  .shelf-items a { grid-template-columns: minmax(0, 1fr) 24px; gap: 4px 8px; padding-block: 22px; min-height: 80px; }
+  .shelf-items svg { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .shelf-items [data-price] { grid-column: 1; }
   .shelf-detail { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .shelf-story { margin-top: 16px; padding-top: 16px; }
   .shelf-detail [data-not-yet] { margin-top: 16px; }

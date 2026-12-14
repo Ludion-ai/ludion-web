@@ -297,7 +297,7 @@ export function MadeItemPage() {
               </p>
             ) : (
               // 読みこむ前から、行の数だけ場所を取る（届いても、下が動かないように）
-              <ul className="-mx-3 mt-3" style={{ minHeight: facts.groups * 48 }}>
+              <ul className="mt-3" style={{ minHeight: facts.groups * 48 }}>
                 {groups.map((group) => {
                   const on = group.key === markedKey;
                   return (

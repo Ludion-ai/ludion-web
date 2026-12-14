@@ -74,7 +74,8 @@ export const titleLines = (page: Page) =>
   );
 
 /** Tab だけで進み、止まった所を順に集める。止まった所ごとに、focus の印が見えることと、上の帯に隠れないことを確かめる。 */
-export async function tabThrough(page: Page, label: string) {
+/** top：上に残る帯の下のはし。PC でログインした人の作業のページは、上の帯がない（左の列が同じ役をする。DESIGN005）ので 0。 */
+export async function tabThrough(page: Page, label: string, top = BAR_BOTTOM) {
   const stops: string[] = [];
   for (let step = 0; step < 60; step += 1) {
     await page.keyboard.press('Tab');
@@ -95,7 +96,7 @@ export async function tabThrough(page: Page, label: string) {
         // 上の帯の下に隠れていない（帯の中の物は除く）。画面の中にある
         clear: area === 'header' || (box.top >= bar && box.bottom <= window.innerHeight),
       };
-    }, BAR_BOTTOM);
+    }, top);
     if (!stop) break;
     expect(stop.outline, `${label} focus の印：${stop.key}`).toBe(true);
     expect(stop.clear, `${label} 帯に隠れない：${stop.key}`).toBe(true);

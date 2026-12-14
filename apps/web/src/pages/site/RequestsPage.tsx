@@ -4,10 +4,10 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { TEXT_BUTTON, WantItem, dayText } from '../../components/WantItem';
 import { PANEL_TITLE, Tabs, WORK, WORK_TITLE } from '../../components/Work';
 import { useCopy, useLocale } from '../../hooks/useCopy';
-import { useLens } from '../../hooks/useLens';
 import { useWide } from '../../hooks/useWide';
 import { localizedPath } from '../../i18n';
-import { WANT_STATUSES, cancelOwnWant, fetchOwnWant, fetchOwnWants, type OwnWant, type OwnWantDetail } from '../../lib/want';
+import { useOwnWants } from '../../hooks/useOwnWants';
+import { WANT_STATUSES, cancelOwnWant, fetchOwnWant, type OwnWantDetail } from '../../lib/want';
 
 const CRUMB = 'inline-flex h-11 items-center gap-2 rounded-key text-body font-semibold text-site-fg-3 hover:text-site-fg';
 const SOLID_BUTTON = 'press inline-flex h-12 items-center rounded-chip bg-site-fg px-6 text-body font-semibold text-site-bg';
@@ -15,8 +15,6 @@ type Filter = 'all' | (typeof WANT_STATUSES)[number];
 
 /** 今の段にだけ実際に記録された日を出す。日がなければ補わない。 */
 function Steps({ item, main }: { item: OwnWantDetail; main: boolean }) {
-  const panel = useRef<HTMLElement>(null);
-  useLens(panel, { bezel: 20, scale: 44, blur: 8 });
   const Sub = main ? 'h2' : 'h3';
   const copy = useCopy();
   const locale = useLocale();
@@ -32,8 +30,8 @@ function Steps({ item, main }: { item: OwnWantDetail; main: boolean }) {
   );
   return (
     <div className="request-track">
-      <section ref={panel} data-request-status={item.status} className="glass">
-        <Sub className="text-subhead font-bold">{text.title}</Sub>
+      <section data-request-status={item.status}>
+        <Sub className={PANEL_TITLE}>{text.title}</Sub>
         <ol data-request-steps>
           {WANT_STATUSES.map((status, index) => (
             <li key={status} data-step={status} data-reached={index <= at ? '' : undefined} aria-current={index === at ? 'step' : undefined}>
@@ -95,16 +93,17 @@ function Detail({ id, main }: { id: string; main: boolean }) {
   return (
     <div data-request-detail={id} aria-busy={item === null}>
       <div className="request-head">
-        <Title data-request-title>
-          {loaded ? loaded.want : item === 'missing' ? text.missing.title : text.title}
-        </Title>
         <p data-request-sent>
           {loaded ? copy.site.hub.wants.sent(dayText(loaded.created_day, locale)) : item === 'missing' ? text.missing.body : ''}
         </p>
+        <Title data-request-title>
+          {loaded ? loaded.want : item === 'missing' ? text.missing.title : text.title}
+        </Title>
         {item === 'failed' && <p role="alert">{copy.site.hub.wants.failed}</p>}
       </div>
       {loaded && (
         <>
+          <Steps item={loaded} main={main} />
           <section data-request-reply>
             <Sub className={`${PANEL_TITLE} flex items-center gap-2`}>
               <MessageSquare aria-hidden="true" size={18} />{text.reply.title}
@@ -118,7 +117,6 @@ function Detail({ id, main }: { id: string; main: boolean }) {
               <p className="mt-2 text-body text-site-fg-3">{text.reply.none}</p>
             )}
           </section>
-          <Steps item={loaded} main={main} />
           <section data-request-info>
             <Sub className={PANEL_TITLE}>{text.details.title}</Sub>
             <dl className="mt-2">
@@ -155,9 +153,10 @@ function Detail({ id, main }: { id: string; main: boolean }) {
 }
 
 /**
- * 頼んだ物（DESIGN003。DESIGN004 で、PC とモバイルを別の形にした）。本人だけの画面（Worker が、ログインしていない人をログインへ送る）。
- * - PC（1024px から）：左に一覧、右に中身。一覧（/requests）では、いちばん新しい物の中身が右に出る。行を押すと、その物の住所（/requests/:id）へ移り、同じ並びで出る。
- * - モバイル：一覧（幅いっぱいの行）と、1件のページを、行き来する。1件のページに、一覧は出さない。
+ * 頼んだ物（DESIGN003。DESIGN004 で、PC とモバイルを別の形にした。DESIGN005 で、PC の一覧を左の列に移した）。本人だけの画面（Worker が、ログインしていない人をログインへ送る）。
+ * - PC（1024px から）：一覧は、骨組みの左の列（components/Dock.tsx）。ここには中身だけを、1枚の文書のように出す。一覧（/requests）では、いちばん新しい物の中身。
+ *   まだ何もない、読めなかったときは、そう書く（左の列には何も出ないため）。
+ * - モバイル：一覧（幅いっぱいの行。進み具合で絞れる）と、1件のページを、行き来する。1件のページに、一覧は出さない。
  * HTML には、だれの物も入れない。載った後に /api/account/wants で読む。並びは CSS で替える（HTML は端末で変えない）。
  */
 export function RequestsPage() {
@@ -166,21 +165,12 @@ export function RequestsPage() {
   const copy = useCopy();
   const text = copy.site.requests;
   const wide = useWide();
-  const [wants, setWants] = useState<OwnWant[] | null | 'failed'>(null);
+  const wants = useOwnWants();
   const [filter, setFilter] = useState<Filter>('all');
   const title = id ? text.itemTitle : text.pageTitle;
   useEffect(() => {
     document.title = title;
   }, [title]);
-  useEffect(() => {
-    let current = true;
-    fetchOwnWants()
-      .then((list) => current && setWants(list ?? 'failed'))
-      .catch(() => current && setWants('failed'));
-    return () => {
-      current = false;
-    };
-  }, []);
 
   const list = Array.isArray(wants) ? wants : [];
   // 絞る段は、自分の物がある段だけ。絞った段の物がなくなったら、全部に戻す
@@ -198,6 +188,8 @@ export function RequestsPage() {
       void navigate(`/requests/${first.id}`, { replace: true });
     }
   };
+  // PC で、一覧の場所（題、空のとき、読めなかったとき）を出すか。読みこむ前は出さない（届いて入れ替わると、見えている物が動くため）
+  const listOnPc = wants === 'failed' || (Array.isArray(wants) && wants.length === 0);
   const pane = useRef<HTMLDivElement>(null);
   const previousId = useRef(id);
   useEffect(() => {
@@ -210,12 +202,14 @@ export function RequestsPage() {
       target?.focus();
     }
   }, [id, wide]);
-  const Heading = id ? 'h2' : 'h1';
+  // ページの題は1つ。PC の一覧のページでは、中身の題（いちばん新しい物）がページの題になる
+  const paneMain = Boolean(id) || (wide && !listOnPc);
+  const Heading = paneMain ? 'h2' : 'h1';
 
   return (
     <div {...(id ? { 'data-request': '' } : { 'data-requests': '' })} data-work className={`${WORK} request-desk`}>
-      {/* 一覧。1件のページでは、PC でだけ出す */}
-      <div data-requests-list className={`min-w-0 ${id ? 'hidden lg:block' : ''}`}>
+      {/* 一覧。モバイルの一覧のページでだけ出す（PC では、左の列が一覧。まだ何もない、読めなかったときだけ、PC でもここに出す） */}
+      <div data-requests-list className={`min-w-0 ${id ? 'hidden' : listOnPc ? '' : 'lg:hidden'}`}>
         <Heading className={WORK_TITLE}>{text.title}</Heading>
         <p className="mt-2 text-body text-site-fg-3">{text.lead}</p>
         {/* 進み具合で絞る。届く前から、場所を取る（届いても、下が動かないように） */}
@@ -268,11 +262,10 @@ export function RequestsPage() {
             </ul>
           )}
         </section>
-        {/* いまの状態の文。PC で右に中身が並ぶときは、中身の板が同じ文を出すので、ここには出さない */}
-        <p className={`mt-4 text-small text-site-fg-2 ${openId ? 'lg:hidden' : ''}`}>{copy.site.landing.status.body}</p>
+        <p className="request-policy">{copy.site.landing.status.body}</p>
       </div>
 
-      {/* 中身。一覧のページでは、PC でだけ出す */}
+      {/* 中身。一覧のページでは、PC でだけ出す（いちばん新しい物） */}
       <div ref={pane} data-requests-pane className={`min-w-0 ${id ? '' : 'hidden lg:block'}`}>
         {id && (
           <Link to="/requests" className={`${CRUMB} lg:hidden`}>
@@ -280,7 +273,7 @@ export function RequestsPage() {
             {text.back}
           </Link>
         )}
-        {openId && <Detail key={openId} id={openId} main={Boolean(id)} />}
+        {openId && <Detail key={openId} id={openId} main={paneMain} />}
       </div>
     </div>
   );

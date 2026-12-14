@@ -7,9 +7,9 @@
   align-items: start;
 }
 .make-route {
-  padding: 48px 0;
+  padding: 40px 0;
   position: sticky;
-  top: 84px;
+  top: calc(var(--top-bar, 0px) + 24px);
 }
 .make-route [data-progress] {
   font-size: var(--text-subhead);
@@ -40,14 +40,13 @@
   border-radius: 50%;
   font-size: var(--text-body);
 }
-.make-route button:hover { color: var(--color-site-fg); background: var(--color-site-line); }
+.make-route button:hover { color: var(--color-site-fg); background: var(--color-site-hover); }
 .make-route li[aria-current] { color: var(--color-site-fg); }
 .make-route li[aria-current] span { color: var(--color-site-bg); background-color: var(--color-site-fg); border-color: transparent; }
+/* 書く所は板にしない。段の列と、細い縦の線で分ける */
 .make-page form {
-  border-radius: var(--radius-picture);
-  background: var(--color-site-bg);
-  padding: clamp(36px, 4vw, 64px);
-  box-shadow: var(--shadow-card);
+  padding: 40px 0 40px clamp(32px, 4vw, 64px);
+  border-left: var(--hairline);
 }
 .make-lead {
   font-size: var(--text-input);
@@ -92,9 +91,7 @@
 [data-studio] .make-finish { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
 .make-receipt {
   min-width: 0;
-  padding: clamp(32px, 4vw, 64px);
-  border-radius: var(--radius-picture);
-  background: var(--color-site-bg) url("/site/studio/silver.webp") left center / cover;
+  padding: 40px 0;
   display: flex;
   flex-direction: column;
   align-items: start;
@@ -122,7 +119,7 @@
   }
   .make-route li button span { background-color: var(--color-site-fg-3); }
   .make-route li button svg { display: none; }
-  .make-page form { padding: 20px 0; border-radius: 0; box-shadow: none; background-color: transparent; }
+  .make-page form { padding: 20px 0; border-left: 0; }
   .make-page h1 { font-size: var(--text-title); line-height: 1.42; }
   .make-lead { font-size: var(--text-body); }
   .make-fields { --field-ground: var(--color-site-bg); margin-top: 28px; gap: 24px; }
@@ -137,5 +134,5 @@
   .make-fields fieldset label span { border-color: var(--color-site-fg-2); }
   .make-actions button[type=submit] { min-width: 0; flex: 1; padding-inline: 20px; }
   .make-page [data-sent] { grid-column: 1; margin-top: 24px; padding-inline: 0; }
-  .make-receipt { margin-top: 32px; padding: 32px 24px; }
+  .make-receipt { margin-top: 24px; padding: 24px 0 0; border-top: var(--hairline); }
 }

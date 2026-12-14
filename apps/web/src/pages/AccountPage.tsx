@@ -371,7 +371,7 @@ function Settings({ data, reload }: { data: AccountOverview; reload: () => Promi
     { key: 'profile', label: text.profile.heading, Icon: UserRound },
     { key: 'login', label: studio.signIn, Icon: KeyRound },
     { key: 'sessions', label: studio.devices, Icon: MonitorSmartphone },
-    { key: 'ai-connect', label: studio.ai, Icon: Unplug },
+    { key: 'ai-connect', label: text.aiConnect.short, Icon: Unplug },
   ];
   const current = links.find(({ key }) => hash === '#' + key)?.key ?? 'profile';
   const { display_name, handle, avatar_url } = data.profile;

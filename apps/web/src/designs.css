@@ -8,18 +8,18 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-top: 40px;
-  border-radius: var(--radius-picture);
-  background-color: var(--color-site-bg);
+  border-block: var(--hairline);
 }
 [data-made-card] {
   display: grid;
   grid-template-rows: subgrid;
   grid-row: span 3;
   min-width: 0;
-  padding: 20px clamp(16px, 1.8vw, 32px);
+  padding: 24px clamp(16px, 1.8vw, 32px) 20px;
   border-right: var(--hairline);
 }
-[data-made-card]:last-child { border-right: 0; }
+[data-made-card]:first-child { padding-left: 0; }
+[data-made-card]:last-child { border-right: 0; padding-right: 0; }
 .design-object {
   display: grid;
   align-content: start;
@@ -29,9 +29,11 @@
   display: grid;
   place-items: center;
   padding-block: 16px;
-  aspect-ratio: 1 / 1.2;
+  /* 列の幅が少し違っても、題の高さが揃うように、絵の場所は高さで決める */
+  height: clamp(220px, 21vw, 300px);
   background: radial-gradient(ellipse closest-side, var(--color-site-field), transparent);
 }
+.design-object img { max-height: 100%; object-fit: contain; }
 .design-object img {
   width: 94%;
   filter: drop-shadow(0 18px 14px color-mix(in srgb, var(--color-site-fg) 14%, transparent));
@@ -74,7 +76,6 @@
   .design-grid {
     display: block;
     margin: 16px calc(-1 * var(--inset)) 0;
-    border-radius: 0;
     padding-inline: var(--inset);
   }
   [data-made-card] {
@@ -92,7 +93,7 @@
   .design-object > span {
     grid-area: 1 / 1 / 4;
     padding-block: 0;
-    aspect-ratio: auto;
+    height: auto;
     justify-self: center;
     align-self: center;
     max-width: 208px;
@@ -111,20 +112,18 @@
 .design-bench { margin-top: 24px; }
 .design-bench aside {
   min-width: 0;
-  padding: 24px;
-  border-radius: var(--radius-picture);
-  background: var(--color-site-bg);
 }
 [data-made-stage] {
-  --height: clamp(320px, 44svh, 620px);
+  --height: clamp(320px, 52svh, 640px);
   position: sticky;
-  top: 88px;
+  top: calc(var(--top-bar, 0px) + 24px);
   align-self: start;
   min-width: 0;
 }
+/* 物を見る台。ページの中で、地の色の面はここだけ */
 [data-made-stage] [data-shape-surface], [data-made-board] {
   height: var(--height);
-  background: radial-gradient(ellipse at 70% 84%, var(--color-site-line) 0%, var(--color-site-bg) 78%);
+  background: radial-gradient(ellipse at 50% 88%, var(--color-site-key) 0%, var(--color-site-field) 70%);
 }
 [data-made-cover], [data-made-stage] [data-shape-surface] > div {
   height: 100%;
@@ -141,8 +140,6 @@
   margin: 12px auto 0;
   padding: 5px 5px 5px 20px;
   border-radius: var(--radius-chip);
-  background-color: var(--color-site-bg);
-  box-shadow: var(--shadow-card);
 }
 [data-made-stage] [data-shape-controls] > div:first-child { min-width: 0; }
 [data-made-stage] [data-shape] [role=status], [data-made-board] + p {
@@ -158,19 +155,19 @@
 [data-made-size] dl > div { padding-block: 12px; border-bottom: var(--hairline); }
 [data-made-size] dd { font-size: var(--text-body); text-wrap: balance; }
 .design-parts { margin-top: 28px; }
-.design-parts button { border-bottom: var(--hairline); border-radius: 0; }
-.design-parts button:hover { border-radius: var(--radius-card); }
-.design-parts [aria-pressed=true] { border-color: transparent; border-radius: var(--radius-card); }
+/* 線は行の幅（題と揃える）。押したときの地だけ、左右に少しはみ出す */
+.design-parts li { border-bottom: var(--hairline); }
+.design-parts li:has([aria-pressed=true]) { border-color: transparent; }
+.design-parts button { margin-inline: -12px; width: calc(100% + 24px); border-radius: var(--radius-card); }
 .other-image {
   display: grid;
   place-items: center;
-  border-radius: var(--radius-picture);
-  background-color: var(--color-site-bg);
-  padding: 20px;
+  padding-block: 8px;
 }
-.other-image img { width: min(82%, 200px); }
+.other-image img { width: min(82%, 200px); filter: drop-shadow(0 12px 10px color-mix(in srgb, var(--color-site-fg) 14%, transparent)); }
 @media (width >= 1024px) {
-  .design-bench { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(328px, 1fr); gap: clamp(20px, 2.4vw, 36px); }
+  .design-bench { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); gap: clamp(28px, 3.2vw, 56px); }
+  .design-bench aside { padding-top: 4px; }
   [data-made-stage] [data-shape-controls] { max-width: 642px; gap: 12px; }
   [data-made-stage] [data-made-picture] { max-height: var(--height); }
   [data-made-picture] img { max-height: var(--height); object-fit: contain; }
@@ -183,18 +180,9 @@
   [data-made-stage] {
     --height: clamp(196px, 31svh, 384px);
     z-index: 20;
-    top: 76px;
+    top: var(--top-bar, 0px);
     padding: 4px var(--inset) 0;
     margin-inline: calc(-1 * var(--inset));
-    background-color: var(--color-site-field);
-  }
-  [data-made-stage]::before {
-    content: '';
-    position: absolute;
-    bottom: 100%;
-    left: 0;
-    width: 100%;
-    height: 76px;
     background-color: var(--color-site-field);
   }
   [data-made-stage] [role=tab] { padding-inline: 8px; }
@@ -208,11 +196,10 @@
   [data-made-stage] [data-made-picture] { max-height: var(--height); }
   [data-made-stage] [data-made-picture] img { max-height: var(--height); object-fit: contain; }
   [data-made-stage] [data-made-views] button { max-width: 96px; }
+  [data-made-stage] [data-shape-controls] { background-color: var(--color-site-bg); }
   [data-made-stage]:has([data-made-views]) { padding-bottom: 16px; }
   .design-bench aside {
-    border-radius: 0;
-    padding: 18px var(--inset);
-    margin-inline: calc(-1 * var(--inset));
+    padding: 20px 0 0;
   }
   [data-made-size] dl { display: grid; gap: 8px; grid-template-columns: 1.5fr 1fr 1fr; }
   [data-made-size] dl > div { display: grid; gap: 4px; border-bottom: 0; padding-block: 4px; }
@@ -228,5 +215,4 @@
 }
 @media (width < 1024px) and (height < 700px), (width >= 1024px) and (height < 620px) {
   [data-made-stage] { top: auto; position: relative; }
-  [data-made-stage]::before { display: none; }
 }

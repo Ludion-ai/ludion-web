@@ -2,7 +2,7 @@
 //
 // - 並べるのは運営だけ（POST /api/review/products。運営かどうかは review.ts の頭で確かめる）。
 // - 架空の商品を作らない（CLAUDE.md 原則10）。棚は空から始まり、運営が本当に出す物だけを入れる。
-// - 注文、支払い、カートはない。管理用の金額は公開するデータには含めない。
+// - 注文、支払い、カートはない。値段は目安として出すだけ。
 // - 文は文字のまま置く。出すときは React が文字として出す（タグは動かない）。
 
 import { Hono } from 'hono';
@@ -26,6 +26,7 @@ function shown(row: Row, locale: Locale): Product {
     name: (en && row.name_en) || row.name,
     tagline: (en && row.tagline_en) || row.tagline,
     body: (en && row.body_en) || row.body,
+    price_yen: row.price_yen,
   };
 }
 

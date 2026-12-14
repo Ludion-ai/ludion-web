@@ -1,19 +1,14 @@
 import { type KeyboardEvent, type ReactNode, useRef } from 'react';
 
-// 中に入った後のページの形（DESIGN004。SPEC「20」の「作業の形」）。入口（LP）の「段ごとに1つ」とは別の形。
-// 大きな題の帯を置かず、最初の画面から中身を出す。うすい地の上に、白い板を重ねる。ページの中に、2段目の行き先（切り替え）を持つ。
+// 中に入った後のページの形（DESIGN004。DESIGN005 で、板を重ねない形にした。SPEC「20」の「作業の形」）。入口（LP）の「段ごとに1つ」とは別の形。
+// 大きな題の帯を置かず、最初の画面から中身を出す。ページは1枚の白い面で、区切りは余白と細い線。ページの中に、2段目の行き先（切り替え）を持つ。
 
 /** ページの幅と、上の余白（上の帯のすぐ下から始める）。 */
 export const WORK = 'mx-auto w-full max-w-[1120px] pt-4 text-site-fg md:pt-8';
 /** ページの題。入口の題（104px まで）より、ずっと小さい。 */
 export const WORK_TITLE = 'text-hero-sm font-bold md:text-display-sm';
-/** 白い板。うすい地（site-field）の上に重ねる。 */
-export const PANEL = 'rounded-picture bg-site-bg shadow-card';
+/** 区切りの題（板の題ではない）。 */
 export const PANEL_TITLE = 'text-subhead font-bold text-site-fg';
-/** PC でだけ白い板になる箱（モバイルでは、地の上にそのまま置く）。 */
-export const PANEL_PC = 'lg:rounded-picture lg:bg-site-bg lg:shadow-card';
-/** モバイルでは、画面の幅いっぱいの白い面（アプリの一覧の形）。PC では、白い板。 */
-export const SHEET = '-mx-6 bg-site-bg px-6 md:-mx-10 md:px-10 lg:mx-0 lg:rounded-picture lg:shadow-card';
 /** モバイルで、横に送る並び（画面の端まで流れる）。PC では、ふつうの縦の並び。 */
 export const SWIPE = '-mx-6 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 pb-2 md:-mx-10 md:scroll-px-10 md:px-10 lg:mx-0 lg:block lg:px-0 lg:pb-0';
 

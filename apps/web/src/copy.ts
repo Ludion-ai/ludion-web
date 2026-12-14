@@ -914,6 +914,8 @@ ${code}
     },
     /** AI につなぐ（MCP001「3」）。コマンドと URL は画面の部品（AccountAiConnect.tsx）に置く */
     aiConnect: {
+      /** 設定の左の列の短い名前 */
+      short: 'AI',
       heading: 'AI につなぐ',
       intro: 'AI で作ったものが、あなたの置き場に「自分だけ」で自動で残ります。つなぐのは最初の1回だけです。公開は、今までどおりこの画面から自分でします。',
       urlLabel: 'つなぐ先',
@@ -1137,7 +1139,6 @@ ${code}
     studio: {
       signIn: 'ログイン',
       devices: '端末',
-      ai: 'AI',
       stages: { want: '欲しい物', now: '今の使い方', price: '予算と連絡先', confirm: '確認' },
       edit: (field: string) => `${field}を直す`,
       review: '確認に戻る',

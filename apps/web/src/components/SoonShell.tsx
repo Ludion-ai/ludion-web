@@ -12,6 +12,8 @@ import { markSigned } from '../lib/signedHint';
 import { useLens } from '../hooks/useLens';
 import { Avatar } from './Avatar';
 import { Dock } from './Dock';
+import { LudionMark } from './LudionMark';
+import { OwnWantsProvider, isOwnPage } from '../hooks/useOwnWants';
 import { LanguageLink } from './LanguageLink';
 
 const FOOT_LINK = 'inline-flex h-11 items-center rounded-key text-small text-site-fg-2 hover:text-site-fg hover:underline';
@@ -25,8 +27,6 @@ export const UNDER_BAR = 'pt-28 md:pt-36 xl:pt-40';
  * 上の帯の右はし：ログインしていれば自分のアカウントへ、していなければログインへ。
  * HTML は人によって変えない。入口（LP）はログインしていない形、ハブはログインしている形で出し、ほかの画面は、答え（/api/me）が来るまで場所だけ取る。
  */
-/** ログインした人にだけ出す画面（Worker が、ログインしていない人をログインへ送る）。HTML の時点で、ログインしている形で出せる。 */
-const isOwnPage = (kind: string | undefined): boolean => kind === 'hub' || kind === 'requests' || kind === 'request';
 
 function AccountSlot() {
   const copy = useCopy();
@@ -91,14 +91,6 @@ function PublicNav() {
   );
 }
 
-function LudionMark() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="3.4">
-        <path d="M11 3 4 18Q0 28 12 28H25M17 3 10 18Q8 22 13 22H28M23 3 17 16H31" />
-      </svg>
-  );
-}
-
 /** ログインと登録。共通の認証画面は保持し、新サイト内だけに外枠を付ける。 */
 export function AccessPanel() {
   return (
@@ -114,6 +106,9 @@ function Frame() {
   const inside = useInside();
   const { user, ready, operator } = useMe();
   const location = useLocation();
+  const page = usePageData();
+  // 段を地の色で分けるページ（入口と、準備中のページ）は、浮いたカプセルの上の帯。ほかの中のページは、作業の形（PC は左の列、モバイルは上下の薄い帯）
+  const bands = !inside || page?.kind === 'landing';
   const bar = useRef<HTMLDivElement>(null);
   useLens(bar, { bezel: 14, scale: 30 });
   // ログインした人の印（html の data-signed）を、答え（/api/me）に合わせる。次のページでは、載る前から帯が出る（lib/signedHint.ts）
@@ -125,22 +120,39 @@ function Frame() {
   useEffect(() => keepLight(), []);
 
   return (
-    <div data-soon data-studio={inside ? '' : undefined} className="flex min-h-dvh flex-col has-[[data-work]]:bg-site-field">
-      {/* 入口は暗いガラス、作業中は白いガラス。どちらも地と十分な濃さの差をとる。 */}
-      <header className="pointer-events-none sticky top-3 z-30 mt-3 flex h-bar justify-center px-3 md:px-6">
-        <div ref={bar} data-bar className="glass-dark pointer-events-auto flex h-full w-full max-w-[1120px] items-center justify-between gap-2 rounded-chip pr-1.5 pl-5 md:pr-2 md:pl-7">
-          {/* / は、人によって出すものが違う（入口、ハブ、準備中のページ）。Worker に決めさせるので、いつも読み直す */}
-          <Link to="/" reloadDocument className="rounded-key text-logo font-extrabold tracking-logo text-site-stage-fg">
-            {inside && <LudionMark />}
-            {copy.brand}
-          </Link>
-          <div className="flex items-center gap-3 md:gap-6">
-            {inside && <PublicNav />}
-            <LanguageLink className={HEAD_LINK} />
-            {inside && <AccountSlot />}
+    <div data-soon data-studio={inside ? '' : undefined} data-shell={bands ? 'bands' : 'work'} className="flex min-h-dvh flex-col">
+      {bands ? (
+        // 入口と準備中のページ：浮いたガラスのカプセル（暗い舞台の上）
+        <header className="pointer-events-none sticky top-3 z-30 mt-3 flex h-bar justify-center px-3 md:px-6">
+          <div ref={bar} data-bar className="glass-dark pointer-events-auto flex h-full w-full max-w-[1120px] items-center justify-between gap-2 rounded-chip pr-1.5 pl-5 md:pr-2 md:pl-7">
+            {/* / は、人によって出すものが違う（入口、ハブ、準備中のページ）。Worker に決めさせるので、いつも読み直す */}
+            <Link to="/" reloadDocument className="rounded-key text-logo font-extrabold tracking-logo text-site-stage-fg">
+              {inside && <LudionMark />}
+              {copy.brand}
+            </Link>
+            <div className="flex items-center gap-3 md:gap-6">
+              {inside && <PublicNav />}
+              <LanguageLink className={HEAD_LINK} />
+              {inside && <AccountSlot />}
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      ) : (
+        // 作業のページ：画面の幅いっぱいの、薄い帯（板にしない）。PC でログインしていれば出さない（左の列が同じ役をする。index.css）
+        <header data-top className="sticky top-0 z-30 h-14 border-b border-site-line bg-site-bg/90 backdrop-blur-xl">
+          <div data-bar className="mx-auto flex h-full w-full max-w-[1280px] items-center justify-between gap-2 pr-2 pl-5 md:pr-4 md:pl-8">
+            <Link to="/" reloadDocument className="rounded-key text-logo font-extrabold tracking-logo">
+              <LudionMark size={24} />
+              {copy.brand}
+            </Link>
+            <div className="flex items-center gap-2 md:gap-5">
+              <PublicNav />
+              <LanguageLink className={HEAD_LINK} />
+              <AccountSlot />
+            </div>
+          </div>
+        </header>
+      )}
       {/* ログインした人の帯。いつも HTML に入れ、ログインした人にだけ見せる（index.css）。準備中のページ（中に入れない人）には、入れない */}
       {inside && <Dock />}
       {/* 段を地の色で分けるページ（data-bands）は、最初の段が上の帯の下に入りこみ、最後の段が下の帯に付く。ほかのページは、上下に余白を取る */}
@@ -183,7 +195,9 @@ function Frame() {
 export function SoonShell() {
   return (
     <MeProvider>
-      <Frame />
+      <OwnWantsProvider>
+        <Frame />
+      </OwnWantsProvider>
     </MeProvider>
   );
 }

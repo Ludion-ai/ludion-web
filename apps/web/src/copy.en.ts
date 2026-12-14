@@ -823,6 +823,8 @@ ${code}
       },
     },
     aiConnect: {
+      /** 設定の左の列の短い名前 */
+      short: 'AI',
       heading: 'Connect an AI',
       intro: 'What you make with AI is kept in your works automatically, as “Only me”. You connect only once. You publish from this site yourself, as before.',
       urlLabel: 'Connect to',
@@ -1025,7 +1027,6 @@ ${code}
     studio: {
       signIn: 'Sign-in',
       devices: 'Devices',
-      ai: 'AI',
       stages: { want: 'Your idea', now: 'What you do now', price: 'Budget and contact', confirm: 'Review' },
       edit: (field: string) => `Edit ${field}`,
       review: 'Back to review',

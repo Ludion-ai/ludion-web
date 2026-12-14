@@ -10,7 +10,7 @@ import { NotFound } from '../NotFound';
 import { Phrases } from './LandingPage';
 
 /**
- * 商品を置く場所（SOON001）。棚に並んでいる物を、文だけで並べる。中身は Worker が HTML に入れる（worker/pages.ts）。
+ * 商品を置く場所（SOON001）。棚に並んでいる物を、文だけで並べる（名前、ひとこと、目安の値段）。中身は Worker が HTML に入れる（worker/pages.ts）。
  * 架空の商品は置かない。棚が空なら、空だと書いて「作る」へ送る。注文、支払い、カートはない。
  */
 export function ProductsPage() {
@@ -38,8 +38,11 @@ export function ProductsPage() {
           {page.products.map((product) => (
             <li key={product.id}>
               <Link to={`/products/${product.id}`} reloadDocument data-product={product.id} className="group">
-                <span className="text-subhead font-bold wrap-anywhere group-hover:underline lg:text-title">{product.name}</span>
-                {product.tagline && <span className="text-body wrap-anywhere text-site-fg-3 lg:text-input">{product.tagline}</span>}
+                <span className="min-w-0">
+                  <span className="block text-subhead font-bold wrap-anywhere group-hover:underline lg:text-title">{product.name}</span>
+                  {product.tagline && <span className="mt-1 block text-body wrap-anywhere text-site-fg-3 lg:text-input">{product.tagline}</span>}
+                </span>
+                {product.price_yen !== null && <span data-price className="text-body text-site-fg-3 tabular-nums lg:text-input">{text.price(product.price_yen)}</span>}
                 <ArrowUpRight aria-hidden="true" size={20} />
               </Link>
             </li>
@@ -72,6 +75,7 @@ export function ProductPage() {
         </Link>
         <h1 className={`${WORK_TITLE} mt-4 wrap-anywhere`}>{product.name}</h1>
         {product.tagline && <p className="mt-4 text-subhead wrap-anywhere">{product.tagline}</p>}
+        {product.price_yen !== null && <p data-price className="mt-6 text-subhead font-semibold text-site-fg tabular-nums md:text-lead">{text.price(product.price_yen)}</p>}
         {product.body && (
           <div className="shelf-story">
             {product.body.split(/\n{2,}/).map((paragraph, index) => (

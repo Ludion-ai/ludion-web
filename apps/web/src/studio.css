@@ -1,4 +1,7 @@
-/* 新しいサイトの内側だけ。画面幅や本人の答えを取得する前から、左右と下に操作の場所を確保する。 */
+/*
+ * 新しいサイトの中（DESIGN005）。ページは1枚の白い面。区切りは、余白と細い線で付ける（白い板を重ねない）。
+ * 地の色の面（site-field）は、物を見る場所（立体と絵の台）と、PC の左の列だけに使う。
+ */
 [data-studio] {
   --edge: var(--color-site-line-2);
   --edge-strong: var(--color-site-line);
@@ -6,45 +9,44 @@
   --veil: color-mix(in srgb, var(--color-site-bg) 86%, transparent);
   --hairline: 1px solid var(--edge);
   --shadow-float: 0 16px 40px -16px color-mix(in srgb, var(--color-site-fg) 24%, transparent);
-  background-color: var(--color-site-field);
+  background-color: var(--color-site-bg);
 }
 
 [data-studio] > main {
-  min-height: calc(100svh - 68px);
+  min-height: calc(100svh - 56px);
   padding-inline: var(--inset);
   color: var(--color-site-fg);
 }
 
 [data-studio] [data-work] {
-  max-width: 1360px;
+  max-width: 1200px;
 }
 
 [data-studio] [data-bar] {
   position: relative;
-  max-width: 1480px;
-  padding-inline: 18px 6px;
-  background: var(--veil);
-  border-color: var(--color-site-bg);
-  color: var(--color-site-fg);
-  box-shadow: 0 1px 2px color-mix(in srgb, currentColor 4%, transparent);
 }
 
 [data-studio] [data-bar] > a:first-child {
   display: inline-flex;
-  gap: 7px;
+  gap: 8px;
   height: 44px;
   align-items: center;
 }
 
-[data-studio] [data-bar] a {
+/* 作業の形の上の帯（白い帯）：字は濃く、ログインのボタンは濃い面。入口の形のカプセル（暗いガラス）は、字が白のまま */
+[data-shell='work'] [data-bar] {
+  color: var(--color-site-fg);
+}
+
+[data-shell='work'] [data-bar] a {
   color: inherit;
 }
 
-[data-studio] [data-bar] a:focus-visible {
+[data-shell='work'] [data-bar] a:focus-visible {
   outline-color: var(--color-site-fg);
 }
 
-[data-studio] [data-bar] [data-account-slot] a[href*="/login"] {
+[data-shell='work'] [data-bar] [data-account-slot] a[href*="/login"] {
   background: var(--color-site-fg);
   color: var(--color-site-bg);
 }
@@ -53,36 +55,12 @@
   margin-left: -44px;
 }
 
-[data-studio] [data-dock] {
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-site-bg) 28%, transparent), var(--shadow-float);
-  border-radius: var(--radius-chip);
-  padding: 5px;
-}
-
-[data-studio] [data-dock] a {
-  width: min(18vw, 82px);
-  border-radius: var(--radius-chip);
-}
-
-[data-studio] [data-dock-lens] {
-  border-radius: var(--radius-chip);
-  background: var(--color-site-stage-fg);
-  box-shadow: var(--shadow-card);
-}
-
-[data-studio] [data-dock] a[aria-current] {
-  color: var(--color-site-fg);
-}
-
 [data-studio] [data-foot] {
   border-block-start: var(--hairline);
+  background: var(--color-site-bg);
 }
 
 @media (width < 1024px) {
-  [data-studio] [data-dock] {
-    bottom: max(12px, env(safe-area-inset-bottom));
-  }
-  [data-studio] [data-bar] { padding-left: 12px; }
   [data-studio] #site-links {
     position: absolute;
     inset: calc(100% + 8px) 0 auto auto;
@@ -91,30 +69,25 @@
     background: var(--color-site-bg);
     color: var(--color-site-fg);
     border: var(--hairline);
-    border-radius: var(--radius-picture);
+    border-radius: var(--radius-card);
     box-shadow: var(--shadow-float);
     display: grid;
     gap: 0;
   }
-  [data-studio] #site-links a { padding-inline: 16px; outline-color: var(--color-site-fg); }
+  [data-studio] #site-links a { padding-inline: 16px; color: var(--color-site-fg); outline-color: var(--color-site-fg); }
   [data-studio] #site-links a:hover { background: var(--color-site-hover); }
   [data-studio] [aria-expanded=false] + #site-links { display: none; }
-  [data-studio] [data-bar] > div {
-    gap: clamp(4px, 2vw, 12px);
-  }
-  [data-studio] [data-bar] > a:first-child { gap: 4px; }
-  [data-studio] [data-bar] svg { width: 23px; }
+  [data-studio][data-shell=bands] [data-bar] { padding-left: 12px; }
+  [data-studio] [data-bar] > div { gap: clamp(4px, 2vw, 12px); }
+  [data-studio] [data-bar] > a:first-child { gap: 6px; }
+}
+
+@media (width >= 768px) {
+  [data-studio] { --inset: 40px; }
 }
 
 @media (width >= 1024px) {
-  /* どの人にも同じ幅。本人が分かった瞬間に本文の位置を動かさない。 */
-  [data-studio] { --inset: 40px; }
-  [data-studio] > main:not(:has([data-bands])) {
-    padding-inline: max(112px, 8vw) clamp(32px, calc(22vw - 196px), 8vw);
-  }
-  [data-studio] [data-bar] { padding-inline: 24px 8px; }
-  [data-studio] [data-dock] { border-radius: 40px; }
-  [data-studio] [data-dock] a { width: 72px; }
+  [data-studio] { --inset: 48px; }
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -190,24 +163,31 @@
   color: var(--color-site-fg-3);
   text-wrap: pretty;
 }
-[data-hub][data-loading] :is(.showcase,.home-notes) { visibility: hidden; }
+[data-hub][data-loading] .home-notes { visibility: hidden; }
 .home-records, .home-notes {
   margin-inline: auto;
   max-width: 872px;
 }
-.home-records { margin-bottom: 64px; }
-.home-records:empty { display: none; }
-.home-records [role="tablist"] { background: var(--edge); }
-.home-records [role="tabpanel"] { margin-top: 8px; }
-.home-records [data-want-item] { border-block-end: var(--hairline); }
-.home-records [data-want-open] { padding: 14px 0; }
-.home-records [data-want-open] > svg { display: block; }
-.home-records [data-want-text] { font-size: var(--text-input); line-height: 24px; }
-.home-records [data-want-text] + span { margin-block-start: 6px; }
-.home-records [data-want-status] [role="img"] > span { height: 4px; width: 12px; }
-.home-records [data-want-status] [aria-hidden="true"] { font-size: var(--text-meta); }
-.home-notes { margin-top: 72px; }
-[data-home-status] { padding-top: 24px; border-top: var(--hairline); line-height: 1.65; }
+.home-records { margin-bottom: 56px; }
+.home-records > * + * { margin-top: 40px; }
+.home-records [data-wants][aria-busy=true] { visibility: hidden; }
+.home-wants { margin: 4px calc(-1 * var(--inset)) 0; border-block: var(--hairline); }
+.home-notes > * + * { margin-top: 56px; }
+.home-made {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 8px;
+}
+.home-made img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 10px color-mix(in srgb, var(--color-site-fg) 16%, transparent));
+}
+.home-welcome { padding-top: 20px; border-top: var(--hairline); }
 
 .showcase-title {
   display: flex;
@@ -313,9 +293,20 @@
     max-width: 19em;
     text-wrap: balance;
   }
-  .home-records [role="tab"] { padding-inline: 12px; }
-  .home-records [data-want-open] { padding-block: 12px; }
-  .home-notes { margin-block: 48px; }
+  .home-records { margin-bottom: 40px; }
+  .home-notes > * + * { margin-top: 40px; }
+  .home-made {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--inset);
+    margin-inline: calc(-1 * var(--inset));
+    padding-inline: var(--inset);
+    padding-bottom: 4px;
+  }
+  /* 名前が1行に入る幅（12字まで） */
+  .home-made li { flex: 0 0 min(56%, 232px); scroll-snap-align: start; }
   .showcase-title { margin: 0 0 10px; }
   .showcase-title h2 { font-size: var(--text-subhead); }
   .exhibit {
@@ -342,14 +333,3 @@
   .exhibit [data-render-note] { position: static; }
 }
 
-@media (width >= 1024px) {
-  .home-records [data-want-open] { padding-inline: 12px; margin-inline: -12px; }
-  .home-records [data-want-item]:last-child { border-block-end: 0; }
-  .home-records [data-want-open] > span:first-child {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 8px;
-  }
-  .home-records [data-want-text] { grid-column: 1 / -1; }
-  .home-records [data-want-open] > span:first-child > span:last-child { align-self: center; }
-}
