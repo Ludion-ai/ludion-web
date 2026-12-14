@@ -17,7 +17,7 @@ const TEXT_LINK = 'inline-flex h-11 items-center rounded-key text-body text-site
 
 /**
  * 作る場所（SOON001）。欲しい物を、1つずつ聞いて受け取る：欲しい物 → 今はどうしているか → 値段 → 確かめて送る。
- * AI の設計と工場はまだないので、送っても注文にはならないと書く。送る先は準備中のページの欄と同じ POST /api/want で、だれが送ったかは結ばない。
+ * AI の設計と製造はまだないので、送っても注文にはならないと書く。送る先は準備中のページの欄と同じ POST /api/want で、だれが送ったかは結ばない。
  * 1つの画面の主な動作は1つ（「次へ」か「送る」）。送った物の控えは、この端末にだけ残す（lib/sentWants.ts）。
  */
 export function MakePage() {
