@@ -10,8 +10,8 @@ import { purgeWithRetry } from './purge';
 import { REVISION_ID, draftFrameUrls, draftThumbUrl, loadRevisionFiles, operatorMaySee, ownedRevision, remixSource, revisionFile, type RevisionRow } from './revisions';
 import { getSessionUser, type SessionUser } from './session';
 import { productAdmin } from './products';
-import { listWants, setWantStatus } from './want';
-import { WANT_CSV_MAX, WANT_PAGE, isWantStatus, wantsCsv } from './wantRules';
+import { listWants, setWantReply, setWantStatus } from './want';
+import { WANT_CSV_MAX, WANT_PAGE, isWantStatus, parseReply, wantsCsv } from './wantRules';
 
 type ReviewEnv = { Bindings: Env; Variables: { user: SessionUser } };
 type ReviewContext = Context<ReviewEnv>;
@@ -52,6 +52,20 @@ review.post('/wants/:id/status', async (c) => {
   if (!/^[0-9a-f]{32}$/.test(id) || !isWantStatus(status)) return c.json({ error: 'bad_request' }, 400);
   if (!(await setWantStatus(c.env.DB, id, status))) return c.json({ error: 'not_found' }, 404);
   return c.json({ ok: true, status });
+});
+
+/**
+ * 欲しい物に、運営が返事を書く（DESIGN003）。本人の「頼んだ物」のページにだけ出る。空を送ると消える。
+ * アカウントに結んでいない物には書けない（出す先がない）。だれの物かは、運営にも返さない。
+ */
+review.post('/wants/:id/reply', async (c) => {
+  const id = c.req.param('id');
+  const parsed = parseReply((await readJson(c))?.reply);
+  if (!/^[0-9a-f]{32}$/.test(id) || !parsed) return c.json({ error: 'bad_request' }, 400);
+  const answer = await setWantReply(c.env.DB, id, parsed.reply);
+  if (answer === 'missing') return c.json({ error: 'not_found' }, 404);
+  if (answer === 'unlinked') return c.json({ error: 'not_linked' }, 409);
+  return c.json({ ok: true, reply: parsed.reply });
 });
 
 /** 欲しい物の CSV（SOON001）。落とすファイルとして返す。キャッシュしない（cachePolicy.ts に書かない）。 */

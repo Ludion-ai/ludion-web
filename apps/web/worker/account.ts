@@ -18,7 +18,7 @@ import { parseProfile } from './profile';
 import { purgeWithRetry } from './purge';
 import { isSoon } from './siteMode';
 import { clearSessionCookie, getSessionUser, isRecentAuth, sessionId, startSession, type SessionUser } from './session';
-import { deleteOwnWant, listOwnWants } from './want';
+import { deleteOwnWant, getOwnWant, listOwnWants } from './want';
 
 type AccountEnv = { Bindings: Env; Variables: { user: SessionUser } };
 type AccountContext = Context<AccountEnv>;
@@ -248,6 +248,14 @@ account.get('/wants', async (c) => {
   // 今までのサイト（open）には、欲しい物の口がない（worker/want.ts と同じ）
   if (!isSoon(c.env)) return c.json({ error: 'not_found' }, 404);
   return c.json({ wants: await listOwnWants(c.env.DB, c.get('user').id) });
+});
+
+/** 自分が送った欲しい物の1件（DESIGN003）。「頼んだ物」のページが読む。ほかの人の物と、ない物は、同じ 404。 */
+account.get('/wants/:id', async (c) => {
+  const id = c.req.param('id');
+  const item = isSoon(c.env) && /^[0-9a-f]{32}$/.test(id) ? await getOwnWant(c.env.DB, c.get('user').id, id) : null;
+  if (!item) return c.json({ error: 'not_found' }, 404);
+  return c.json({ want: item });
 });
 
 /** 自分が送った欲しい物を1つ取り消す。行ごと消える（運営の一覧からも）。 */

@@ -45,6 +45,8 @@ export async function renderHome(c: Context<{ Bindings: Env }>): Promise<Respons
     }
     const response = await renderDocument(c, {
       inside,
+      // ここへ来るのは、ログインしていない人だけ。ログインした人の帯を、端末の控えでは出さない（DESIGN003）
+      anon: inside,
       ...(inside ? { page: await landingPage(c) } : {}),
       head: inside ? { title: site.landing.pageTitle, description: site.landing.description, path: '/' } : { title: soon.pageTitle, description: soon.description, path: '/' },
     });

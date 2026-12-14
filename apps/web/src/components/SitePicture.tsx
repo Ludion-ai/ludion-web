@@ -1,5 +1,19 @@
 /** 新しいサイトの絵（DESIGN001）。設計の道具が出した絵を、scripts/make-design-images.mjs が切って縮めた物だけ。 */
-export type SitePictureName = 'macropad4-exploded' | 'macropad4' | 'knob' | 'lamp' | 'light3-lit' | 'board' | 'assembly';
+export type SitePictureName =
+  | 'macropad4-exploded'
+  | 'macropad4'
+  | 'knob'
+  | 'lamp'
+  | 'light3-lit'
+  | 'board'
+  | 'assembly'
+  // 作られた物の1件のページの、ほかの向きの絵（DESIGN003）
+  | 'macropad4-top'
+  | 'knob-exploded'
+  | 'knob-top'
+  | 'lamp-lit'
+  | 'lamp-exploded'
+  | 'light3';
 
 const WIDTHS = [480, 800, 1200] as const;
 /** 元の絵の形（幅と高さ）。先に場所を取り、読み込みで画面が動かないようにする。 */

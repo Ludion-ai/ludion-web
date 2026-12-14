@@ -33,6 +33,13 @@ const IMAGES = {
   'light3-lit': 'm6b-photo-light3-lit.png',
   'board': 'm6b-photo-lamp-board-top.png',
   'assembly': 'm6b-photo-lamp-usb.png',
+  // 作られた物の1件のページの、ほかの向きの絵（DESIGN003）
+  'macropad4-top': 'l8-photo-macropad4-top.png',
+  'knob-exploded': 'l14-knob-exploded.png',
+  'knob-top': 'l14-knob-top.png',
+  'lamp-lit': 'm6b-photo-lamp-lit.png',
+  'lamp-exploded': 'm6b-photo-lamp-exploded.png',
+  'light3': 'm6b-photo-light3-closed.png',
 };
 
 const browser = await chromium.launch();

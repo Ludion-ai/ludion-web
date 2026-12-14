@@ -28,7 +28,7 @@ export async function postWant(form: WantForm): Promise<WantAnswer> {
 export const WANT_STATUSES = ['received', 'read', 'designing', 'making', 'shipped'] as const;
 export type WantStatus = (typeof WANT_STATUSES)[number];
 
-export type WantRow = { id: string; created_day: string; lang: string; want: string; why: string | null; now_doing: string | null; price_yen: number | null; x_handle: string | null; status: WantStatus };
+export type WantRow = { id: string; created_day: string; lang: string; want: string; why: string | null; now_doing: string | null; price_yen: number | null; x_handle: string | null; reply?: string | null; linked?: 0 | 1; status: WantStatus };
 
 /** 本人のハブに出す1件（DESIGN002）。 */
 export type OwnWant = { id: string; want: string; created_day: string; status: WantStatus };
@@ -38,6 +38,25 @@ export async function fetchOwnWants(): Promise<OwnWant[] | null> {
   const response = await fetch('/api/account/wants');
   if (!response.ok) return null;
   return ((await response.json()) as { wants: OwnWant[] }).wants;
+}
+
+/** 本人の「頼んだ物」の1件のページの中身（DESIGN003。worker/wantRules.ts の OwnWantDetail と同じ形）。 */
+export type OwnWantDetail = OwnWant & { why: string | null; now_doing: string | null; price_yen: number | null; x_handle: string | null; status_day: string | null; reply: string | null; reply_day: string | null };
+
+/** 自分が頼んだ物の1件。自分の物でない、ない、ログインしていないときは 'missing'。読めなかったときは null。 */
+export async function fetchOwnWant(id: string): Promise<OwnWantDetail | 'missing' | null> {
+  const response = await fetch(`/api/account/wants/${encodeURIComponent(id)}`);
+  if (response.ok) return ((await response.json()) as { want: OwnWantDetail }).want;
+  // 読まない応答は、中身を捨てて閉じる（開いたままだと、通信が終わらない）
+  await response.body?.cancel();
+  return response.status === 404 || response.status === 401 ? 'missing' : null;
+}
+
+/** 運営が、返事を置く（空は、消す）。答え：ok、unlinked（アカウントに結んでいない物）、failed。 */
+export async function postWantReply(id: string, reply: string): Promise<'ok' | 'unlinked' | 'failed'> {
+  const response = await fetch(`/api/review/wants/${encodeURIComponent(id)}/reply`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reply }) });
+  if (response.ok) return 'ok';
+  return response.status === 409 ? 'unlinked' : 'failed';
 }
 
 /** 自分が頼んだ物を1つ取り消す。 */
@@ -60,3 +79,6 @@ export async function fetchWants(offset = 0): Promise<{ wants: WantRow[]; total:
 }
 
 export const WANTS_CSV_URL = '/api/review/wants.csv';
+
+/** 運営の返事の字の数の上限（worker/wantRules.ts の REPLY_MAX と同じ）。 */
+export const REPLY_MAX = 1000;

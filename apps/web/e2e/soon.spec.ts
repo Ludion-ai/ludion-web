@@ -71,13 +71,15 @@ test.describe('道の決まり', () => {
     for (const path of ['/', '/en', '/login', '/en/login', '/account', '/account/delete', '/privacy', '/about', '/terms', '/en/terms', '/admin', '/admin/wants', '/admin/products']) {
       expect(soonVerdict('GET', path), path).toBe('pass');
     }
-    for (const path of ['/make', '/products', '/products/desk-clock', '/en/make', '/en/products', '/en/products/desk-clock', '/home', '/welcome', '/en/home', '/en/welcome']) {
+    for (const path of ['/make', '/products', '/products/desk-clock', '/en/make', '/en/products', '/en/products/desk-clock', '/home', '/welcome', '/en/home', '/en/welcome', '/requests', `/requests/${'a'.repeat(32)}`, '/made', '/made/lamp', '/en/requests', '/en/made/lamp']) {
       expect(soonVerdict('GET', path), path).toBe('inside');
       expect(soonVerdict('GET', path, 'live'), path).toBe('inside');
     }
     for (const path of ['/p/abc', '/c/someone', '/new', '/signup', '/saved', '/account/saved', '/account/works', '/frame/abc', '/admin/review', '/oauth/authorize', '/en/p/abc']) {
       expect(soonVerdict('GET', path), path).toBe('redirect');
     }
+    // 形の違う番号と名前は、中の道にしない（DESIGN003）
+    for (const path of ['/requests/abc', '/requests/a/b', '/made/Lamp', '/made/a/b']) expect(soonVerdict('GET', path, 'live'), path).not.toBe('inside');
     // 一覧にない名前は、置いてあるファイル（書体、絵、robots.txt）かどうかを見て、なければ / へ移す
     for (const path of ['/unknown-page', '/products/UPPER', '/products/a/b', '/robots.txt']) {
       expect(soonVerdict('GET', path), path).toBe('static');
@@ -321,7 +323,8 @@ test.describe('運営', () => {
     expect((await operator.fetch('/en')).headers.get('location')).toBe('/en/home');
     const hub = await html(operator, '/home');
     expect(hub.response.status).toBe(200);
-    expect(hub.body).toContain('<html data-site="inside" lang="ja">');
+    // 本人だけのページには、ログインした人の印が付く（帯を、読みこむ前から出すため。DESIGN003）
+    expect(hub.body).toContain('<html data-site="inside" data-signed="1" lang="ja">');
     expect(hub.body).toContain('data-hub');
     expect(hub.body).toContain(`<title>${copy.site.hub.pageTitle}</title>`);
     // ハブの HTML に、その人の物を入れない（名前も、頼んだ物も、載った後に API で読む）
@@ -469,8 +472,8 @@ test.describe('運営', () => {
     await expect(page).toHaveURL(/\/login\?next=/);
     await page.getByRole('link', { name: copy.login.github }).click();
     await expect(page).toHaveURL(/\/account$/);
-    // アカウントのページも、運営には新しいサイトの骨組みで出る（上に「作る」「商品」）
-    await expect(page.getByRole('navigation', { name: copy.site.nav.label }).getByRole('link', { name: copy.site.nav.make })).toBeVisible();
+    // アカウントのページも、運営には新しいサイトの骨組みで出る。ログインしたので、道は「ログインした人の帯」に出る（DESIGN003）
+    await expect(page.getByRole('navigation', { name: copy.site.nav.dock }).getByRole('link', { name: copy.site.nav.make })).toBeVisible();
     await page.getByRole('link', { name: copy.brand }).first().click();
     await expect(page).toHaveURL(/\/home$/);
     await expect(page.locator('[data-hub] h1')).toBeVisible();
@@ -651,7 +654,8 @@ test.describe('live（全員に出す）と open（今までのサイト）', ()
       const env = envOf('live');
       const home = await app.request('/', {}, env);
       expect(home.status).toBe(200);
-      expect(await home.text()).toContain('<html data-site="inside" lang="ja">');
+      // 入口には、ログインしていない人の印が付く（帯を出さないため。DESIGN003）
+      expect(await home.text()).toContain('<html data-site="inside" data-anon lang="ja">');
       // ログインした人はハブへ移すので、/ は人で変わる。共有のキャッシュに置かない（DESIGN002）
       expect(home.headers.get('Cache-Control')).toBe('private, no-store');
       for (const path of ['/make', '/products', '/en/make', '/en/products', '/welcome', '/en/welcome', '/signup', '/en/signup']) expect((await app.request(path, {}, env)).status, path).toBe(200);

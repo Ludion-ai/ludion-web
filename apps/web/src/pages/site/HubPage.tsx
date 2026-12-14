@@ -3,75 +3,15 @@ import { Link } from 'react-router';
 import { Composer } from '../../components/Composer';
 import { BAND, UNDER_BAR } from '../../components/SoonShell';
 import { Stage } from '../../components/Stage';
-import { useCopy, useLocale } from '../../hooks/useCopy';
+import { TEXT_BUTTON, WantItem } from '../../components/WantItem';
+import { useCopy } from '../../hooks/useCopy';
 import { useMe } from '../../hooks/useMe';
 import { usePageData } from '../../hooks/usePageData';
-import { WANT_STATUSES, cancelOwnWant, fetchOwnWants, type OwnWant } from '../../lib/want';
+import { fetchOwnWants, type OwnWant } from '../../lib/want';
 import { LEAD, Made, Phrases, SECTION, SECTION_TITLE, Shelf, TITLE, WIDE } from './LandingPage';
 
-const TEXT_BUTTON = 'inline-flex h-11 items-center rounded-key text-body text-site-fg-2 hover:text-site-fg hover:underline';
-
-/** 送った日（UTC の日。YYYY-MM-DD）を、その言語の日付にする。 */
-function dayText(day: string, locale: string): string {
-  const date = new Date(`${day}T00:00:00Z`);
-  if (Number.isNaN(date.getTime())) return day;
-  return new Intl.DateTimeFormat(locale === 'ja' ? 'ja-JP' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(date);
-}
-
-/** 頼んだ物の1つ。箱で囲まず、線で区切った行。進み具合は、起きた所までを塗る。 */
-function WantItem({ item, onCancelled }: { item: OwnWant; onCancelled: () => void }) {
-  const copy = useCopy();
-  const locale = useLocale();
-  const text = copy.site.hub.wants;
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const at = Math.max(0, WANT_STATUSES.indexOf(item.status));
-  const label = text.status[WANT_STATUSES[at]];
-
-  const cancel = async () => {
-    setBusy(true);
-    const done = await cancelOwnWant(item.id).catch(() => false);
-    setBusy(false);
-    if (done) onCancelled();
-    else setAsking(false);
-  };
-
-  return (
-    <li data-want-item className="grid gap-4 border-b border-site-line-2 py-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-10 md:py-8">
-      <div className="min-w-0">
-        <p className="line-clamp-3 text-subhead font-bold whitespace-pre-wrap wrap-anywhere text-site-fg md:text-title">{item.want}</p>
-        <p className="mt-2 text-small text-site-fg-2">{text.sent(dayText(item.created_day, locale))}</p>
-      </div>
-      <div className="flex flex-col gap-2 md:items-end">
-        <div data-want-status={item.status} className="flex items-center gap-3">
-          <span role="img" aria-label={`${text.statusLabel}：${label}（${at + 1} / ${WANT_STATUSES.length}）`} className="flex items-center gap-1">
-            {WANT_STATUSES.map((status, index) => (
-              <span key={status} className={`h-1.5 w-6 rounded-chip ${index <= at ? 'bg-site-fg' : 'bg-site-key'}`} />
-            ))}
-          </span>
-          <span aria-hidden="true" className="text-body font-semibold text-site-fg">
-            {label}
-          </span>
-        </div>
-        {asking ? (
-          <p className="flex flex-wrap items-center gap-x-4 text-body text-site-fg-2 md:justify-end">
-            <span role="status">{text.cancelAsk}</span>
-            <button type="button" disabled={busy} onClick={() => void cancel()} className={`${TEXT_BUTTON} font-semibold text-site-fg underline disabled:opacity-60`}>
-              {text.cancelYes}
-            </button>
-            <button type="button" disabled={busy} onClick={() => setAsking(false)} className={TEXT_BUTTON}>
-              {text.cancelNo}
-            </button>
-          </p>
-        ) : (
-          <button type="button" aria-label={text.cancelLabel(item.want.slice(0, 24))} onClick={() => setAsking(true)} className={TEXT_BUTTON}>
-            {text.cancel}
-          </button>
-        )}
-      </div>
-    </li>
-  );
-}
+/** ホームに出す、頼んだ物の数（新しい順）。もっとあれば、「頼んだ物」の一覧へ。 */
+const HUB_WANTS = 3;
 
 /**
  * ログインした人の場所（ハブ。DESIGN002）。上から、あいさつと書きこむ所、自分が頼んだ物と進み具合、棚、今までの物。
@@ -126,16 +66,23 @@ export function HubPage() {
             </p>
           ) : (
             <ul className="border-t border-site-line-2">
-              {wants.map((item) => (
+              {wants.slice(0, HUB_WANTS).map((item) => (
                 <WantItem key={item.id} item={item} onCancelled={() => setWants((list) => (Array.isArray(list) ? list.filter((other) => other.id !== item.id) : list))} />
               ))}
             </ul>
           )}
         </div>
+        {Array.isArray(wants) && wants.length > HUB_WANTS && (
+          <p className="mt-4">
+            <Link to="/requests" reloadDocument data-wants-all className={`${TEXT_BUTTON} font-semibold text-site-fg`}>
+              {text.all}
+            </Link>
+          </p>
+        )}
         <p className="mt-6 text-small text-site-fg-2">{copy.site.landing.status.body}</p>
       </section>
 
-      <Made />
+      <Made more />
 
       <Shelf products={products} />
 

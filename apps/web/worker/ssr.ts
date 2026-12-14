@@ -11,6 +11,7 @@ import type { PageData } from '../src/data/pages';
 import { localeOfPath, localizedPath } from '../src/i18n';
 import { survivesHtmlText } from '../src/lib/codeText';
 import type { Work } from '../src/data/works';
+import { SIGNED_KEY } from '../src/lib/signedKey';
 import { canonicalUrl } from './cachePolicy';
 import type { Env } from './env';
 import { siteModeOf } from './siteMode';
@@ -104,6 +105,14 @@ function headTags({ title, description, image, path, jsonLd }: PageHead, locale:
   return tags.join('');
 }
 
+/**
+ * 新しいサイトの中の head に足す物（DESIGN003）。
+ * - ページを移るときに、上の帯とドックを動かさず、今いる所のレンズを滑らせる（View Transitions。効かないブラウザでは何も起きない）。動きを減らす設定では頼まない。
+ * - ログインしていた端末では、最初に描く前に、ログインした人の印を付ける。読むのは、この端末の1つの値だけ。
+ *   ログインしていない人にだけ出す画面（入口の /。data-anon）では、付けない。
+ */
+const INSIDE_HEAD = `<style>@media (prefers-reduced-motion: no-preference){@view-transition{navigation:auto}}</style><script>try{if(!document.documentElement.hasAttribute("data-anon")&&localStorage.getItem(${JSON.stringify(SIGNED_KEY)})==="1")document.documentElement.setAttribute("data-signed","1")}catch(e){}</script>`;
+
 export interface DocumentOptions {
   /** ホームの一覧。ほかのページでは null */
   works?: Work[] | null;
@@ -118,6 +127,8 @@ export interface DocumentOptions {
    * 立てた応答は人によって変わるので、道の側でキャッシュさせない。"live" では、立てなくてもどの画面も中の形になる
    */
   inside?: boolean;
+  /** ログインしていない人にだけ出す画面（入口の /。DESIGN003）。ログインした人の帯を、端末の控えでは出さない */
+  anon?: boolean;
 }
 
 export async function renderDocument(c: Context<{ Bindings: Env }>, options: DocumentOptions): Promise<Response> {
@@ -125,7 +136,9 @@ export async function renderDocument(c: Context<{ Bindings: Env }>, options: Doc
   // 今までの形でないとき（SOON001）は、共有の画像を付けない（サイトの1枚は UI の作品の一覧の絵）
   const mode = siteModeOf(c.env);
   const site = mode === 'open' ? 'open' : mode === 'live' || options.inside ? 'inside' : 'soon';
-  const pageHead = site !== 'open' && options.head ? { ...options.head, image: undefined } : options.head;
+  // 設計の絵（/site/…。作られた物のページ。DESIGN003）だけは、そのまま付ける
+  const keepImage = options.head?.image?.includes('/site/') === true;
+  const pageHead = site !== 'open' && options.head && !keepImage ? { ...options.head, image: undefined } : options.head;
   const url = new URL(c.req.url);
   // index.html はビルドの結果（開発では Vite が変換したもの）
   const templateResponse = await c.env.ASSETS.fetch(new Request(new URL('/', url)));
@@ -137,7 +150,11 @@ export async function renderDocument(c: Context<{ Bindings: Env }>, options: Doc
   const localized = locale === 'en' ? withHead.replace('<html lang="ja">', '<html lang="en">') : withHead;
   // サイトの形の印（soon は準備中、inside は新しいサイトの中）。ブラウザの React が、Worker と同じ形で載るために読む（src/hooks/useSiteMode.tsx）。
   // 開いた形の HTML は1文字も変えない
-  const documentHead = site === 'open' ? localized : localized.replace('<html lang="', `<html data-site="${site}" lang="`);
+  // 新しいサイトの中では、ログインした人の印（data-signed。DESIGN003）も付ける。本人だけの画面は HTML から、ほかの画面は、端末の控えを読む小さな台本で（src/lib/signedHint.ts）。
+  // 台本は head に置き、最初に描く前に動かす（ログインした人の帯が、後から出てこないように）。ページを移るときの見せ方（効くブラウザだけ。動きを減らす設定では切る）も、ここで頼む
+  const own = page?.kind === 'hub' || page?.kind === 'requests' || page?.kind === 'request';
+  const marked = site === 'open' ? localized : localized.replace('<html lang="', `<html data-site="${site}"${site === 'inside' && own ? ' data-signed="1"' : ''}${site === 'inside' && options.anon ? ' data-anon' : ''} lang="`);
+  const documentHead = site === 'inside' ? marked.replace('<head>', () => `<head>${INSIDE_HEAD}`) : marked;
 
   const app = await renderApp({ location: url.pathname + url.search, works, page, site });
   const data = [

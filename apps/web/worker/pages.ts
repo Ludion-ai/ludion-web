@@ -8,6 +8,7 @@ import type { CreatorProfile, WallStill } from '../src/data/pages';
 import type { Work } from '../src/data/works';
 import { copyFor, localeOfPath, localizedPath } from '../src/i18n';
 import { isWallpaper } from '../src/lib/homeQuery';
+import { MADE, madeOf } from '../src/made';
 import { shareOrigin } from './cachePolicy';
 import { isGoogleAvailable, isPasskeyAvailable } from './methods';
 import { safeNext } from './loginFlow';
@@ -221,13 +222,61 @@ export const landingPage = async (c: PageContext) => ({ kind: 'landing' as const
 export async function renderHubPage(c: PageContext): Promise<Response> {
   if (!isSoon(c.env)) return renderNotFound(c);
   const locale = localeOfPath(c.req.path);
-  if (!(await getSessionUser(c))) {
-    // 人で答えが変わる（ログインした人には画面、していない人にはログインへの道）。共有のキャッシュに置かない
-    c.header('Cache-Control', 'private, no-store');
-    return c.redirect(`${localizedPath(locale, '/login')}?next=${encodeURIComponent(localizedPath(locale, '/home'))}`, 302);
-  }
+  // 人で答えが変わる（ログインした人には画面、していない人にはログインへの道）。共有のキャッシュに置かない
+  if (!(await getSessionUser(c))) return toLogin(c, '/home');
   const products = (await listProducts(c.env.DB, locale)).slice(0, SHELF_PREVIEW);
   return renderDocument(c, { inside: true, page: { kind: 'hub', products }, head: { title: copyOf(c).site.hub.pageTitle } });
+}
+
+/** 設計の絵（public/site）の絶対 URL。共有の絵（og:image）に使う。 */
+const siteImageUrl = (c: PageContext, name: string) => `${shareOrigin(c.req.url)}/site/${name}-1200.webp`;
+
+/** 本人だけの画面へ来た、ログインしていない人を、ログインの画面へ送る（終わったら、その画面へ戻る）。人で答えが変わるので、置かせない。 */
+function toLogin(c: PageContext, path: string): Response {
+  const locale = localeOfPath(c.req.path);
+  c.header('Cache-Control', 'private, no-store');
+  return c.redirect(`${localizedPath(locale, '/login')}?next=${encodeURIComponent(localizedPath(locale, path))}`, 302);
+}
+
+/**
+ * 頼んだ物の一覧（DESIGN003）。本人だけの画面。HTML には、だれの物も入れない（載った後に /api/account/wants で読む）。
+ * キャッシュの一覧（cachePolicy.ts）に入れないので、private, no-store になる。
+ */
+export async function renderRequestsPage(c: PageContext): Promise<Response> {
+  if (!isSoon(c.env)) return renderNotFound(c);
+  if (!(await getSessionUser(c))) return toLogin(c, '/requests');
+  return renderDocument(c, { inside: true, page: { kind: 'requests' }, head: { title: copyOf(c).site.requests.pageTitle } });
+}
+
+/**
+ * 頼んだ物の1件（DESIGN003）。本人だけの画面。HTML と題には、頼んだ物の中身を入れない（番号は道にあるだけ）。
+ * 中身は、載った後に /api/account/wants/:id で読む。自分の物でなければ、画面が「見つかりません」を出す（ほかの人の物があるかは、分からない）。
+ */
+export async function renderRequestPage(c: PageContext): Promise<Response> {
+  if (!isSoon(c.env)) return renderNotFound(c);
+  const id = c.req.param('id') ?? '';
+  if (!(await getSessionUser(c))) return toLogin(c, `/requests/${id}`);
+  return renderDocument(c, { inside: true, page: { kind: 'request' }, head: { title: copyOf(c).site.requests.itemTitle } });
+}
+
+/** 作られた物の一覧（DESIGN003）。設計の絵の場所。中身は、コードの中の一覧（src/made.ts）。 */
+export async function renderMadePage(c: PageContext): Promise<Response> {
+  if (!isSoon(c.env)) return renderNotFound(c);
+  const text = copyOf(c).site.made;
+  return renderDocument(c, { inside: true, page: { kind: 'made' }, head: { title: text.pageTitle, description: text.description, image: siteImageUrl(c, MADE[0].cover), path: '/made' } });
+}
+
+/** 作られた物の1件。一覧にない名前は、ないページ。共有の題と絵を HTML に入れる。 */
+export async function renderMadeItemPage(c: PageContext): Promise<Response> {
+  if (!isSoon(c.env)) return renderNotFound(c);
+  const item = madeOf(c.req.param('slug') ?? '');
+  if (!item) return renderDocument(c, { inside: true, page: { kind: 'not-found' }, head: { title: copyOf(c).notFound.pageTitle }, status: 404 });
+  const text = copyOf(c).site.made;
+  return renderDocument(c, {
+    inside: true,
+    page: { kind: 'made-item', slug: item.slug },
+    head: { title: text.itemTitle(text.items[item.slug].name), description: text.items[item.slug].about, image: siteImageUrl(c, item.cover), path: `/made/${item.slug}` },
+  });
 }
 
 /** 入口（LP）を、ログインしている人にも見せる道（DESIGN002）。/ は、ログインしている人をハブへ送るため。検索には / を伝える。 */

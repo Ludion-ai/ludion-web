@@ -208,12 +208,14 @@ test.describe('持たないもの', () => {
   /** 列の名前を語に分けたもの。 */
   const FORBIDDEN = ['email', 'mail', 'ip', 'addr', 'address', 'ua', 'agent', 'name', 'user', 'users', 'account', 'session', 'time', 'at'];
 
-  test('表の列は、決めた10個だけ。メール、IP、UA、名前の列がない。人とのつながりは user_id の1つだけ', () => {
+  test('表の列は、決めた13個だけ。メール、IP、UA、名前の列がない。人とのつながりは user_id の1つだけ', () => {
     const columns = d1<{ name: string }>('PRAGMA table_info(wants)').map((column) => column.name);
     // user_id と status は 12/14 の CEO の決定で足した（migrations/0015。DESIGN002）
-    expect(columns).toEqual(['id', 'want', 'why', 'now_doing', 'price_yen', 'x_handle', 'lang', 'created_day', 'user_id', 'status']);
+    // reply、reply_day、status_day は DESIGN003 で足した（migrations/0016。運営の返事と、その日、進み具合を変えた日）
+    expect(columns).toEqual(['id', 'want', 'why', 'now_doing', 'price_yen', 'x_handle', 'lang', 'created_day', 'user_id', 'status', 'reply', 'reply_day', 'status_day']);
     // 運営の一覧と CSV に出す列には、user_id がない
-    expect([...WANT_COLUMNS].sort()).toEqual(columns.filter((column) => column !== 'user_id').sort());
+    // CSV に出す列には、user_id も、運営の返事と日もない
+    expect([...WANT_COLUMNS].sort()).toEqual(columns.filter((column) => !['user_id', 'reply', 'reply_day', 'status_day'].includes(column)).sort());
     expect(WANT_COLUMNS).not.toContain('user_id');
     for (const column of columns.filter((name) => name !== 'user_id')) {
       for (const word of column.split('_')) expect(FORBIDDEN, column).not.toContain(word);
@@ -294,7 +296,8 @@ test.describe('運営の一覧と CSV', () => {
     expect(response.headers.get('cache-control')).not.toMatch(/public/);
     const body = (await response.json()) as { wants: Record<string, unknown>[]; total: number };
     expect(body.total).toBe(total());
-    expect(Object.keys(body.wants[0]).sort()).toEqual([...WANT_COLUMNS].sort());
+    // 一覧には、CSV の列のほかに、運営の返事と、アカウントに結ばれているか（はい、いいえ）が付く（DESIGN003）。だれの物かは付かない
+    expect(Object.keys(body.wants[0]).sort()).toEqual([...WANT_COLUMNS, 'reply', 'linked'].sort());
     const wants = body.wants.map((row) => row.want);
     expect(wants.indexOf(second)).toBeGreaterThanOrEqual(0);
     expect(wants.indexOf(second)).toBeLessThan(wants.indexOf(first));

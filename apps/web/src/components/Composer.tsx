@@ -1,6 +1,7 @@
 import { ArrowUp } from 'lucide-react';
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { useCopy, useLocale } from '../hooks/useCopy';
+import { useLens } from '../hooks/useLens';
 import { localizedPath } from '../i18n';
 import { carryWant } from '../lib/carryWant';
 import { WANT_LIMITS_TEXT } from '../lib/want';
@@ -17,6 +18,9 @@ export function Composer({ className = '' }: { className?: string }) {
   const text = copy.site.landing;
   const [value, setValue] = useState('');
   const action = localizedPath(locale, '/make');
+  // ふちで、うしろの光と絵が曲がって見える（効くブラウザだけ。lib/lens.ts）
+  const form = useRef<HTMLFormElement>(null);
+  useLens(form, { bezel: 18, scale: 40, blur: 6 });
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -25,7 +29,7 @@ export function Composer({ className = '' }: { className?: string }) {
   };
 
   return (
-    <form data-composer action={action} onSubmit={onSubmit} className={`glass flex h-16 items-center gap-2 rounded-chip pr-2 pl-6 outline-offset-4 outline-site-stage-fg has-[input:focus-visible]:outline-2 md:h-[72px] md:pr-3 md:pl-8 ${className}`}>
+    <form ref={form} data-composer action={action} onSubmit={onSubmit} className={`glass flex h-16 items-center gap-2 rounded-chip pr-2 pl-6 outline-offset-4 outline-site-stage-fg has-[input:focus-visible]:outline-2 md:h-[72px] md:pr-3 md:pl-8 ${className}`}>
       <label htmlFor={id} className="sr-only">
         {text.composer.label}
       </label>

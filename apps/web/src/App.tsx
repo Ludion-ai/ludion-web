@@ -20,8 +20,10 @@ import { LikedPage, SavedPage } from './pages/SavedPage';
 import { SoonPage } from './pages/SoonPage';
 import { HubPage } from './pages/site/HubPage';
 import { LandingPage } from './pages/site/LandingPage';
+import { MadeItemPage, MadePage } from './pages/site/MadePage';
 import { MakePage } from './pages/site/MakePage';
 import { ProductPage, ProductsPage } from './pages/site/ProductsPage';
+import { RequestPage, RequestsPage } from './pages/site/RequestsPage';
 import { WorkPage } from './pages/WorkPage';
 
 // 作り手の画面は、ホームの JS に足さない
@@ -101,6 +103,11 @@ function InsideApp() {
         <Route path="make" element={<MakePage />} />
         <Route path="products" element={<ProductsPage />} />
         <Route path="products/:id" element={<ProductPage />} />
+        {/* 頼んだ物（本人だけ）と、作られた物（DESIGN003） */}
+        <Route path="requests" element={<RequestsPage />} />
+        <Route path="requests/:id" element={<RequestPage />} />
+        <Route path="made" element={<MadePage />} />
+        <Route path="made/:slug" element={<MadeItemPage />} />
         <Route element={<SoonNarrow />}>
           <Route path="login" element={<LoginPage />} />
           {/* 新しい登録（名前を決める画面）。Worker は live のときだけ通す（worker/siteMode.ts） */}

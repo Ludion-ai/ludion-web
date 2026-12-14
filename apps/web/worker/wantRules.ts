@@ -69,6 +69,10 @@ export interface WantRow {
   lang: string;
   created_day: string;
   status: WantStatus;
+  /** 運営の返事（DESIGN003）。運営の一覧にだけ足す。CSV には入れない */
+  reply?: string | null;
+  /** 本人のアカウントに結んだ物か（だれかは返さない）。返事を書けるのは、結んだ物だけ */
+  linked?: 0 | 1;
 }
 
 /**
@@ -86,6 +90,30 @@ export interface OwnWant {
   created_day: string;
   status: WantStatus;
 }
+/**
+ * 本人の「頼んだ物」の1件のページに返す中身（DESIGN003）。本人が書いた物の全部と、進み具合が変わった日、運営の返事。
+ * ほかの人には、どの道でも返さない。
+ */
+export interface OwnWantDetail extends OwnWant {
+  why: string | null;
+  now_doing: string | null;
+  price_yen: number | null;
+  x_handle: string | null;
+  status_day: string | null;
+  reply: string | null;
+  reply_day: string | null;
+}
+/** 運営の返事の字の数の上限。 */
+export const REPLY_MAX = 1000;
+
+/** 運営の返事を読む。空は「消す」。字でない、長すぎる、読めない字（NUL）は null。 */
+export function parseReply(value: unknown): { reply: string | null } | null {
+  if (typeof value !== 'string') return null;
+  const text = value.replace(/\r\n?/g, '\n').trim();
+  if (text.includes('\u0000') || [...text].length > REPLY_MAX) return null;
+  return { reply: text === '' ? null : text };
+}
+
 /** 本人のハブに返す数の上限（新しい順）。 */
 export const OWN_WANTS_MAX = 50;
 
