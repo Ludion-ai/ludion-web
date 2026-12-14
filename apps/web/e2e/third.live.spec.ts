@@ -469,8 +469,7 @@ test.describe('新しい画面の検査', () => {
 
   for (const { width, height } of WIDTHS) {
     test(`幅${width}：axe の serious と critical が 0、横へのはみ出しが 0（日本語と英語）`, async ({ page }) => {
-      // 1つの幅で 29 の画面を見る。DESIGN005 で、ログインの画面、アカウント、棚の1つを足して、3 割ほど延びた（足す前は、CI で 1 幅 2 分）
-      test.setTimeout(360_000);
+      test.setTimeout(240_000);
       await page.setViewportSize({ width, height });
       // ログインしていない人の「作られた物」と、ログインの画面（DESIGN005 で形を変えた）
       for (const path of ['/made', '/en/made/lamp', '/login', '/en/login']) {
