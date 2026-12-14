@@ -169,6 +169,13 @@ test.describe('頼んだ物の1件：読めるのは本人だけ', () => {
     await expect(page.getByText('机が狭いから')).toBeVisible();
     await expect(page.getByText(copy.wants.yen(3000))).toBeVisible();
 
+    // 進んだ日が残っていない物（列を足す前に進んだ物）は、「今はここ」とだけ出す。送った日を、進んだ日として出さない
+    d1(`UPDATE wants SET status = 'read', status_day = NULL WHERE id = ${quote(id)}`);
+    await page.reload();
+    await expect(page.locator('[data-request-steps] [aria-current="step"]')).toHaveAttribute('data-step', 'read');
+    await expect(page.locator('[data-request-steps] [aria-current="step"] p').last()).toHaveText(text.steps.now);
+    d1(`UPDATE wants SET status = 'received' WHERE id = ${quote(id)}`);
+
     // 運営が読み、返事を書くと、読み直した本人のページに出る
     const answer = mark('運営の返事');
     expect((await operator.post(`/api/review/wants/${id}/status`, { status: 'read' })).status).toBe(200);
@@ -176,6 +183,7 @@ test.describe('頼んだ物の1件：読めるのは本人だけ', () => {
     await page.reload();
     await expect(page.locator('[data-request-steps] [aria-current="step"]')).toHaveAttribute('data-step', 'read');
     await expect(page.locator('[data-request-steps] [data-reached]')).toHaveCount(2);
+    await expect(page.locator('[data-request-steps] [aria-current="step"] p').last()).toContainText(/\d{4}/);
     await expect(page.locator('[data-request-reply]')).toContainText(answer);
 
     // ほかの会員が同じ住所を開いても、中身は出ない
@@ -228,6 +236,8 @@ const DOCK_PATHS = ['/home', '/requests', '/make', '/made', '/products'];
 test.describe('ログインした人の帯', () => {
   test('ログインした人：どの中のページにも帯が出て、今いる所に印が付く。上の帯の道は、帯に任せる', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
+    // 読みこみの途中（DOMContentLoaded。React が動く前）に、もう印が付いているかを残す
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => ((window as unknown as { __signed: boolean }).__signed = document.documentElement.hasAttribute('data-signed'))));
     await signInAs(page, SOON_PEOPLE.member.login);
     for (const path of DOCK_PATHS) {
       await page.goto(path, { waitUntil: 'networkidle' });
@@ -237,6 +247,11 @@ test.describe('ログインした人の帯', () => {
       await expect(dock.locator('[aria-current="page"]'), path).toHaveAttribute('href', path);
       await expect(page.locator('[data-bar-nav]'), path).toBeHidden();
     }
+    // 本人だけのページでないページ（HTML は人で変わらない）でも、端末の印を <head> の台本が読み、React が動く前から帯を出す
+    expect(await page.evaluate(() => localStorage.getItem('ld-signed'))).toBe('1');
+    expect(await (await page.request.get('/made')).text()).not.toContain('data-signed="1"');
+    await page.goto('/made');
+    expect(await page.evaluate(() => (window as unknown as { __signed: boolean }).__signed)).toBe(true);
     // 1件のページでは、その親に印が付く
     await page.goto('/made/lamp');
     await expect(page.locator('[data-dock] [aria-current="page"]')).toHaveAttribute('href', '/made');

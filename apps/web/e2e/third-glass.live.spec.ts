@@ -20,35 +20,39 @@ const luminance = ([r, g, b]: number[]) => {
 };
 
 /**
- * ガラスの上の字の、いちばん悪いコントラスト。字とアイコンを透明にして撮り、字のあった所の地のうち、いちばん明るい画素と、字の色を比べる。
+ * ガラスの上の字の、いちばん悪いコントラスト。字とアイコンを透明にして撮り、字ごとに、その字の色と、その字のあった所の地のいちばん明るい画素を比べる。
+ * うしろの光は動くので、間を空けて3回撮り、いちばん悪い値を返す。
  */
 async function worstContrast(page: Page, glass: Locator, labels: string) {
-  const colour = await glass
-    .locator(labels)
-    .first()
-    .evaluate((node) => (getComputedStyle(node).color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number));
-  const boxes = await glass.locator(labels).evaluateAll((nodes) =>
-    nodes.map((node) => {
-      const box = node.getBoundingClientRect();
-      return { x: Math.floor(box.x), y: Math.floor(box.y), width: Math.ceil(box.width), height: Math.ceil(box.height) };
-    }),
+  const marks = await glass.locator(labels).evaluateAll((nodes) =>
+    nodes
+      .filter((node) => (node.textContent ?? '').trim() !== '' || node.tagName.toLowerCase() === 'svg')
+      .map((node) => {
+        const box = node.getBoundingClientRect();
+        return { colour: (getComputedStyle(node).color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number), x: Math.floor(box.x), y: Math.floor(box.y), width: Math.ceil(box.width), height: Math.ceil(box.height) };
+      }),
   );
+  expect(marks.length).toBeGreaterThan(0);
   await glass.evaluate((node) => node.setAttribute('data-measure', ''));
   const style = await page.addStyleTag({ content: '[data-measure] * { color: transparent !important; stroke: transparent !important; }' });
-  const shot = await page.screenshot();
-  await style.evaluate((node) => (node as HTMLElement).remove());
-  await glass.evaluate((node) => node.removeAttribute('data-measure'));
-  const { data, info } = await sharp(shot).raw().toBuffer({ resolveWithObject: true });
-  let brightest = 0;
-  for (const box of boxes) {
-    for (let y = Math.max(0, box.y); y < Math.min(info.height, box.y + box.height); y += 1) {
-      for (let x = Math.max(0, box.x); x < Math.min(info.width, box.x + box.width); x += 1) {
-        const at = (y * info.width + x) * info.channels;
-        brightest = Math.max(brightest, luminance([data[at], data[at + 1], data[at + 2]]));
+  let worst = Infinity;
+  for (let frame = 0; frame < 3; frame += 1) {
+    if (frame > 0) await page.waitForTimeout(700);
+    const { data, info } = await sharp(await page.screenshot()).raw().toBuffer({ resolveWithObject: true });
+    for (const mark of marks) {
+      let brightest = 0;
+      for (let y = Math.max(0, mark.y); y < Math.min(info.height, mark.y + mark.height); y += 1) {
+        for (let x = Math.max(0, mark.x); x < Math.min(info.width, mark.x + mark.width); x += 1) {
+          const at = (y * info.width + x) * info.channels;
+          brightest = Math.max(brightest, luminance([data[at], data[at + 1], data[at + 2]]));
+        }
       }
+      worst = Math.min(worst, (luminance(mark.colour) + 0.05) / (brightest + 0.05));
     }
   }
-  return (luminance(colour) + 0.05) / (brightest + 0.05);
+  await style.evaluate((node) => (node as HTMLElement).remove());
+  await glass.evaluate((node) => node.removeAttribute('data-measure'));
+  return worst;
 }
 
 test('Chromium：帯、上の帯、書く欄で、ふちの屈折が効く', async ({ page }) => {

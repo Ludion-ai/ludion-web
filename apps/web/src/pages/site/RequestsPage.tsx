@@ -72,14 +72,16 @@ export function RequestsPage() {
 /**
  * 進み具合の流れ（暗い舞台の上の、ガラスの板の中）。起きた所までを塗る。今の段にだけ、その段になった日を出す（まだ起きていない段に、日や見こみは出さない）。
  * 届く前（item が null）は、どの段も塗らずに、同じ大きさで出す（届いても、画面が動かないように）。
+ * 板の中の字は、どれも強い字（site-stage-fg）。ガラスのうしろで光が動くので、弱い字は 4.5 に余裕がない（画素で測った）。済んだ段と先の段は、太さと丸で分ける。
  */
 function Steps({ item }: { item: OwnWantDetail | null }) {
   const copy = useCopy();
   const locale = useLocale();
   const text = copy.site.requests.steps;
   const at = item ? Math.max(0, WANT_STATUSES.indexOf(item.status)) : -1;
-  // 今の段になった日。運営が変えていなければ、送った日
-  const day = item ? dayText(item.status_day ?? item.created_day, locale) : '';
+  // 今の段になった日。最初の段（受け取った）は、送った日。その先の段は、運営が変えた日が残っているときだけ出す（分からない日を、送った日で埋めない）
+  const reachedDay = item ? (item.status_day ?? (item.status === 'received' ? item.created_day : null)) : null;
+  const now = reachedDay ? `${text.now}（${text.day(dayText(reachedDay, locale))}）` : text.now;
   return (
     <ol data-request-steps aria-busy={item === null} className="mt-6">
       {WANT_STATUSES.map((status, index) => {
@@ -93,8 +95,8 @@ function Steps({ item }: { item: OwnWantDetail | null }) {
               {current && <span className="size-2 rounded-full bg-site-stage" />}
             </span>
             <div className="min-w-0">
-              <p className={`text-subhead ${reached ? 'font-bold text-site-stage-fg' : 'text-site-stage-fg-2'}`}>{copy.site.hub.wants.status[status]}</p>
-              <p className="mt-0.5 min-h-4 text-small text-site-stage-fg-2">{item === null ? '' : current ? `${text.now}（${text.day(day)}）` : reached ? text.done : text.notYet}</p>
+              <p className={`text-subhead text-site-stage-fg ${reached ? 'font-bold' : ''}`}>{copy.site.hub.wants.status[status]}</p>
+              <p className="mt-0.5 min-h-4 text-small text-site-stage-fg">{item === null ? '' : current ? now : reached ? text.done : text.notYet}</p>
             </div>
           </li>
         );
