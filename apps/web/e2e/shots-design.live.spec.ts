@@ -120,6 +120,8 @@ test.describe('DESIGN002 の絵（live：入口とハブ）', () => {
       await page.goto('/signup');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expect(page.getByLabel(copy.signup.label)).not.toHaveValue('');
+      // 名前の確かめが終わってから撮る（「確かめています」のままの絵にしない）
+      await expect(page.getByText(copy.account.handle.ok, { exact: true })).toBeVisible();
       await shoot(page, `signup-ja-${width}-top`, false);
     }
   });

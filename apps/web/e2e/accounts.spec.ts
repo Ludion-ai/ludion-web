@@ -1203,6 +1203,10 @@ test.describe('新しいサイトの口は、今までのサイト（open）に�
     expect((await visitor.fetch('/api/account/wants')).status).toBe(404);
     expect((await visitor.fetch(`/api/account/wants/${'a'.repeat(32)}`, { method: 'DELETE', headers: { Origin: new URL(test.info().project.use.baseURL!).origin } })).status).toBe(404);
     for (const path of ['/home', '/welcome', '/en/home']) expect((await visitor.fetch(path)).status, path).toBe(404);
+    // 送る口も、今までどおりない（ログインしていても受けないので、アカウントに結ばれることもない）
+    const origin = new URL(test.info().project.use.baseURL!).origin;
+    const sent = await visitor.fetch('/api/want', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify({ want: 'x' }) });
+    expect(sent.status).toBe(404);
     // / は、ログインしていても、今までのホームのまま（ハブへ移さない）
     const home = await visitor.fetch('/');
     expect(home.status).toBe(200);
