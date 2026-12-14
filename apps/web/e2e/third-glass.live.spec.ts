@@ -27,6 +27,8 @@ const luminance = ([r, g, b]: number[]) => {
 async function worstContrast(page: Page, glass: Locator, labels: string) {
   const marks = await glass.locator(labels).evaluateAll((nodes) =>
     nodes
+      // 描かれている物だけ（display: none の中の字は、見えないので測らない。ログインした人のモバイルでは、上の帯の道が隠れる）
+      .filter((node) => node.getClientRects().length > 0)
       .filter((node) => (node.textContent ?? '').trim() !== '' || node.tagName.toLowerCase() === 'svg')
       .map((node) => {
         const box = node.getBoundingClientRect();

@@ -17,12 +17,6 @@ import { Phrases, RenderNote } from './LandingPage';
 const CRUMB = 'inline-flex h-11 items-center rounded-key text-body font-semibold text-site-fg-3 hover:text-site-fg hover:underline';
 const VIEWPORT = 'relative aspect-[1200/832] w-full overflow-hidden rounded-picture';
 /**
- * 見る所の箱。PC：左の列で、上の帯の下に残る。
- * モバイル：上の帯のすぐ下に残る。画面の幅いっぱいに地の色を敷き、上の帯のうしろ（箱の上）も地の色でふさぐ（下を流れる行が、帯のうしろに見えないように）。
- * 背の低い画面（横向きの電話）では残さない（一覧を見る場所がなくなるため）。
- */
-
-/**
  * 設計の絵の1枚。出し方は、絵の地で決まる（src/made.ts の look）。
  * - melt：設計の面の上で、ふちを溶かす。地が面より少し明るい絵は、面より暗い所だけを重ねて、地を面の色に揃える。
  * - photo：地に濃淡がある絵。角の丸い写真の形。

@@ -88,7 +88,8 @@ export async function tabThrough(page: Page, label: string, top = BAR_BOTTOM) {
       const ringed = node.tagName === 'INPUT' && node.closest('[data-composer]') ? (node.closest('[data-composer]') as HTMLElement) : node;
       const style = getComputedStyle(ringed);
       const box = node.getBoundingClientRect();
-      const area = node.closest('header') ? 'header' : node.closest('footer') ? 'footer' : 'main';
+      // 左の列とモバイルの下の帯（DESIGN005。[data-rail]）は rail
+      const area = node.closest('header') ? 'header' : node.closest('footer') ? 'footer' : node.closest('[data-rail]') ? 'rail' : 'main';
       const name = node.getAttribute('aria-label') ?? node.textContent?.trim() ?? '';
       return {
         key: `${area}:${node.tagName.toLowerCase()}:${node.getAttribute('href') ?? node.getAttribute('name') ?? node.getAttribute('type') ?? ''}:${name.slice(0, 40)}`,

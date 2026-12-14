@@ -35,9 +35,27 @@ async function prepareWants(login: string) {
 
 const barBox = (page: Page) =>
   page.locator('[data-soon] > header').evaluate((node) => ({ top: Math.round(node.getBoundingClientRect().top), height: Math.round(node.getBoundingClientRect().height), position: getComputedStyle(node).position }));
+/** PC でログインした人の、作業の形のページの左の列（DESIGN005）。 */
+const railBox = (page: Page) =>
+  page.locator('[data-rail]').evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    return { left: Math.round(box.left), top: Math.round(box.top), width: Math.round(box.width), height: Math.round(box.height), position: getComputedStyle(node).position };
+  });
+/** 色を、canvas に塗って [r, g, b, a(0〜255)] で読む（color-mix の書き方の違いに左右されない）。 */
+const paintOf = (page: Page, color: string) =>
+  page.evaluate((value) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1;
+    canvas.height = 1;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = value;
+    context.fillRect(0, 0, 1, 1);
+    return [...context.getImageData(0, 0, 1, 1).data];
+  }, color);
 
 // ---------------------------------------------------------------- 骨組み
-test.describe('骨組み：上の帯（浮いたガラスのカプセル）と下の帯', () => {
+// DESIGN005：入口の形（入口。浮いたガラスのカプセル）と、作業の形（中のページ。画面の幅の薄い帯。PC でログインした人は、上の帯の代わりに左の列）
+test.describe('骨組み：上の帯（入口はガラスのカプセル、中のページは薄い帯）、PC の左の列、下の帯', () => {
   test.beforeAll(() => prepareWants(SOON_PEOPLE.member.login));
 
   for (const { width, height } of WIDTHS) {
@@ -49,33 +67,60 @@ test.describe('骨組み：上の帯（浮いたガラスのカプセル）と�
           const label = `${width} ${path} ${signedIn ? 'ログインした人' : 'ログインしていない人'}`;
           await watchCls(page);
           await page.goto(path, { waitUntil: 'networkidle' });
+          // ログインした人の / は、ハブ（作業の形）へ移る
+          const bands = !signedIn && path !== '/make';
+          await expect(page.locator('[data-soon]'), label).toHaveAttribute('data-shell', bands ? 'bands' : 'work');
           const header = page.locator('[data-soon] > header');
-          expect(await barBox(page), label).toEqual({ top: BAR_TOP, height: BAR, position: 'sticky' });
-          // ログインしていない人：「Ludion」、作る、作られた物（768px 以上）、商品、言語、人の場所。
-          // ログインした人：「Ludion」、言語、人の場所（道は、ログインした人の帯に出る。DESIGN003）
-          const links = header.getByRole('link');
-          await expect(links, label).toHaveCount(signedIn ? 3 : width >= 768 ? 6 : 5);
-          const boxes = await links.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect()).map((rect) => ({ middle: Math.round(rect.top + rect.height / 2), height: rect.height, left: rect.left, right: rect.right })));
-          expect(new Set(boxes.map((item) => item.middle)).size, label).toBe(1);
-          for (const item of boxes.slice(1)) expect(item.height, label).toBeGreaterThanOrEqual(44);
-          // 帯の中に収まり、重ならない
-          const bar = await header.locator('[data-bar]').evaluate((node) => ({ left: node.getBoundingClientRect().left, right: node.getBoundingClientRect().right, width: node.getBoundingClientRect().width }));
-          expect(bar.width, label).toBeLessThanOrEqual(1120);
-          for (const [index, item] of boxes.entries()) {
-            expect(item.left, label).toBeGreaterThanOrEqual(bar.left);
-            expect(item.right, label).toBeLessThanOrEqual(bar.right);
-            if (index > 0) expect(item.left, label).toBeGreaterThanOrEqual(boxes[index - 1].right);
+          if (signedIn && width >= 1024) {
+            // PC でログインした人：上の帯は出さない。左の列（幅 248px、高さいっぱい）が同じ役をし、スクロールしても残る
+            await expect(header, label).toBeHidden();
+            expect(await railBox(page), label).toEqual({ left: 0, top: 0, width: 248, height, position: 'fixed' });
+            expect(await page.locator('main').evaluate((node) => Math.round(node.getBoundingClientRect().left)), label).toBe(248);
+            const rail = page.locator('[data-rail]').getByRole('link');
+            // 「Ludion」、5つの場所、頼んだ物の3件、言語、本人
+            await expect(rail, label).toHaveCount(11);
+            for (const size of await rail.evaluateAll((nodes) => nodes.slice(1).map((node) => node.getBoundingClientRect().height))) expect(size, label).toBeGreaterThanOrEqual(44);
+            await expect(page.locator('[data-rail] a[href$="/account"]'), label).toBeVisible();
+            await page.evaluate(() => window.scrollTo(0, 1200));
+            expect(await railBox(page), label).toEqual({ left: 0, top: 0, width: 248, height, position: 'fixed' });
+          } else {
+            expect(await barBox(page), label).toEqual({ top: bands ? BAR_TOP : 0, height: BAR, position: 'sticky' });
+            // ログインしていない人：「Ludion」、言語、人の場所。1024px 以上は、その間に、作る、作られた物、商品（1023px 以下は、ボタンから開く）
+            // ログインした人（モバイル）：「Ludion」、言語、人の場所（道は、下の帯にある。DESIGN003）
+            const links = header.getByRole('link');
+            await expect(links, label).toHaveCount(!signedIn && width >= 1024 ? 6 : 3);
+            const menu = header.getByRole('button', { name: (path === '/en' ? copyEn : copy).site.nav.label });
+            await expect(menu, label).toHaveCount(!signedIn && width < 1024 ? 1 : 0);
+            const boxes = await header.locator('a:visible, button:visible').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect()).map((rect) => ({ middle: Math.round(rect.top + rect.height / 2), height: rect.height, left: rect.left, right: rect.right })));
+            expect(new Set(boxes.map((item) => item.middle)).size, label).toBe(1);
+            for (const item of boxes.slice(1)) expect(item.height, label).toBeGreaterThanOrEqual(44);
+            // 帯の中に収まり、重ならない
+            const bar = await header.locator('[data-bar]').evaluate((node) => ({ left: node.getBoundingClientRect().left, right: node.getBoundingClientRect().right, width: node.getBoundingClientRect().width }));
+            expect(bar.width, label).toBeLessThanOrEqual(bands ? 1120 : 1280);
+            for (const [index, item] of boxes.entries()) {
+              expect(item.left, label).toBeGreaterThanOrEqual(bar.left);
+              expect(item.right, label).toBeLessThanOrEqual(bar.right);
+              if (index > 0) expect(item.left, label).toBeGreaterThanOrEqual(boxes[index - 1].right);
+            }
+            // 人の場所は、先に幅を取る
+            expect(await header.locator('[data-account-slot]').evaluate((node) => node.getBoundingClientRect().width), label).toBe(88);
+            await expect(header.locator('[data-account-slot]').getByRole('link'), label).toHaveAttribute('href', signedIn ? /\/account$/ : /\/login\?next=/);
+            if (bands) {
+              // 入口：ガラス。濃い地が少し透けて、うしろがぼける。字は白
+              const look = await header.locator('[data-bar]').evaluate((node) => ({ blur: ((style) => { const lens = style.backdropFilter; style.backdropFilter = ''; const base = getComputedStyle(node).backdropFilter; style.backdropFilter = lens; return base; })((node as HTMLElement).style), ground: getComputedStyle(node).backgroundColor, ink: getComputedStyle(node.querySelector('a')!).color }));
+              expect(look.blur, label).toContain('blur(20px)');
+              expect(look.ground, label).toBe('rgba(18, 18, 24, 0.82)');
+              expect(look.ink, label).toBe('rgb(245, 245, 247)');
+            } else {
+              // 中のページ：白 90% の薄い帯と、下に細い線。字は濃い
+              const look = await header.evaluate((node) => ({ ground: getComputedStyle(node).backgroundColor, line: getComputedStyle(node).borderBottomWidth, ink: getComputedStyle(node.querySelector('[data-bar] a')!).color }));
+              expect(await paintOf(page, look.ground), label).toEqual(await paintOf(page, 'rgb(255 255 255 / 0.9)'));
+              expect(look.line, label).toBe('1px');
+              expect(look.ink, label).toBe('rgb(17, 17, 20)');
+            }
+            await page.evaluate(() => window.scrollTo(0, 1200));
+            expect(await barBox(page), label).toEqual({ top: bands ? BAR_TOP : 0, height: BAR, position: 'sticky' });
           }
-          // 人の場所は、先に幅を取る
-          expect(await header.locator('[data-account-slot]').evaluate((node) => node.getBoundingClientRect().width), label).toBe(88);
-          await expect(header.locator('[data-account-slot]').getByRole('link'), label).toHaveAttribute('href', signedIn ? /\/account$/ : /\/login\?next=/);
-          // ガラス：濃い地が少し透けて、うしろがぼける。字は白
-          const look = await header.locator('[data-bar]').evaluate((node) => ({ blur: ((style) => { const lens = style.backdropFilter; style.backdropFilter = ''; const base = getComputedStyle(node).backdropFilter; style.backdropFilter = lens; return base; })((node as HTMLElement).style), ground: getComputedStyle(node).backgroundColor, ink: getComputedStyle(node.querySelector('a')!).color }));
-          expect(look.blur, label).toContain('blur(20px)');
-          expect(look.ground, label).toBe('rgba(18, 18, 24, 0.82)');
-          expect(look.ink, label).toBe('rgb(245, 245, 247)');
-          await page.evaluate(() => window.scrollTo(0, 1200));
-          expect(await barBox(page), label).toEqual({ top: BAR_TOP, height: BAR, position: 'sticky' });
           expect(await readCls(page), label).toBeLessThan(0.1);
           // 下の帯のリンクも 44px 以上
           const footer = await page.getByRole('contentinfo').getByRole('link').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
@@ -86,42 +131,63 @@ test.describe('骨組み：上の帯（浮いたガラスのカプセル）と�
     });
   }
 
-  test('段を地の色で分けるページは、最初の段が上の帯のうしろまで上がる。ほかのページは、帯の下から始まる', async ({ page }) => {
+  test('1023px 以下：作る、作られた物、商品は、帯のボタンから開く。開くと 44px の行で並び、Escape で閉じる', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const path of ['/', '/made']) {
+      await page.goto(path, { waitUntil: 'networkidle' });
+      const menu = page.locator('[data-soon] > header').getByRole('button', { name: copy.site.nav.label });
+      await expect(menu, path).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.locator('#site-links'), path).toBeHidden();
+      await menu.click();
+      await expect(menu, path).toHaveAttribute('aria-expanded', 'true');
+      const links = page.locator('#site-links').getByRole('link');
+      await expect(links, path).toHaveText([copy.site.nav.make, copy.site.nav.made, copy.site.nav.products]);
+      for (const size of await links.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height))) expect(size, path).toBeGreaterThanOrEqual(44);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#site-links'), path).toBeHidden();
+      await expect(menu, path).toBeFocused();
+    }
+  });
+
+  test('段を地の色で分けるページは、最初の段が上の帯のうしろまで上がる。ほかのページは、帯の下から始まる（PC でログインした人は、画面の上から）', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
     expect(await page.locator('[data-hero]').evaluate((node) => ({ top: Math.round(node.getBoundingClientRect().top), ground: getComputedStyle(node).backgroundColor }))).toEqual({ top: 0, ground: 'rgb(11, 11, 15)' });
     await page.goto('/make');
-    expect(await page.locator('main').evaluate((node) => Math.round(node.getBoundingClientRect().top))).toBe(BAR_TOP + BAR);
+    expect(await page.locator('main').evaluate((node) => Math.round(node.getBoundingClientRect().top))).toBe(BAR);
+    await signInAs(page, SOON_PEOPLE.member.login);
+    await page.goto('/make');
+    expect(await page.locator('main').evaluate((node) => Math.round(node.getBoundingClientRect().top))).toBe(0);
   });
 });
 
 // ---------------------------------------------------------------- 入口（LP）
 test.describe('入口（LP）', () => {
-  test('段の並び：暗い舞台、3つの段、自由の1文、線、作られた物、いまの状態。主な動作は、書く欄だけ', async ({ page }) => {
-    for (const [path, make, text] of [
-      ['/', '/make', copy.site.landing],
-      ['/en', '/en/make', copyEn.site.landing],
+  // DESIGN005 で入口を作り直した（12/14 に CEO が「自由に作れ」）。並びは SPEC.md の「画面」の表
+  test('段の並び：暗い舞台、作られた物、3つの段、自由と止めるとき、いまの状態。主な動作は書く欄。ほかの道は、作られた物へだけ', async ({ page }) => {
+    for (const [path, make, text, site] of [
+      ['/', '/make', copy.site.landing, copy.site],
+      ['/en', '/en/make', copyEn.site.landing, copyEn.site],
     ] as const) {
       await page.goto(path);
+      const base = path === '/en' ? '/en' : '';
       const landing = page.locator('[data-landing]');
       await expect(landing.locator('h1')).toHaveCount(1);
-      await expect(landing.locator(':scope > section')).toHaveCount(6);
-      expect(await landing.locator(':scope > section').evaluateAll((sections) => sections.map((section) => Object.keys((section as HTMLElement).dataset)[0]))).toEqual(['hero', 'steps', 'freedom', 'limits', 'made', 'status']);
-      // 地は3つ：暗い舞台、設計の面、白（地のない段は、白い body が見える）
-      expect(await landing.locator(':scope > section').evaluateAll((sections) => sections.map((section) => getComputedStyle(section).backgroundColor))).toEqual([
-        'rgb(11, 11, 15)',
-        'rgb(201, 199, 195)',
-        'rgb(11, 11, 15)',
-        'rgba(0, 0, 0, 0)',
-        'rgb(201, 199, 195)',
-        'rgb(11, 11, 15)',
-      ]);
+      const sections = landing.locator('section');
+      expect(await sections.evaluateAll((nodes) => nodes.map((node) => Object.keys((node as HTMLElement).dataset)[0]))).toEqual(['hero', 'made', 'steps', 'freedom', 'limits', 'status']);
+      // 地：最初と最後の段は暗い舞台。間は白（作られた物の大きな1つだけ、銀の流れる面の上）
+      const grounds = await sections.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
+      expect(grounds[0]).toBe('rgb(11, 11, 15)');
+      expect(grounds[5]).toBe('rgb(11, 11, 15)');
+      for (const ground of grounds.slice(1, 5)) expect(['rgba(0, 0, 0, 0)', 'rgb(255, 255, 255)']).toContain(ground);
+      expect(await landing.locator('[data-exhibit]').evaluate((node) => getComputedStyle(node).backgroundImage)).toContain('/site/studio/silver.webp');
+      // 最初の段：いまは聞いているだけだと書く（まだない工程を、あるように見せない）
+      await expect(landing.locator('[data-hero]')).toContainText(site.studio.accepting);
       await expect(landing.locator('[data-steps] h2')).toHaveText(text.steps.map((step) => step.title));
       await expect(landing.locator('[data-limits] ol > li')).toHaveText(text.limits.items.map((item, index) => `${index + 1}${item}`));
       await expect(landing.locator('[data-limits]')).toContainText(text.limits.rest);
       await expect(landing.locator('[data-status]')).toContainText(text.status.body);
-      // 押す所は、上と下の書く欄だけ（棚が空のあいだ、「商品を見る」は出さない）
-      await expect(landing.getByRole('link')).toHaveCount(0);
+      // 主な動作は、上と下の書く欄
       const composers = landing.locator('[data-composer]');
       await expect(composers).toHaveCount(2);
       for (const composer of await composers.all()) {
@@ -129,28 +195,33 @@ test.describe('入口（LP）', () => {
         await expect(composer.getByRole('textbox', { name: text.composer.label })).toHaveAttribute('placeholder', text.composer.placeholder);
         await expect(composer.getByRole('button', { name: text.start })).toBeVisible();
       }
+      // ほかの道は、作られた物へだけ（「すべて見る」、大きな1つの「設計を見る」、ほかの3つ）。棚が空のあいだ、「商品を見る」は出さない
+      expect(await landing.getByRole('link').evaluateAll((links) => links.map((link) => link.getAttribute('href')))).toEqual([`${base}/made`, `${base}/made/keypad-4`, ...MADE.filter((item) => item.slug !== 'keypad-4').map((item) => `${base}/made/${item.slug}`)]);
       await expect(landing.locator('[data-shelf]')).toHaveCount(0);
-      // 絵は、設計の絵だと近くに書く
+      // 「回して見る」は、その場で立体を読む（ページは移らない）
+      await expect(landing.locator('[data-turn]')).toHaveAttribute('aria-expanded', 'false');
+      // 絵は、設計の立体を撮った絵（背景が透明な正方形）。設計の絵だと近くに書く
       const pictures = landing.locator('img');
-      await expect(pictures).toHaveCount(7);
-      await expect(landing.locator('[data-made] img')).toHaveCount(4);
-      await expect(landing.locator('[data-render-note]')).toHaveText(Array(4).fill(text.made.note));
+      await expect(pictures).toHaveCount(4);
+      await expect(landing.locator('[data-render-note]')).toHaveText(Array(2).fill(text.made.note));
       for (const picture of await pictures.all()) {
-        expect((await picture.getAttribute('alt'))!.length).toBeGreaterThan(3);
-        await expect(picture).toHaveAttribute('width', '1200');
-        await expect(picture).toHaveAttribute('height', '832');
-        expect(await picture.getAttribute('src')).toMatch(/^\/site\/[a-z0-9-]+-800\.webp$/);
+        await expect(picture).toHaveAttribute('width', '800');
+        await expect(picture).toHaveAttribute('height', '800');
+        expect(await picture.getAttribute('src')).toMatch(/^\/site\/studio\/[a-z0-9-]+-(open|closed)-800\.webp$/);
       }
+      // 大きな1つは、名前と見え方を言う。小さな3つは、隣に名前があるので飾り（alt=""）
+      await expect(landing.locator('[data-exhibit] img')).toHaveAttribute('alt', site.made.alt(site.made.items['keypad-4'].name, site.made.views.exploded));
+      expect(await landing.locator('.entry-examples img').evaluateAll((images) => images.map((image) => image.getAttribute('alt')))).toEqual(['', '', '']);
     }
   });
 
-  test('書く欄：ガラスの面。字は 16px 以上。空のまま送っても「作る」へ行く', async ({ page }) => {
+  test('書く欄：暗いガラス（流れる墨の面が透けて、ぼける）。字は 16px 以上。空のまま送っても「作る」へ行く', async ({ page }) => {
     await page.goto('/');
     const composer = page.locator('[data-hero] [data-composer]');
     const look = await composer.evaluate((node) => ({ blur: ((style) => { const lens = style.backdropFilter; style.backdropFilter = ''; const base = getComputedStyle(node).backdropFilter; style.backdropFilter = lens; return base; })((node as HTMLElement).style), ground: getComputedStyle(node).backgroundColor, size: parseFloat(getComputedStyle(node.querySelector('input')!).fontSize), button: node.querySelector('button')!.getBoundingClientRect().width }));
     expect(look.blur).toContain('blur(24px)');
     expect(look.blur).toContain('saturate(1.8)');
-    expect(look.ground).toBe('rgba(255, 255, 255, 0.1)');
+    expect(await paintOf(page, look.ground)).toEqual(await paintOf(page, 'rgb(11 11 15 / 0.52)'));
     expect(look.size).toBeGreaterThanOrEqual(16);
     expect(look.button).toBeGreaterThanOrEqual(44);
     await composer.getByRole('button', { name: copy.site.landing.start }).click();
@@ -158,24 +229,21 @@ test.describe('入口（LP）', () => {
     await expect(page.locator('[data-make] textarea[name="want"]')).toHaveValue('');
   });
 
-  test('絵：最初の絵だけ先に読む。ほかは遅れて読む。ふちを面に溶かす絵と、写真として置く絵', async ({ page }) => {
+  test('絵：最初の画面には絵を置かない（地の流れる面は CSS の背景）。下の絵は、どれも遅れて読む。箱に入れず、影だけを落とす', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
     const landing = page.locator('[data-landing]');
-    const first = landing.locator('[data-hero] img');
-    await expect(first).toHaveAttribute('loading', 'eager');
-    await expect(first).toHaveAttribute('fetchpriority', 'high');
-    expect(await first.getAttribute('src')).toContain('/site/light3-lit-');
-    await expect(landing.locator('img[loading="lazy"]')).toHaveCount(6);
-    await expect(landing.locator('img:not([loading="lazy"])')).toHaveCount(1);
-    // 暗い舞台の絵は、暗い地より明るい所だけを重ねる
-    expect(await landing.locator('[data-hero] [data-float]').evaluate((node) => getComputedStyle(node).mixBlendMode)).toBe('lighten');
-    const looks = await landing.locator('img').evaluateAll((images) => images.map((image) => ({ name: /\/site\/(.+)-800\.webp/.exec(image.getAttribute('src')!)![1], melted: getComputedStyle(image).maskImage !== 'none', radius: getComputedStyle(image).borderRadius })));
-    expect(looks.filter((item) => item.melted).map((item) => item.name)).toEqual(['light3-lit', 'board', 'macropad4-exploded', 'macropad4', 'knob']);
-    expect(looks.filter((item) => !item.melted)).toEqual([
-      { name: 'lamp', melted: false, radius: '28px' },
-      { name: 'assembly', melted: false, radius: '28px' },
-    ]);
+    await expect(landing.locator('[data-hero] img')).toHaveCount(0);
+    expect(await landing.locator('[data-hero]').evaluate((node) => getComputedStyle(node).backgroundImage)).toContain('/site/studio/ink.webp');
+    await expect(landing.locator('img')).toHaveCount(4);
+    await expect(landing.locator('img:not([loading="lazy"])')).toHaveCount(0);
+    for (const image of await landing.locator('img').all()) {
+      await expect(image).toHaveAttribute('decoding', 'async');
+      expect(await image.getAttribute('srcset')).toMatch(/-360\.webp 360w, .*-800\.webp 800w/);
+      expect(await image.getAttribute('sizes')).toBeTruthy();
+      expect(await image.evaluate((node) => ({ radius: getComputedStyle(node).borderRadius, ground: getComputedStyle(node).backgroundColor }))).toEqual({ radius: '0px', ground: 'rgba(0, 0, 0, 0)' });
+    }
+    expect(await landing.locator('[data-exhibit] img').evaluate((node) => getComputedStyle(node).filter)).toContain('drop-shadow');
   });
 
   for (const { width, height } of WIDTHS) {
@@ -215,6 +283,11 @@ test.describe('入口（LP）', () => {
       'header:a:/login?next=%2Fhome',
       'main:input:text',
       'main:button:submit',
+      // 作られた物：「すべて見る」、大きな1つの「回して見る」と「設計を見る」、ほかの3つ（DESIGN005）
+      'main:a:/made',
+      'main:button:button',
+      'main:a:/made/keypad-4',
+      ...MADE.filter((item) => item.slug !== 'keypad-4').map((item) => `main:a:/made/${item.slug}`),
       'main:input:text',
       'main:button:submit',
       'footer:a:/privacy',
@@ -225,9 +298,9 @@ test.describe('入口（LP）', () => {
     expect(stops[7]).toContain(copy.site.landing.start);
   });
 
-  test('動き：最初の画面は隠さない。下の段は、見えたときに現れる。暗い舞台の光は、ゆっくり動く', async ({ page }) => {
+  test('動き：最初の画面は隠さない。下の段は、見えたときに現れる。ひとりでに動く物を置かない', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.locator('[data-landing] [data-reveal="wait"]').first()).toBeAttached();
     // 1段目には、隠す仕掛けがない
     await expect(page.locator('[data-hero] [data-reveal]')).toHaveCount(0);
@@ -235,9 +308,8 @@ test.describe('入口（LP）', () => {
     const waiting = page.locator('[data-status] [data-reveal]');
     await expect(waiting).toHaveAttribute('data-reveal', 'wait');
     expect(await waiting.evaluate((node) => getComputedStyle(node).opacity)).toBe('0');
-    // 光：28秒かけて行き来する。押せない飾りで、読み上げに出ない
-    const glow = await page.locator('[data-hero] > .aurora').evaluate((node) => ({ name: getComputedStyle(node).animationName, time: getComputedStyle(node).animationDuration, hidden: node.getAttribute('aria-hidden'), events: getComputedStyle(node).pointerEvents }));
-    expect(glow).toEqual({ name: 'aurora-drift', time: '28s', hidden: 'true', events: 'none' });
+    // 光や流れを、ひとりでに動かさない（DESIGN005。流れる面は止まった絵）
+    expect(await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === 'running').length)).toBe(0);
     await page.locator('[data-status]').scrollIntoViewIfNeeded();
     await expect(waiting).toHaveAttribute('data-reveal', 'in');
     expect(await waiting.evaluate((node) => getComputedStyle(node).transitionProperty)).toBe('opacity, transform');
@@ -246,7 +318,7 @@ test.describe('入口（LP）', () => {
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)).toBe('none');
   });
 
-  test('動きを減らす設定：何も隠さず、何も動かさない（光も、最初の絵も、押した手ごたえも）', async ({ page }) => {
+  test('動きを減らす設定：何も隠さず、何も動かさない（現れる動きも、押した手ごたえも）', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 1440, height: 900 });
     for (const path of ['/', '/home']) {
@@ -256,9 +328,9 @@ test.describe('入口（LP）', () => {
       if (path === '/') await expect(page.locator('main [data-reveal]').first()).toBeAttached();
       await expect(page.locator('[data-reveal="wait"]')).toHaveCount(0);
       expect(await page.locator('[data-reveal]').evaluateAll((nodes) => nodes.every((node) => getComputedStyle(node).opacity === '1' && getComputedStyle(node).transform === 'none')), path).toBe(true);
-      expect(await page.locator('.aurora').evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).animationName)), path).toEqual(Array(path === '/' ? 3 : 1).fill('none'));
-      expect(await page.locator('[data-float]').evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).animationName)), path).toEqual(path === '/' ? ['none'] : []);
+      // 押した手ごたえ（press）：書く欄の送るボタンと、入口の「回して見る」
       expect(await page.locator('[data-composer] button').first().evaluate((node) => getComputedStyle(node).transitionDuration), path).toBe('0s');
+      if (path === '/') expect(await page.locator('[data-turn]').evaluate((node) => getComputedStyle(node).transitionDuration), path).toBe('0s');
       // 動いている物が1つもない
       await page.evaluate(() => window.scrollTo(0, 600));
       expect(await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === 'running').length), path).toBe(0);
@@ -273,16 +345,20 @@ test.describe('ハブ（ログインした人の場所）', () => {
     await signInAs(page, SOON_PEOPLE.member.login);
   });
 
-  test('並び：あいさつと書く欄、頼んだ物、起きたこと、作られた物、入口への道。作り話の数や日は出さない', async ({ page }) => {
+  test('並び：あいさつ、書く欄、いまの受付の1文、頼んだ物（PC は左の列と起きたこと）、作られた物、入口への道。作り話の数や日は出さない', async ({ page }) => {
     for (const [path, text, site] of [
       ['/home', copy.site.hub, copy.site],
       ['/en/home', copyEn.site.hub, copyEn.site],
     ] as const) {
+      // モバイル：頼んだ物の新しい3件が、ハブに並ぶ（DESIGN005。PC では左の列にある）
+      await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(path);
       const hub = page.locator('[data-hub]');
       await expect(hub.locator('h1')).toHaveCount(1);
       await expect(hub.locator('[data-hello]')).toHaveText(text.hello(SOON_PEOPLE.member.handle));
       await expect(hub.locator('[data-hub-top] [data-composer]')).toHaveCount(1);
+      // まだない工程を、あるように見せない：いまは聞いているだけだと書く
+      await expect(hub.locator('[data-hub-top]')).toContainText(site.studio.accepting);
       await expect(hub.locator('[data-wants] h2')).toHaveText(text.wants.title);
       // 新しい順。進み具合は、運営が置いた値のまま
       const items = hub.locator('[data-want-item]');
@@ -294,10 +370,13 @@ test.describe('ハブ（ログインした人の場所）', () => {
       expect(await items.locator('[data-want-status]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-want-status')))).toEqual(['received', 'read', 'designing']);
       await expect(items.nth(2).getByRole('img')).toHaveAttribute('aria-label', new RegExp(`${text.wants.status.designing}.*3 / 5`));
       await expect(items.nth(2).locator('[data-want-status]')).toContainText(text.wants.status.designing);
-      // まだない工程を、あるように見せない：いまは聞いているだけだと書く
-      await expect(hub.locator('[data-hub-feed]')).toContainText(site.landing.status.body);
       await expect(hub.locator('[data-made] img')).toHaveCount(4);
       await expect(hub.getByRole('link', { name: text.welcome })).toHaveAttribute('href', path.replace('home', 'welcome'));
+      // PC：頼んだ物は左の列（新しい順）。ハブには、起きたこと（本人の記録だけ）
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await expect(hub.locator('[data-wants]')).toBeHidden();
+      await expect(page.locator('[data-rail-wants] a')).toHaveText([...SAMPLE].reverse());
+      await expect(hub.locator('[data-hub-feed] [data-event]').first()).toBeVisible();
     }
   });
 
@@ -307,7 +386,8 @@ test.describe('ハブ（ログインした人の場所）', () => {
       for (const path of ['/home', '/en/home']) {
         await page.goto(path);
         await expect(page.locator('[data-want-item]')).toHaveCount(3);
-        await expect(page.locator('[data-event]').first()).toBeVisible();
+        // PC は起きたこと、モバイルは頼んだ物の行（DESIGN005）
+        await expect(page.locator(width >= 1024 ? '[data-event]' : '[data-want-item]').first()).toBeVisible();
         // 取り消しをたずねる形は、1件のページにある（third.live.spec.ts の「新しい画面の検査」が見る）
         await checkScreen(page, `ハブ ${width} ${path}`);
       }
@@ -335,28 +415,26 @@ test.describe('ハブ（ログインした人の場所）', () => {
     expect(events).toBeGreaterThanOrEqual(3);
     await expect(page.locator('[data-shelf]')).toHaveCount(0);
     const request = expect.stringMatching(/^main:a:\/requests\/[0-9a-f]{32}$/);
-    const stops = await tabThrough(page, 'ハブ');
+    const listed = expect.stringMatching(/^rail:a:\/requests\/[0-9a-f]{32}$/);
+    // PC でログインした人：上の帯は出さず、左の列が同じ役をする（DESIGN005）。だから、隠れない境は画面の上
+    const stops = await tabThrough(page, 'ハブ', 0);
     expect(stops.map((stop) => stop.split(':').slice(0, 3).join(':'))).toEqual([
-      'header:a:/',
-      'header:a:/en/home',
-      'header:a:/account',
-      // ログインした人の帯（DESIGN003。上の帯の道は、ここへ移った）
-      'main:a:/home',
-      'main:a:/requests',
-      'main:a:/make',
-      'main:a:/made',
-      'main:a:/products',
+      // 左の列：「Ludion」、5つの場所、本人の頼んだ物（新しい順に3件）、言語、本人
+      'rail:a:/',
+      'rail:a:/home',
+      'rail:a:/requests',
+      'rail:a:/make',
+      'rail:a:/made',
+      'rail:a:/products',
+      listed,
+      listed,
+      listed,
+      'rail:a:/en/home',
+      'rail:a:/account',
       'main:input:text',
       'main:button:submit',
-      // 頼んだ物：「すべて見る」と、1件ごとに、その1件への道（取り消しは、1件のページでする。DESIGN004）
+      // 起きたこと：「すべて見る」と、1つごとに、その1件への道
       'main:a:/requests',
-      request,
-      request,
-      request,
-      // いちばん新しい物：題と「中身を見る」
-      request,
-      request,
-      // 起きたこと：1つごとに、その1件への道
       ...Array<unknown>(events).fill(request),
       // 作られた物：「すべて見る」と、4つの物
       'main:a:/made',

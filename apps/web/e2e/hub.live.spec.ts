@@ -152,7 +152,9 @@ test.describe('道とキャッシュ', () => {
     const hub = page.locator('[data-hub]');
     await expect(hub.locator('[data-hello]')).toContainText(SOON_PEOPLE.member.handle);
     await expect(hub.locator('[data-wants-empty]')).toHaveText(copy.site.hub.wants.empty);
-    await expect(page.locator('[data-account-slot]').getByRole('link')).toHaveAttribute('href', '/account');
+    // この幅（1280）でログインした人は、上の帯の代わりに左の列。本人への道は、列のいちばん下（DESIGN005）
+    await expect(page.locator('[data-rail-foot] a[href="/account"]')).toBeVisible();
+    await expect(page.locator('[data-rail-foot] a[href="/account"]')).toContainText(SOON_PEOPLE.member.handle);
     // 「作る」では、送る前に、ホームに出ることを言う
     await page.goto('/make');
     await expect(page.locator('[data-kept]')).toHaveText(copy.site.make.kept);
@@ -179,7 +181,9 @@ test.describe('道とキャッシュ', () => {
     await expect(hub.locator('[data-event="sent"]')).toContainText(copy.site.hub.feed.sent(said));
 
     // 取り消す：行から1件のページへ行き、一度たずねてから消す（取り消しは、1件のページでする。DESIGN004）
-    await item.locator('[data-want-open]').click();
+    // この幅（1280）は PC の形なので、頼んだ物の行は左の列にある（DESIGN005）
+    await expect(page.locator('[data-rail-wants] a')).toHaveText([said]);
+    await page.locator('[data-rail-wants] a').click();
     await expect(page).toHaveURL(/\/requests\/[0-9a-f]{32}$/);
     const detail = page.locator('[data-request-detail]');
     await detail.locator('[data-request-cancel]').click();
@@ -192,7 +196,8 @@ test.describe('道とキャッシュ', () => {
     await expect(page.locator('[data-wants-empty]')).toBeVisible();
     await page.goto('/home');
     await expect(hub.locator('[data-wants-empty]')).toBeVisible();
-    await expect(hub.locator('[data-feed-empty]')).toBeVisible();
+    // 起きたことがない人には、空の履歴を描かない（DESIGN005）
+    await expect(hub.locator('[data-hub-feed]')).toHaveCount(0);
     expect(d1(`SELECT id FROM wants WHERE want = ${quote(said)}`)).toEqual([]);
   });
 });

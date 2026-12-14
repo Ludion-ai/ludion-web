@@ -153,7 +153,7 @@ test.describe('頼んだ物の1件：読めるのは本人だけ', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await signInAs(page, SOON_PEOPLE.member.login);
     await page.goto('/home');
-    await page.locator('[data-want-open]').click();
+    await page.locator('[data-hub-feed] [data-event] a').first().click();
     await expect(page).toHaveURL(new RegExp(`/requests/${id}$`));
     await expect(page).toHaveTitle(text.itemTitle);
     await expect(page.locator('[data-request-title]')).toHaveText(want);
@@ -291,7 +291,8 @@ test.describe('ログインした人の帯', () => {
       await watchCls(page);
       await signInAs(page, SOON_PEOPLE.member.login);
       // 1回目は /home（サーバーが印を付ける）。そのあとは、端末の印で、読みこむ前から帯が出る
-      for (const path of ['/home', '/requests', `/requests/${id}`, '/made', '/made/lamp', '/make']) {
+      // アカウントと商品も（DESIGN005。本人が確定する前後で動かない）。最後は /make（下の帯とフッターの重なりを見るページ）
+      for (const path of ['/home', '/requests', `/requests/${id}`, '/made', '/made/lamp', '/account', '/products', '/make']) {
         await page.goto(path, { waitUntil: 'networkidle' });
         await expect(page.locator('[data-dock]')).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
@@ -321,21 +322,19 @@ test.describe('ログインした人の帯', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/requests', { waitUntil: 'networkidle' });
     await expect(page.locator('[data-want-item]')).toHaveCount(1);
-    const stops = await tabThrough(page, '頼んだ物');
+    const stops = await tabThrough(page, '頼んだ物', 0);
     expect(stops.map((stop) => stop.split(':').slice(0, 3).join(':'))).toEqual([
-      'header:a:/',
-      'header:a:/en/requests',
-      'header:a:/account',
-      'main:a:/home',
-      'main:a:/requests',
-      'main:a:/make',
-      'main:a:/made',
-      'main:a:/products',
-      // 絞る切り替え（選んだ1つにだけ止まる。左右の矢印で移る）
-      'main:button:button',
-      // 一覧の行（その1件への道）
-      expect.stringMatching(/^main:a:\/requests\/[0-9a-f]{32}$/),
-      // 右に並ぶ中身（PC）の、取り消し
+      // 左の列：「Ludion」、5つの場所、本人の頼んだ物（その1件への道）、言語、本人
+      'rail:a:/',
+      'rail:a:/home',
+      'rail:a:/requests',
+      'rail:a:/make',
+      'rail:a:/made',
+      'rail:a:/products',
+      expect.stringMatching(/^rail:a:\/requests\/[0-9a-f]{32}$/),
+      'rail:a:/en/requests',
+      'rail:a:/account',
+      // 中身（PC は、いちばん新しい物）の、取り消し
       'main:button:button',
       'footer:a:/privacy',
       'footer:a:/about',
@@ -421,7 +420,7 @@ test.describe('作られた物', () => {
     await page.goto('/made', { waitUntil: 'networkidle' });
     await expect(page.locator('[data-made-card]')).toHaveCount(MADE.length);
     await expect(page.getByText(copy.site.landing.made.note)).toBeVisible();
-    await page.locator('[data-made-card="lamp"] a').click();
+    await page.locator('[data-made-card="lamp"] a.design-object').click();
     await expect(page).toHaveURL(/\/made\/lamp$/);
     await page.locator('[data-made-item] [data-made-back]').click();
     await expect(page).toHaveURL(/\/made$/);

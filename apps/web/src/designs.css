@@ -111,6 +111,7 @@
 .design-bench aside {
   min-width: 0;
 }
+/* 見る所の箱（data-made-stage）。PC は左の列で、上に残る。モバイルは上の帯のすぐ下に残る（背の低い画面では残さない。一覧を見る場所がなくなるため） */
 [data-made-stage] {
   --height: clamp(320px, 52svh, 640px);
   position: sticky;

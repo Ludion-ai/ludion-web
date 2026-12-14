@@ -136,8 +136,9 @@
 [data-hello] { max-width: 100%; }
 .home-question {
   font-weight: 700;
-  font-size: var(--text-hero);
-  line-height: var(--text-hero--line-height);
+  /* 中のページの題は 40px まで（SPEC 20「中のページの形」）。主役は、下の書く欄 */
+  font-size: var(--text-display-sm);
+  line-height: var(--text-display-sm--line-height);
   margin-block: 16px 36px;
 }
 .studio-composer {

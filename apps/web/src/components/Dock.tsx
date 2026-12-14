@@ -51,7 +51,7 @@ function RailWants({ pathname }: { pathname: string }) {
               to={`/requests/${item.id}`}
               reloadDocument
               aria-current={item.id === open ? (page ? 'page' : 'true') : undefined}
-              className="block truncate rounded-control px-3 py-2 text-body text-site-fg-3 hover:bg-site-hover hover:text-site-fg aria-[current]:bg-site-key aria-[current]:font-semibold aria-[current]:text-site-fg"
+              className="block truncate rounded-control px-3 py-3 text-body text-site-fg-3 hover:bg-site-hover hover:text-site-fg aria-[current]:bg-site-key aria-[current]:font-semibold aria-[current]:text-site-fg"
             >
               {item.want}
             </Link>
@@ -68,7 +68,7 @@ function RailFoot() {
   const { user } = useMe();
   return (
     <div data-rail-foot className="mt-auto border-t border-site-line px-3 pt-3 pb-4">
-      <LanguageLink className="flex h-10 items-center rounded-control px-3 text-body text-site-fg-3 hover:bg-site-hover hover:text-site-fg" />
+      <LanguageLink className="flex h-11 items-center rounded-control px-3 text-body text-site-fg-3 hover:bg-site-hover hover:text-site-fg" />
       <Link to="/account" reloadDocument className="mt-1 flex h-12 items-center gap-3 rounded-control px-2 hover:bg-site-hover">
         {user ? <Avatar url={user.avatar_url} handle={user.handle} size={36} /> : <span aria-hidden="true" className="size-9 shrink-0 rounded-chip bg-site-key" />}
         <span className="min-w-0">
@@ -119,7 +119,7 @@ export function Dock() {
                   to={to}
                   reloadDocument
                   aria-current={current ? 'page' : undefined}
-                  className={`press relative flex h-14 flex-col items-center justify-center gap-1 rounded-chip text-small whitespace-nowrap lg:h-10 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-control lg:px-3 lg:text-body ${current ? 'font-bold text-site-fg lg:font-semibold' : 'font-semibold text-site-stage-fg lg:font-normal lg:text-site-fg-3 lg:hover:bg-site-hover lg:hover:text-site-fg'}`}
+                  className={`press relative flex h-14 flex-col items-center justify-center gap-1 rounded-chip text-small whitespace-nowrap lg:h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-control lg:px-3 lg:text-body ${current ? 'font-bold text-site-fg lg:font-semibold' : 'font-semibold text-site-stage-fg lg:font-normal lg:text-site-fg-3 lg:hover:bg-site-hover lg:hover:text-site-fg'}`}
                 >
                   <Icon aria-hidden="true" size={20} strokeWidth={current ? 2.4 : 1.8} />
                   <span>{text[place]}</span>
