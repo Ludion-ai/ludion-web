@@ -40,7 +40,7 @@ export function withError(next: string, error: string): string {
 }
 
 /** ログインの画面が文にするエラーの名前（src/pages/LoginPage.tsx）。 */
-export type LoginPageError = 'login_retry' | 'login_open_browser' | 'login_failed' | 'login_limited' | 'signup_limited';
+export type LoginPageError = 'login_retry' | 'login_open_browser' | 'login_failed' | 'login_limited' | 'signup_limited' | 'signup_closed';
 
 /**
  * ログインの画面へ戻す道（docs/tasks/FIX-login.md「2」）。人が見る道では JSON を出さずに、ここへ戻して文で出す。

@@ -22,6 +22,8 @@ export interface Env {
   LIMIT_REGISTER: RateLimit;
   /** 作品のページ、作者のページ、ファイルの本文、GET /api/works（キャッシュに当たらなかった分） */
   LIMIT_PAGE: RateLimit;
+  /** 欲しい物の欄（POST /api/want。SOON001） */
+  LIMIT_WANT: RateLimit;
   /** パスキーの RP ID と origin（wrangler.jsonc の vars）。手元は .dev.vars で localhost に差し替える */
   PASSKEY_RP_ID: string;
   PASSKEY_ORIGIN: string;
@@ -37,6 +39,8 @@ export interface Env {
   RATE_KEY_SECRET?: string;
   /** 投稿を全員に開いたか。"1" で開く（wrangler.jsonc の vars。テストは .dev.vars で開く） */
   POSTING_OPEN: string;
+  /** サイトの形（worker/siteMode.ts。SOON001）。"open" で今までの形。それ以外（既定は "soon"）は準備中 */
+  SITE_MODE?: string;
   /** 管理トークン（開発は .dev.vars、本番は wrangler secret） */
   ADMIN_TOKEN?: string;
   /** GitHub の OAuth App（開発は .dev.vars、本番は wrangler secret）。ないとログインは 503 */

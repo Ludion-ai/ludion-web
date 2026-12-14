@@ -3,15 +3,17 @@
 
 import type { Context } from 'hono';
 import { copy } from '../src/copy';
-import { copyFor, localeOfPath } from '../src/i18n';
+import { copyFor, localeOfPath, localizedPath } from '../src/i18n';
 import { CANONICAL_ORIGIN, canonicalUrl } from './cachePolicy';
 import { listApprovedWorks } from './catalog';
 import type { Env } from './env';
-import { siteImage } from './pages';
+import { landingPage, siteImage } from './pages';
+import { getSessionUser } from './session';
+import { siteModeOf } from './siteMode';
+import { canEnter } from './siteView';
 import { renderDocument } from './ssr';
 
 const HOME_URL = canonicalUrl('/');
-
 /** 検索エンジンに、サイトの名前と運営を伝える。 */
 const STRUCTURED_DATA = [
   { '@context': 'https://schema.org', '@type': 'WebSite', name: copy.brand, url: HOME_URL },
@@ -26,6 +28,31 @@ const STRUCTURED_DATA = [
 ];
 
 export async function renderHome(c: Context<{ Bindings: Env }>): Promise<Response> {
+  // 今までの形でないとき（SOON001、DESIGN002）：
+  // - 中に入れて、ログインしている人：ハブ（/home）へ送る
+  // - 中に入れて、ログインしていない人：入口（LP）
+  // - 中に入れない人（"soon" の運営でない人）：準備中のページ
+  // 作品の一覧は読まず、HTML にも入れない
+  const mode = siteModeOf(c.env);
+  if (mode !== 'open') {
+    const locale = localeOfPath(c.req.path);
+    const { soon, site } = copyFor(locale);
+    const inside = await canEnter(c);
+    if (inside && (await getSessionUser(c))) {
+      const moved = c.redirect(localizedPath(locale, '/home'), 302);
+      moved.headers.set('Cache-Control', 'private, no-store');
+      return moved;
+    }
+    const response = await renderDocument(c, {
+      inside,
+      ...(inside ? { page: await landingPage(c) } : {}),
+      head: inside ? { title: site.landing.pageTitle, description: site.landing.description, path: '/' } : { title: soon.pageTitle, description: soon.description, path: '/' },
+    });
+    // / は、人によって答えが違う（ログインしている人は /home へ、"soon" では運営とほかの人で中身も違う）。
+    // キャッシュのキーに cookie は入らないので、どれも残さない（cachePolicy.ts）
+    response.headers.set('Cache-Control', 'private, no-store');
+    return response;
+  }
   const { home } = copyFor(localeOfPath(c.req.path));
   return renderDocument(c, {
     works: await listApprovedWorks(c.env.DB),

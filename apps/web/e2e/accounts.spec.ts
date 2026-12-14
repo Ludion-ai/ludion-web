@@ -1195,3 +1195,21 @@ test.describe('HTML はログインの有無で変わらない', () => {
     expect(avatar.height).toBe(login.height);
   });
 });
+
+test.describe('新しいサイトの口は、今までのサイト（open）にはない（DESIGN002）', () => {
+  test('自分の頼んだ物の口は 404。ハブと、入口の写しもない', async () => {
+    const visitor = await loggedIn(`open-wants-${randomBytes(4).toString('hex')}`);
+    expect((await visitor.fetch('/api/account')).status).toBe(200);
+    expect((await visitor.fetch('/api/account/wants')).status).toBe(404);
+    expect((await visitor.fetch(`/api/account/wants/${'a'.repeat(32)}`, { method: 'DELETE', headers: { Origin: new URL(test.info().project.use.baseURL!).origin } })).status).toBe(404);
+    for (const path of ['/home', '/welcome', '/en/home']) expect((await visitor.fetch(path)).status, path).toBe(404);
+    // 送る口も、今までどおりない（ログインしていても受けないので、アカウントに結ばれることもない）
+    const origin = new URL(test.info().project.use.baseURL!).origin;
+    const sent = await visitor.fetch('/api/want', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify({ want: 'x' }) });
+    expect(sent.status).toBe(404);
+    // / は、ログインしていても、今までのホームのまま（ハブへ移さない）
+    const home = await visitor.fetch('/');
+    expect(home.status).toBe(200);
+    expect(await home.text()).not.toContain('data-site');
+  });
+});

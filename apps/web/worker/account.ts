@@ -16,7 +16,9 @@ import { listGrants, revokeGrant } from './oauth';
 import { isSameOrigin } from './origin';
 import { parseProfile } from './profile';
 import { purgeWithRetry } from './purge';
+import { isSoon } from './siteMode';
 import { clearSessionCookie, getSessionUser, isRecentAuth, sessionId, startSession, type SessionUser } from './session';
+import { deleteOwnWant, listOwnWants } from './want';
 
 type AccountEnv = { Bindings: Env; Variables: { user: SessionUser } };
 type AccountContext = Context<AccountEnv>;
@@ -241,9 +243,23 @@ account.post('/ai-connections/:id/revoke', async (c) => {
   return c.body(null, 204);
 });
 
+/** 自分が送った欲しい物（DESIGN002）。ハブ（/home）が読む。本人の物だけ。 */
+account.get('/wants', async (c) => {
+  // 今までのサイト（open）には、欲しい物の口がない（worker/want.ts と同じ）
+  if (!isSoon(c.env)) return c.json({ error: 'not_found' }, 404);
+  return c.json({ wants: await listOwnWants(c.env.DB, c.get('user').id) });
+});
+
+/** 自分が送った欲しい物を1つ取り消す。行ごと消える（運営の一覧からも）。 */
+account.delete('/wants/:id', async (c) => {
+  const id = c.req.param('id');
+  if (!isSoon(c.env) || !/^[0-9a-f]{32}$/.test(id) || !(await deleteOwnWant(c.env.DB, c.get('user').id, id))) return c.json({ error: 'not_found' }, 404);
+  return c.body(null, 204);
+});
+
 /**
  * 退会。直近のログインを求める。
- * 消すもの：人、手段、パスキー、回復のコード、セッション、AI の鍵、いいね、しおり、前の handle の記録。
+ * 消すもの：人、手段、パスキー、回復のコード、セッション、AI の鍵、いいね、しおり、前の handle の記録、本人に結んだ欲しい物。
  * 結ばれた作者の作品は Ludion から取り下げる（CEO の確認待ち）。作者の行は handle だけを残し、ほかの人に取られないようにする。
  */
 account.post('/delete', async (c) => {
@@ -266,6 +282,8 @@ account.post('/delete', async (c) => {
     // つないだ AI と、使われていない「許可」の証（MCP001）
     db.prepare('DELETE FROM oauth_grants WHERE user_id = ?').bind(user.id),
     db.prepare('DELETE FROM oauth_codes WHERE user_id = ?').bind(user.id),
+    // ログインして送った欲しい物（DESIGN002）。行ごと消す
+    db.prepare('DELETE FROM wants WHERE user_id = ?').bind(user.id),
     // 自分だけの作品も同じに取り下げる（docs/tasks/T036.md「6」）。持ち主が外れるので、だれにも見えなくなる
     db
       .prepare(`UPDATE works SET status = 'rejected', reject_reason = ? WHERE status IN ('approved', 'private') AND creator_id IN (SELECT id FROM creators WHERE user_id = ?)`)

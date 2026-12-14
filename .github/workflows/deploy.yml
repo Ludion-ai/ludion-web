@@ -131,7 +131,7 @@ jobs:
             echo "| main の先頭 | \`$(git rev-parse refs/remotes/origin/main)\` |"
           } >> "$GITHUB_STEP_SUMMARY"
           echo "Worker の版 ${version}、コミット $(git rev-parse HEAD)"
-      - name: 本番の確かめ（/、作品のページ、ログインの画面）
+      - name: 本番の確かめ（/、作品のページか準備中、ログインの画面）
         run: |
           set -e
           check() {
@@ -142,7 +142,18 @@ jobs:
             done
             echo "::error::$1 が 200 で「$2」を含まない（最後は $code）"; return 1
           }
-          check https://ludion.ai/ 'data-masonry'
-          work=$(curl -s https://ludion.ai/api/works | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>console.log(JSON.parse(d).works[0].id))')
-          check "https://ludion.ai/p/${work}" "${work}"
+          # サイトの形（apps/web/wrangler.jsonc の SITE_MODE）で、確かめる中身が変わる
+          mode=$(grep -o '"SITE_MODE": *"[a-z]*"' apps/web/wrangler.jsonc | grep -o '"[a-z]*"$' | tr -d '"')
+          echo "SITE_MODE は ${mode}"
+          if [ "$mode" = open ]; then
+            check https://ludion.ai/ 'data-masonry'
+            work=$(curl -s https://ludion.ai/api/works | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>console.log(JSON.parse(d).works[0].id))')
+            check "https://ludion.ai/p/${work}" "${work}"
+          else
+            # soon：ログインしていない人には準備中のページ。live：新しいサイト。どちらも作品の API は 503
+            if [ "$mode" = live ]; then check https://ludion.ai/ 'data-site="inside"'; else check https://ludion.ai/ 'data-site="soon"'; fi
+            code=$(curl -s -o /dev/null -w '%{http_code}' https://ludion.ai/api/works || true)
+            if [ "$code" != 503 ]; then echo "::error::/api/works が 503 ではない（$code）"; exit 1; fi
+            echo "503 https://ludion.ai/api/works"
+          fi
           check https://ludion.ai/login '<title>ログイン'

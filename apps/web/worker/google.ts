@@ -12,6 +12,7 @@ import { finishProviderLogin, loginFailedPage, loginPageWithError, parseIntent, 
 import { isGoogleAvailable } from './methods';
 import { getSessionUser, isRecentAuth, randomHex } from './session';
 import { startSignup } from './signup';
+import { signupClosed } from './siteMode';
 
 type GoogleEnv = { Bindings: Env };
 
@@ -133,7 +134,10 @@ google.get('/callback', async (c) => {
     logError('google_failed', { route: 'auth' });
     return c.redirect(loginFailedPage(flow.intent, flow.next));
   }
-  return finishProviderLogin(c, { provider: 'google', subject: user.subject, label: user.name, avatarUrl: user.avatarUrl }, flow.intent, flow.next, () =>
-    startSignup(c, { provider: 'google', subject: user.subject, name: user.name, avatarUrl: user.avatarUrl, next: flow.next }),
+  return finishProviderLogin(c, { provider: 'google', subject: user.subject, label: user.name, avatarUrl: user.avatarUrl }, flow.intent, flow.next, async () =>
+    // 準備中（soon）は、新しい登録を止める（SOON001。live では開ける：DESIGN002）。handle を選ぶ画面へ進めない
+    signupClosed(c.env)
+      ? c.redirect(loginPageWithError(flow.next, 'signup_closed'))
+      : startSignup(c, { provider: 'google', subject: user.subject, name: user.name, avatarUrl: user.avatarUrl, next: flow.next }),
   );
 });

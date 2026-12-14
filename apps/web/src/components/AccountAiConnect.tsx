@@ -27,7 +27,7 @@ function Steps({ name, children }: { name: string; children: ReactNode }) {
 }
 
 /** AI につなぐ（MCP001「3」）。つなぐ先の URL、AI ごとの3行の手順、つないでいる AI の一覧（切る）。 */
-export function AccountAiConnect({ data, reload }: { data: AccountOverview; reload: () => Promise<void> }) {
+export function AccountAiConnect({ data, reload, soon = false }: { data: AccountOverview; reload: () => Promise<void>; soon?: boolean }) {
   const text = useCopy().account.aiConnect;
   const locale = useLocale();
   const [copied, setCopied] = useState(false);
@@ -48,6 +48,10 @@ export function AccountAiConnect({ data, reload }: { data: AccountOverview; relo
 
   return (
     <>
+      {/* 準備中（SOON001）は、つなぎ方を出さない（MCP は止まっている）。つないだ AI の一覧と「切る」は残す */}
+      {soon && <p className="mt-2 text-small text-site-fg-2">{text.soonNote}</p>}
+      {!soon && (
+        <>
       <p className="mt-2 text-small text-site-fg-2">{text.intro}</p>
       <div className="mt-3">
         <p className="text-small font-semibold">{text.urlLabel}</p>
@@ -94,6 +98,8 @@ export function AccountAiConnect({ data, reload }: { data: AccountOverview; relo
           </li>
         </Steps>
       </div>
+        </>
+      )}
 
       <h3 className="mt-5 font-semibold">{text.connectedHeading}</h3>
       {connections.length === 0 && <p className="mt-2 text-small text-site-fg-2">{text.none}</p>}

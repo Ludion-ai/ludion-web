@@ -9,6 +9,7 @@ import { startAnalytics } from './lib/analytics';
 import { CODE_ATTRIBUTE } from './lib/codeText';
 import type { Work } from './data/works';
 import { PageDataProvider } from './hooks/usePageData';
+import { SiteModeProvider, siteModeOfDocument } from './hooks/useSiteMode';
 import { WorksProvider } from './hooks/useWorks';
 
 declare global {
@@ -43,11 +44,13 @@ const app = (
   <StrictMode>
     <BrowserRouter basename={routerBasename(locale)}>
       <LocaleProvider locale={locale}>
-        <WorksProvider initial={embedded<Work[]>('ld-works')}>
-          <PageDataProvider value={pageData}>
-            <App />
-          </PageDataProvider>
-        </WorksProvider>
+        <SiteModeProvider value={siteModeOfDocument()}>
+          <WorksProvider initial={embedded<Work[]>('ld-works')}>
+            <PageDataProvider value={pageData}>
+              <App />
+            </PageDataProvider>
+          </WorksProvider>
+        </SiteModeProvider>
       </LocaleProvider>
     </BrowserRouter>
   </StrictMode>
