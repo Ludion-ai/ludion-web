@@ -1,3 +1,5 @@
+import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { WORK, WORK_TITLE } from '../../components/Work';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { PRIMARY_BUTTON, WantForm } from '../../components/WantForm';
@@ -20,44 +22,36 @@ export function ProductsPage() {
   }, [text.pageTitle]);
   if (page?.kind !== 'products') return <NotFound />;
 
-  if (page.products.length === 0) {
-    return (
-      <div data-products className="mx-auto flex max-w-[980px] flex-col items-center pt-20 text-center md:pt-40">
-        <h1 className="text-display-sm font-bold text-site-fg md:text-hero xl:text-display">
-          <Phrases phrases={text.empty.title} />
-        </h1>
-        <p className="mt-6 max-w-[620px] text-subhead text-site-fg-2 md:mt-10 md:text-lead">{text.empty.body}</p>
-        <Link to="/make" reloadDocument className={`${PRIMARY_BUTTON} mt-10 md:mt-14`}>
-          {text.empty.action}
-        </Link>
-      </div>
-    );
-  }
-
   return (
-    <div data-products className="mx-auto max-w-[980px] pt-16 md:pt-32">
-      <h1 className="text-center text-display-sm font-bold text-site-fg md:text-hero xl:text-display">{text.title}</h1>
-      <ul className="mt-16 border-t border-site-line md:mt-28">
-        {page.products.map((product) => (
-          <li key={product.id} className="border-b border-site-line">
-            <Link to={`/products/${product.id}`} reloadDocument data-product={product.id} className="group flex flex-col gap-2 py-10 md:flex-row md:items-baseline md:justify-between md:gap-10 md:py-14">
-              <span className="min-w-0">
-                <span className="block text-hero-sm font-bold wrap-anywhere text-site-fg group-hover:underline md:text-hero">{product.name}</span>
-                {product.tagline && <span className="mt-2 block text-subhead wrap-anywhere text-site-fg-2 md:text-lead">{product.tagline}</span>}
-              </span>
-              {product.price_yen !== null && <span className="shrink-0 text-subhead text-site-fg-2 md:text-lead">{text.price(product.price_yen)}</span>}
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <div data-products data-work className={`${WORK} shelf`}>
+      <h1 className={WORK_TITLE}>{text.title}</h1>
+      {page.products.length === 0 ? (
+        <section className="shelf-empty">
+          <h2><Phrases phrases={text.empty.title} /></h2>
+          <p>{text.empty.body}</p>
+          <Link to="/make" reloadDocument className={PRIMARY_BUTTON}>
+            {text.empty.action}
+          </Link>
+        </section>
+      ) : (
+        <ul className="shelf-items">
+          {page.products.map((product) => (
+            <li key={product.id}>
+              <Link to={`/products/${product.id}`} reloadDocument data-product={product.id} className="group">
+                <span className="text-subhead font-bold wrap-anywhere group-hover:underline lg:text-title">{product.name}</span>
+                {product.tagline && <span className="text-body wrap-anywhere text-site-fg-3 lg:text-input">{product.tagline}</span>}
+                <ArrowUpRight aria-hidden="true" size={20} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p data-not-yet>{copy.site.landing.status.body}</p>
     </div>
   );
 }
 
-/**
- * 商品の1つ（SOON001）。名前、ひとこと、目安の値段、説明。まだ買えないと書き、主な動作は「これが欲しいと伝える」の1つ。
- * 説明は文字のまま出す（React が文字として出すので、タグは動かない）。
- */
+/** 運営の文だけを表示する。送信するのは希望だけ。注文や決済は行わない。 */
 export function ProductPage() {
   const copy = useCopy();
   const text = copy.site.products;
@@ -71,53 +65,38 @@ export function ProductPage() {
   if (!product) return <NotFound />;
 
   return (
-    <div data-product-page className="mx-auto max-w-[980px]">
-      <section className="flex flex-col items-center pt-16 text-center md:pt-32">
-        <h1 className="text-display-sm font-bold wrap-anywhere text-site-fg md:text-hero xl:text-display">{product.name}</h1>
-        {product.tagline && <p className="mt-6 max-w-[620px] text-subhead wrap-anywhere text-site-fg-2 md:mt-10 md:text-lead">{product.tagline}</p>}
-        {product.price_yen !== null && <p className="mt-6 text-subhead font-semibold text-site-fg md:text-lead">{text.price(product.price_yen)}</p>}
-        <p data-not-yet className="mt-4 text-body text-site-fg-2">
-          {text.notYet}
-        </p>
-      </section>
-
-      {product.body && (
-        <section className="mx-auto mt-20 flex max-w-[620px] flex-col gap-6 md:mt-32">
-          {product.body.split(/\n{2,}/).map((paragraph, index) => (
-            <p key={index} className="text-subhead wrap-anywhere whitespace-pre-wrap text-site-fg md:text-lead">
-              {paragraph}
-            </p>
-          ))}
-        </section>
-      )}
-
-      <section data-want className="mx-auto mt-28 max-w-[560px] text-center md:mt-48">
+    <div data-product-page data-work className={`${WORK} shelf-detail`}>
+      <div className="shelf-description">
+        <Link to="/products" reloadDocument className="studio-more">
+          <ArrowLeft size={16} aria-hidden="true" />{text.back}
+        </Link>
+        <h1 className={`${WORK_TITLE} mt-4 wrap-anywhere`}>{product.name}</h1>
+        {product.tagline && <p className="mt-4 text-subhead wrap-anywhere">{product.tagline}</p>}
+        {product.body && (
+          <div className="shelf-story">
+            {product.body.split(/\n{2,}/).map((paragraph, index) => (
+              <p key={index} className="wrap-anywhere whitespace-pre-wrap">{paragraph}</p>
+            ))}
+          </div>
+        )}
+        <p data-not-yet>{text.notYet}</p>
+      </div>
+      <section data-want>
         {sent ? (
-          <p role="status" className="py-10 text-hero-sm font-bold text-site-fg md:text-hero">
-            {copy.soon.want.thanks}
-          </p>
+          <p role="status" className="text-title font-bold">{copy.soon.want.thanks}</p>
         ) : (
           <>
-            <h2 className="text-title font-bold text-site-fg md:text-hero-sm">{text.wantHeading}</h2>
-            <div className="mt-10 md:mt-14">
-              <WantForm
-                onSent={(sentWant) => {
-                  // 「作る」の画面で見返せるように、この端末に控えを残す
-                  addSent(sentWant);
-                  setSent(true);
-                }}
-                initialWant={text.wantText(product.name)}
-              />
-            </div>
+            <h2 className="text-title font-bold">{text.wantHeading}</h2>
+            <WantForm
+              onSent={(sentWant) => {
+                addSent(sentWant);
+                setSent(true);
+              }}
+              initialWant={text.wantText(product.name)}
+            />
           </>
         )}
       </section>
-
-      <p className="mt-16 text-center">
-        <Link to="/products" reloadDocument className="inline-flex h-11 items-center rounded-key text-body text-site-fg-2 hover:text-site-fg hover:underline">
-          {text.back}
-        </Link>
-      </p>
     </div>
   );
 }

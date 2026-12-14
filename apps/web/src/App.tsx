@@ -4,7 +4,7 @@ import { BottomTabs } from './components/BottomTabs';
 import { NoscriptSiteInfo } from './components/NoscriptSiteInfo';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
-import { SoonNarrow, SoonShell } from './components/SoonShell';
+import { AccessPanel, SoonNarrow, SoonShell } from './components/SoonShell';
 import { AccountProvider } from './hooks/useAccount';
 import { OwnWorksProvider } from './hooks/useOwnWorks';
 import { usePageData } from './hooks/usePageData';
@@ -23,7 +23,7 @@ import { LandingPage } from './pages/site/LandingPage';
 import { MadeItemPage, MadePage } from './pages/site/MadePage';
 import { MakePage } from './pages/site/MakePage';
 import { ProductPage, ProductsPage } from './pages/site/ProductsPage';
-import { RequestPage, RequestsPage } from './pages/site/RequestsPage';
+import { RequestsPage } from './pages/site/RequestsPage';
 import { WorkPage } from './pages/WorkPage';
 
 // 作り手の画面は、ホームの JS に足さない
@@ -104,16 +104,17 @@ function InsideApp() {
         <Route path="products" element={<ProductsPage />} />
         <Route path="products/:id" element={<ProductPage />} />
         {/* 頼んだ物（本人だけ）と、作られた物（DESIGN003） */}
-        <Route path="requests" element={<RequestsPage />} />
-        <Route path="requests/:id" element={<RequestPage />} />
+        <Route path="requests/:id?" element={<RequestsPage />} />
         <Route path="made" element={<MadePage />} />
         <Route path="made/:slug" element={<MadeItemPage />} />
-        <Route element={<SoonNarrow />}>
+        <Route element={<AccessPanel />}>
           <Route path="login" element={<LoginPage />} />
           {/* 新しい登録（名前を決める画面）。Worker は live のときだけ通す（worker/siteMode.ts） */}
           <Route path="signup" element={<SignupPage />} />
-          <Route path="account" element={<AccountPage />} />
-          <Route path="account/delete" element={<AccountDeletePage />} />
+        </Route>
+        <Route path="account" element={<AccountPage />} />
+        <Route path="account/delete" element={<div data-work className="leave-account"><AccountDeletePage /></div>} />
+        <Route element={<SoonNarrow />}>
           <Route path="admin" element={<UnlessNotFound><OpsPage /></UnlessNotFound>} />
           <Route path="admin/wants" element={<UnlessNotFound><WantsPage /></UnlessNotFound>} />
           <Route path="admin/products" element={<UnlessNotFound><ProductsAdminPage /></UnlessNotFound>} />

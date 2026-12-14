@@ -1,10 +1,11 @@
-import { ChevronRight } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, CircuitBoard } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { BoardDrawing } from '../../components/made/BoardDrawing';
+import { StudioImage } from '../../components/made/StudioImage';
 import { ShapeViewer } from '../../components/made/ShapeViewer';
 import { SitePicture } from '../../components/SitePicture';
-import { PANEL, PANEL_TITLE, SHEET, SWIPE, Tabs, WORK, WORK_TITLE } from '../../components/Work';
+import { PANEL_TITLE, SWIPE, Tabs, WORK, WORK_TITLE } from '../../components/Work';
 import { useCopy } from '../../hooks/useCopy';
 import { usePageData } from '../../hooks/usePageData';
 import { type MadeData, boardSize, fetchMadeData, groupParts, madeShapeUrl } from '../../lib/madeData';
@@ -20,8 +21,6 @@ const VIEWPORT = 'relative aspect-[1200/832] w-full overflow-hidden rounded-pict
  * モバイル：上の帯のすぐ下に残る。画面の幅いっぱいに地の色を敷き、上の帯のうしろ（箱の上）も地の色でふさぐ（下を流れる行が、帯のうしろに見えないように）。
  * 背の低い画面（横向きの電話）では残さない（一覧を見る場所がなくなるため）。
  */
-const STAGE_STICKY =
-  'relative z-20 -mx-6 min-w-0 bg-site-field px-6 pb-2 md:-mx-10 md:px-10 max-lg:[@media(min-height:700px)]:sticky max-lg:[@media(min-height:700px)]:top-[76px] max-lg:before:absolute max-lg:before:inset-x-0 max-lg:before:bottom-full max-lg:before:h-[76px] max-lg:before:bg-site-field lg:sticky lg:top-24 lg:z-auto lg:col-span-8 lg:mx-0 lg:self-start lg:bg-transparent lg:px-0 lg:pb-0';
 
 /**
  * 設計の絵の1枚。出し方は、絵の地で決まる（src/made.ts の look）。
@@ -40,49 +39,65 @@ export function Picture({ picture, alt, sizes, eager = false }: { picture: MadeP
 
 const coverOf = (item: MadeItem): MadePicture => item.pictures.find((picture) => picture.name === item.cover) ?? item.pictures[0];
 
-/**
- * 作られた物の一覧（DESIGN003。形は DESIGN004 の「作業の形」）。最初の画面から、物を並べる。
- * 1件ごとに、設計の絵と、呼び名と、設計の出力から分かる数（基板の大きさ、部品の数、絵の枚数）。押すと、1件のページへ。
- */
+/** 現行の立体から撮った2つの見方。4件をまとめて切り替え、基板の実寸も比べられる。 */
 export function MadePage() {
   const copy = useCopy();
   const text = copy.site.made;
+  const [angle, setAngle] = useState<'closed' | 'exploded'>('closed');
   useEffect(() => {
     document.title = text.pageTitle;
   }, [text.pageTitle]);
 
   return (
     <div data-made-page data-work className={WORK}>
-      <h1 className={WORK_TITLE}>
-        <Phrases phrases={copy.site.landing.made.title} />
-      </h1>
-      <p className="mt-2 max-w-[35em] text-read text-site-fg-3">{text.lead}</p>
-      <ul className="mt-6 grid gap-x-6 gap-y-8 sm:grid-cols-2 md:mt-8">
-        {MADE.map((item, index) => {
-          const cover = coverOf(item);
-          const name = text.items[item.slug].name;
-          const facts = MADE_FACTS[item.slug];
-          return (
-            <li key={item.slug} data-made-card={item.slug}>
-              <Link to={`/made/${item.slug}`} reloadDocument className="group block rounded-picture">
-                <div className="press overflow-hidden rounded-picture bg-site-studio">
-                  <Picture picture={cover} alt={text.alt(name, text.views[cover.view])} sizes="(min-width: 1280px) 548px, (min-width: 640px) 46vw, 100vw" eager={index < 2} />
-                </div>
-                <span className="mt-4 block text-title font-bold text-site-fg group-hover:underline">{name}</span>
-                <span data-made-facts className="mt-1 block text-body text-site-fg-3">
-                  {text.facts(boardSize(facts.board), facts.parts, item.pictures.length)}
-                </span>
-                {item.behind && (
-                  <span data-made-behind className="mt-1 block text-small text-site-fg-2">
-                    {text.behindShort}
+      <div className="design-switch">
+        <div>
+          <h1 className={WORK_TITLE}>
+            <Phrases phrases={copy.site.landing.made.title} />
+          </h1>
+          <p className="mt-2 text-body text-site-fg-3">{text.lead}</p>
+        </div>
+        <Tabs
+          id="designs"
+          label={text.tabs.label}
+          tabs={[{ key: 'closed', label: text.views.closed }, { key: 'exploded', label: text.views.exploded }]}
+          value={angle}
+          onChange={setAngle}
+          fill
+        />
+      </div>
+      <div role="tabpanel" id="designs-panel" aria-labelledby={`designs-tab-${angle}`}>
+        <ul className="design-grid">
+          {MADE.map(({ slug }, i) => {
+            const name = text.items[slug].name;
+            const facts = MADE_FACTS[slug];
+            return (
+              <li key={slug} data-made-card={slug}>
+                <Link to={`/made/${slug}`} reloadDocument className="design-object group">
+                  <span>
+                    <StudioImage slug={slug} open={angle === 'exploded'} sizes="(min-width: 1024px) 23vw, (max-width: 500px) 38vw, 208px" priority={i < 2} />
                   </span>
-                )}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      <RenderNote className="mt-8 text-site-fg-3">{copy.site.landing.made.note}</RenderNote>
+                  <h2 className="group-hover:underline">{name}<ArrowUpRight aria-hidden="true" size={18} /></h2>
+                </Link>
+                <dl data-made-facts>
+                  <div>
+                    <dt>{text.size.board}</dt>
+                    <dd>{boardSize(facts.board)}</dd>
+                  </div>
+                  <div>
+                    <dt>{text.parts.title}</dt>
+                    <dd>{text.parts.count(facts.parts)}</dd>
+                  </div>
+                </dl>
+                <Link to={`/made/${slug}#board`} reloadDocument className="studio-more">
+                  <CircuitBoard aria-hidden="true" size={16} />{copy.site.studio.board}<span className="sr-only">（{name}）</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <RenderNote className="mt-6 text-center text-site-fg-3">{copy.site.landing.made.note}</RenderNote>
     </div>
   );
 }
@@ -117,11 +132,19 @@ export function MadeItemPage() {
   }, [title]);
   // 住所の # で、見る所を選べる（/made/lamp#board）。形を見ないで開いたときは、形の仕組みを読まない（# を見てから、読むかを決める）
   useEffect(() => {
-    const asked = window.location.hash.slice(1) as View;
-    if (VIEWS.includes(asked) && asked !== 'shape') {
-      setView(asked);
-      setSeenShape(false);
-    } else setLoadShape(true);
+    const follow = () => {
+      const hash = window.location.hash.slice(1) as View;
+      const next = VIEWS.includes(hash) ? hash : 'shape';
+      setView(next);
+      if (next === 'shape') {
+        setLoadShape(true);
+        setSeenShape(true);
+      }
+      return next;
+    };
+    if (follow() !== 'shape') setSeenShape(false);
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
   }, []);
   useEffect(() => {
     if (!slug) return;
@@ -136,14 +159,15 @@ export function MadeItemPage() {
 
   const loaded = data !== null && data !== 'failed' ? data : null;
   const groups = useMemo(() => (loaded ? groupParts(loaded.parts) : []), [loaded]);
-  const marked = useMemo(() => groups.find((group) => group.key === markedKey)?.refs ?? [], [groups, markedKey]);
+  const current = groups.find((group) => group.key === markedKey);
+  const marked = useMemo(() => current?.refs ?? [], [current]);
+  const selection = current ? [text.parts.kinds[current.kind], current.value, text.parts.count(marked.length)].filter(Boolean).join(' · ') : undefined;
   if (!item) return <NotFound />;
 
   const name = text.items[item.slug].name;
   const facts = MADE_FACTS[item.slug];
   const alt = (picture: MadePicture) => text.alt(name, text.views[picture.view]);
-  const cover = coverOf(item);
-  const picture = item.pictures[shown] ?? cover;
+  const picture = item.pictures[shown] ?? coverOf(item);
   const choose = (next: View) => {
     setView(next);
     if (next === 'shape') {
@@ -165,15 +189,14 @@ export function MadeItemPage() {
       {/* 題は、上に残る見る所より手前（モバイルで、スクロールすると、上の帯の下へ消える） */}
       <nav aria-label={text.crumb} className="relative z-[21] flex items-center gap-1 text-site-fg-3">
         <Link to="/made" reloadDocument data-made-back className={CRUMB}>
-          {text.crumb}
+          <ArrowLeft aria-hidden="true" size={16} className="mr-2" />{text.crumb}
         </Link>
-        <ChevronRight aria-hidden="true" size={16} />
       </nav>
       <h1 className={`${WORK_TITLE} relative z-[21]`}>{name}</h1>
 
-      <div className="mt-4 md:mt-6 lg:grid lg:grid-cols-12 lg:gap-6">
+      <div className="design-bench">
         {/* 見る所は、部品の一覧をスクロールしても残る。モバイルでは、上の帯のすぐ下に残り、うしろを地の色でふさぐ（背の低い画面では、残さない） */}
-        <div data-made-stage className={STAGE_STICKY}>
+        <div data-made-stage>
           <Tabs
             id="made"
             fill
@@ -196,10 +219,11 @@ export function MadeItemPage() {
                   load={loadShape}
                   marked={marked}
                   onPick={pick}
-                  note={item.behind ? text.behindShort : undefined}
+                  note={copy.site.landing.made.note}
+                  selection={selection}
                   poster={
                     <div data-made-cover>
-                      <Picture picture={cover} alt={alt(cover)} sizes="(min-width: 1280px) 730px, (min-width: 1024px) 64vw, 100vw" eager />
+                      <StudioImage slug={item.slug} sizes="(min-width: 1024px) 45vw, 85vw" priority />
                     </div>
                   }
                 />
@@ -211,7 +235,7 @@ export function MadeItemPage() {
                   {loaded && <BoardDrawing data={loaded} label={text.board.label(name)} marked={marked} onPick={pick} />}
                 </div>
                 <p role={data === 'failed' ? 'alert' : undefined} className="mt-4 min-h-5 text-body text-site-fg-3">
-                  {data === 'failed' ? text.parts.failed : text.board.note}
+                  {data === 'failed' ? text.parts.failed : selection ?? text.board.note}
                 </p>
               </div>
             )}
@@ -243,25 +267,26 @@ export function MadeItemPage() {
           </div>
         </div>
 
-        <aside className="mt-3 min-w-0 lg:col-span-4 lg:mt-0">
-          {/* 大きさ。モバイル：3つを横に並べた1行。PC：板の中の行 */}
-          <section data-made-size className={`${PANEL} p-4 lg:p-6`}>
-            <h2 className={`${PANEL_TITLE} max-lg:sr-only`}>{text.size.title}</h2>
-            <dl className="grid grid-cols-[1.5fr_1fr_1fr] gap-2 text-body whitespace-nowrap lg:mt-3 lg:block">
+        <aside>
+          <section data-made-size>
+            <h2 className={PANEL_TITLE}>{text.size.title}</h2>
+            <dl>
               {[
+                [copy.site.studio.outside, `${facts.outer.join(' × ')} mm`],
                 [text.size.board, boardSize(facts.board)],
                 [text.size.thickness, `${facts.board.t} mm`],
                 [text.size.layers, text.size.layerCount(facts.board.layers)],
               ].map(([label, value]) => (
-                <div key={label} className="text-center lg:flex lg:items-baseline lg:justify-between lg:gap-4 lg:border-t lg:border-site-line-2 lg:py-3 lg:text-left lg:first:border-t-0">
+                <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-3">
                   <dt className="text-small text-site-fg-3 lg:text-body">{label}</dt>
                   <dd className="font-semibold text-site-fg tabular-nums">{value}</dd>
                 </div>
               ))}
             </dl>
+            <p className="mt-3 text-small text-site-fg-3">{copy.site.studio.outsideHint}</p>
           </section>
 
-          <section data-made-parts aria-busy={data === null} className={`${SHEET} mt-6 py-5 lg:p-6`}>
+          <section data-made-parts aria-busy={data === null} className="design-parts">
             <h2 className={`${PANEL_TITLE} flex items-baseline justify-between gap-4`}>
               {text.parts.title}
               <span className="text-body font-normal text-site-fg-3">{text.parts.count(facts.parts)}</span>
@@ -310,13 +335,12 @@ export function MadeItemPage() {
         <h2 className={PANEL_TITLE}>{text.others}</h2>
         <ul className={`${SWIPE} mt-4 lg:grid lg:grid-cols-3 lg:gap-6`}>
           {MADE.filter((other) => other.slug !== item.slug).map((other) => {
-            const otherCover = coverOf(other);
             const otherName = text.items[other.slug].name;
             return (
               <li key={other.slug} className="w-[62%] max-w-[260px] shrink-0 snap-start lg:w-auto lg:max-w-none">
                 <Link to={`/made/${other.slug}`} reloadDocument className="group block rounded-card">
-                  <span className={`block overflow-hidden rounded-card ${otherCover.look === 'dark' ? 'bg-site-stage' : 'bg-site-studio'}`}>
-                    <img src={`/site/${otherCover.name}-480.webp`} alt="" width={1200} height={832} loading="lazy" decoding="async" className="block h-auto w-full" />
+                  <span className="other-image">
+                    <StudioImage slug={other.slug} sizes="(min-width: 1024px) 200px, 144px" decorative />
                   </span>
                   <span className="mt-2 block text-body font-semibold text-site-fg group-hover:underline">{otherName}</span>
                 </Link>

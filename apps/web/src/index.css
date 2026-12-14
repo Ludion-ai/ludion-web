@@ -1,5 +1,12 @@
 @import '@fontsource-variable/inter/wght.css';
 @import 'tailwindcss';
+@import './access.css';
+@import './shelf.css';
+@import './make.css';
+@import './designs.css';
+@import './requests.css';
+@import './entry.css';
+@import './studio.css';
 
 /*
  * 値の正本は SPEC.md の 2。ここはその写しで、コンポーネントには直接書かない。
@@ -573,13 +580,6 @@ html[data-signed] [data-bar-nav] {
 
 [data-bar] {
   view-transition-name: bar;
-}
-
-/* PC（1024px から）：帯は左の柱。中身は、柱の分だけ右へ寄せる（段の形のページは、端まで地を敷くので寄せない） */
-@media (width >= 1024px) {
-  html[data-signed] [data-soon]:not(:has([data-bands])) {
-    padding-left: 104px;
-  }
 }
 
 @media (width < 1024px) {

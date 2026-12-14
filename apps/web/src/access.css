@@ -1,0 +1,139 @@
+/* 認証に必要なボタンは保ち、入口からの続きが分かるようにする。 */
+[data-studio]:has(.studio-auth) [data-account-slot]:not(:has(a[href$="/account"])) { display: none; }
+[data-studio] .studio-auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(404px, 1fr);
+  max-width: 1112px;
+  min-height: clamp(528px, 66svh, 744px);
+  margin: clamp(32px, 7svh, 96px) auto 0;
+  border-radius: var(--radius-picture);
+  background: var(--color-site-bg);
+}
+.access-mark {
+  display: grid;
+  place-items: center;
+  background: var(--color-site-stage) url("/site/studio/ink.webp") 42% center / cover;
+  color: var(--color-site-stage-fg);
+  border-radius: var(--radius-picture) 0 0 var(--radius-picture);
+}
+.access-mark svg {
+  width: clamp(76px, 9vw, 140px);
+  height: auto;
+  filter: drop-shadow(0 4px 10px var(--color-site-stage));
+}
+.access-form {
+  align-self: center;
+  padding: 44px clamp(28px, 4.2vw, 60px);
+}
+.access-form > div { padding: 0; }
+.access-form h1 { margin-bottom: 24px; font-size: var(--text-hero-sm); line-height: 1.35; }
+.access-form a, .access-form button { border-radius: var(--radius-chip); min-height: 48px; height: auto; padding-block: 8px; }
+.access-form input { font-size: var(--text-input); }
+.access-form h1 + div > :is(a, button):first-child {
+  background: var(--color-site-fg);
+  color: var(--color-site-bg);
+}
+.access-form :is(a, button):hover { box-shadow: var(--shadow-card); }
+.access-form [role="status"] + p { margin-top: 24px; line-height: 1.65; }
+@media (width < 1024px) {
+  [data-studio] .studio-auth {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 480px;
+    min-height: 0;
+    margin-top: 24px;
+  }
+  .access-mark {
+    border-radius: var(--radius-picture) var(--radius-picture) 0 0;
+    min-height: clamp(112px, 19svh, 192px);
+    background-position: center 68%;
+  }
+  .access-mark svg { width: 56px; }
+  .access-form { padding: 28px var(--inset); }
+  .access-form h1 { font-size: var(--text-title); }
+}
+@media (height < 580px) and (width < 1024px) {
+  .access-mark { display: none; }
+}
+
+[data-studio] .settings, [data-studio] .leave-account { max-width: 1120px; margin-inline: auto; }
+.settings-body {
+  display: grid;
+  grid-template-columns: minmax(224px, 3fr) minmax(0, 7fr);
+  gap: clamp(28px, 6vw, 88px);
+  margin-top: 28px;
+  align-items: start;
+}
+.settings-badge { display: flex; align-items: center; gap: 16px; padding: 8px 0 24px 12px; }
+.settings-rail nav { display: grid; gap: 4px; }
+.settings-rail a {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-weight: 600;
+  font-size: var(--text-input);
+  padding: 10px 20px;
+  min-height: 52px;
+  border-radius: var(--radius-chip);
+}
+.settings-rail a:is(:hover, [aria-current]) { background: var(--color-site-bg); }
+.settings-rail a[aria-current] { box-shadow: var(--shadow-card); }
+.settings-sheet {
+  padding: 32px clamp(28px, 3.2vw, 48px);
+  border-radius: var(--radius-picture);
+  background: var(--color-site-bg);
+}
+.settings-sheet section:first-child { margin: 0; border: 0; padding: 0; }
+.settings-sheet input { background-color: var(--color-site-field); border-color: transparent; font-size: var(--text-input); }
+.settings-sheet button, .leave-account :is(a,button) { border-radius: var(--radius-chip); }
+.settings-sheet [type="submit"] { padding-inline: 24px; }
+.settings-remove {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--color-site-fg-3);
+  margin-top: 32px;
+  min-height: 44px;
+  padding-top: 16px;
+  border-top: var(--hairline);
+  font-size: var(--text-body);
+}
+.settings-remove:hover { text-decoration: underline; }
+
+.leave-account > div { padding-block: 32px; max-width: none; }
+.leave-account h1 { font-size: var(--text-display-sm); line-height: var(--text-display-sm--line-height); }
+.leave-account > div > p { font-size: var(--text-input); overflow-wrap: anywhere; }
+.leave-account > div > div { max-width: 404px; }
+.leave-account ul { line-height: 1.7; }
+@media (width >= 1024px) {
+  .leave-account > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+  .leave-account > div > :is(h1,p,div) { grid-column: 1/-1; }
+  .leave-account > div > div { justify-self: center; width: 100%; }
+  .leave-account h2 { grid-row: 3; border-radius: var(--radius-picture) var(--radius-picture) 0 0; background: var(--color-site-bg); padding: 28px 32px 12px; }
+  .leave-account ul { grid-row: 4; border-radius: 0 0 var(--radius-picture) var(--radius-picture); margin: 0; background: var(--color-site-bg); padding: 0 28px 28px 48px; }
+}
+@media (width < 1024px) {
+  [data-studio] .settings, [data-studio] .leave-account { max-width: 640px; }
+  [data-studio] .settings { padding-top: 20px; }
+  .settings h1, .leave-account h1 { font-size: var(--text-title); line-height: 1.45; }
+  .settings-body { display: block; margin-top: 12px; }
+  .settings-badge { padding: 0 0 16px; }
+  .settings-rail nav {
+    display: flex;
+    background: var(--color-site-key);
+    padding: 4px;
+    border-radius: var(--radius-chip);
+    gap: 0;
+  }
+  .settings-rail a { flex: auto; min-width: 44px; min-height: 44px; justify-content: center; font-size: var(--text-body); padding: 6px 4px; }
+  .settings-rail a svg { display: none; }
+  .settings-sheet { margin: 20px calc(-1 * var(--inset)) 0; padding: var(--inset); border-radius: 0; }
+  .settings-sheet [type=submit] { padding-inline: 16px; }
+  .settings-sheet section:first-child:has(form[id]) > h2 { position: absolute; clip-path: inset(50%); }
+  .settings-sheet section:first-child > h2 + div { margin-top: 0; }
+  .leave-account > div { padding-top: 20px; }
+  .leave-account > div > div { margin-inline: auto; }
+}

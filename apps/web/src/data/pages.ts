@@ -142,13 +142,12 @@ export type PageData =
   | { kind: 'ops'; mode: 'soon' | 'live'; counts: { wants: number; listed: number; drafts: number } }
   | { kind: 'not-found' };
 
-/** 棚に並んでいる商品（その言語で見せる形。worker/products.ts）。値段は目安で、注文の仕組みはない。 */
+/** 棚に並んでいる商品（その言語で見せる形。worker/products.ts）。公開ページには名前と説明だけを渡す。 */
 export interface Product {
   id: string;
   name: string;
   tagline: string | null;
   body: string | null;
-  price_yen: number | null;
 }
 
 /** 運営が出し入れする商品（下書きも含む。両方の言語の文）。 */

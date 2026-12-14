@@ -13,6 +13,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readGlb } from './public-shape.mjs';
 
 const sourceDir = process.argv[2];
 if (!sourceDir) {
@@ -89,49 +90,6 @@ function firstColumns(line) {
   return cells.slice(0, 3);
 }
 
-/** glb を読み、道具の中の覚え書き（extras）を外して書き直す。部品ごとの箱（mm）も返す。 */
-function readGlb(file) {
-  const bytes = readFileSync(file);
-  if (bytes.toString('latin1', 0, 4) !== 'glTF' || bytes.readUInt32LE(4) !== 2) throw new Error(`glb ではない: ${file}`);
-  const jsonLength = bytes.readUInt32LE(12);
-  if (bytes.toString('latin1', 16, 20) !== 'JSON') throw new Error(`glb の頭が JSON ではない: ${file}`);
-  const gltf = JSON.parse(bytes.toString('utf8', 20, 20 + jsonLength));
-  const rest = bytes.subarray(20 + jsonLength);
-
-  const boxes = new Map();
-  for (const node of gltf.nodes) {
-    if (node.mesh === undefined || node.translation || node.rotation || node.scale || node.matrix) continue;
-    const min = [Infinity, Infinity, Infinity];
-    const max = [-Infinity, -Infinity, -Infinity];
-    for (const primitive of gltf.meshes[node.mesh].primitives) {
-      const accessor = gltf.accessors[primitive.attributes.POSITION];
-      for (let axis = 0; axis < 3; axis += 1) {
-        min[axis] = Math.min(min[axis], accessor.min[axis]);
-        max[axis] = Math.max(max[axis], accessor.max[axis]);
-      }
-    }
-    boxes.set(node.name, { min, max });
-  }
-
-  const strip = (value) => {
-    if (Array.isArray(value)) value.forEach(strip);
-    else if (value && typeof value === 'object') {
-      delete value.extras;
-      Object.values(value).forEach(strip);
-    }
-  };
-  strip(gltf);
-  let json = Buffer.from(JSON.stringify(gltf), 'utf8');
-  if (json.length % 4) json = Buffer.concat([json, Buffer.alloc(4 - (json.length % 4), 0x20)]);
-  const head = Buffer.alloc(20);
-  head.write('glTF', 0, 'latin1');
-  head.writeUInt32LE(2, 4);
-  head.writeUInt32LE(20 + json.length + rest.length, 8);
-  head.writeUInt32LE(json.length, 12);
-  head.write('JSON', 16, 'latin1');
-  return { glb: Buffer.concat([head, json, rest]), boxes, names: gltf.nodes.map((node) => node.name) };
-}
-
 /** 基板の図の1つの形を、SVG の道の文字に。y は、上から見た向きに合わせて逆にする。 */
 function flash(element) {
   const x = element.x;
@@ -168,7 +126,7 @@ for (const slug of SLUGS) {
   const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
   const board = JSON.parse(readFileSync(join(dir, 'preview', 'board.json'), 'utf8'));
   if (board.units !== 'mm') throw new Error(`${slug}: 基板の単位が mm ではない`);
-  const { glb, boxes, names } = readGlb(join(dir, 'preview', 'case.glb'));
+  const { glb, boxes, names, outer } = readGlb(join(dir, 'preview', 'case.glb'));
   for (const needed of ['base', 'lid', 'board']) if (!boxes.has(needed)) throw new Error(`${slug}: 形に ${needed} がない`);
 
   const rows = readFileSync(join(dir, 'board', 'bom.csv'), 'utf8').trim().split(/\r?\n/);
@@ -204,7 +162,7 @@ for (const slug of SLUGS) {
   const view = [round(Math.min(...xs)), round(-Math.max(...ys)), size.w, size.h];
   writeFileSync(join(outDir, `${slug}.glb`), glb);
   writeFileSync(join(outDir, `${slug}.json`), `${JSON.stringify({ slug, board: size, view, draw, parts })}\n`);
-  facts[slug] = { board: size, parts: parts.length, groups: new Set(parts.map((part) => `${part.kind}:${part.value}`)).size, caps: names.some((name) => /^(keycap|knob):/.test(name)) };
+  facts[slug] = { outer, board: size, parts: parts.length, groups: new Set(parts.map((part) => `${part.kind}:${part.value}`)).size, caps: names.some((name) => /^(keycap|knob):/.test(name)) };
   console.log(`${slug}: 基板 ${size.w} × ${size.h} mm、部品 ${parts.length}、形 ${Math.round(glb.length / 1024)} KB`);
 }
 
@@ -215,6 +173,8 @@ const lines = [
   "import type { MadeSlug } from './made';",
   '',
   'export interface MadeFacts {',
+  '  /** 組み立てた立体の幅、奥行き、高さ（mm、キーやつまみを含む） */',
+  '  outer: [number, number, number];',
   '  /** 基板の幅、奥行き、厚さ（mm）と、銅の層の数 */',
   '  board: { w: number; h: number; t: number; layers: number };',
   '  /** 基板に載る部品の数 */',

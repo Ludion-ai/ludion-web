@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, KeyRound, MonitorSmartphone, Unplug, UserRound } from 'lucide-react';
 import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { AccountAiConnect } from '../components/AccountAiConnect';
@@ -8,7 +8,8 @@ import { Avatar } from '../components/Avatar';
 import { useCopy, useLocale } from '../hooks/useCopy';
 import { useHandleCheck, type HandleCheck } from '../hooks/useHandleCheck';
 import { useResetTitle } from '../hooks/useResetTitle';
-import { useSoon } from '../hooks/useSiteMode';
+import { WORK, WORK_TITLE } from '../components/Work';
+import { useInside, useSoon } from '../hooks/useSiteMode';
 import { localizedPath } from '../i18n';
 import {
   fetchAccount,
@@ -362,7 +363,65 @@ function Sessions({ sessions, reload }: { sessions: AccountSession[]; reload: ()
 }
 
 /** アカウントのページ（docs/tasks/T020.md「2」）。スマホを先に作る。項目は上から順。 */
+/** 本人の情報が届いてから同じ欄を用途ごとに分ける。切り替えても入力途中の内容を残す。 */
+function Settings({ data, reload }: { data: AccountOverview; reload: () => Promise<void> }) {
+  const { account: text, site: { studio } } = useCopy();
+  const { hash } = useLocation();
+  const links = [
+    { key: 'profile', label: text.profile.heading, Icon: UserRound },
+    { key: 'login', label: studio.signIn, Icon: KeyRound },
+    { key: 'sessions', label: studio.devices, Icon: MonitorSmartphone },
+    { key: 'ai-connect', label: studio.ai, Icon: Unplug },
+  ];
+  const current = links.find(({ key }) => hash === '#' + key)?.key ?? 'profile';
+  const { display_name, handle, avatar_url } = data.profile;
+  return (
+    <div className="settings-body">
+      <div className="settings-rail">
+        <div className="settings-badge">
+          <Avatar url={avatar_url} handle={handle} size={64} />
+          <div className="min-w-0 wrap-anywhere">
+            <p className="text-subhead font-bold">{display_name ?? `@${handle}`}</p>
+            {display_name && <p className="text-site-fg-3">@{handle}</p>}
+          </div>
+        </div>
+        <nav aria-label={text.heading}>
+          {links.map(({ key, label, Icon }) => (
+            <Link key={key} to={'#' + key} aria-current={current === key ? 'location' : undefined}>
+              <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
+              {label}
+            </Link>
+          ))}
+        </nav>
+      </div>
+      <div className="settings-sheet">
+        <div hidden={current !== 'profile'}>
+          <Section heading={text.profile.heading}>
+            <ProfileForm profile={data.profile}>
+              <HandleForm current={handle} onChanged={() => void reload()} />
+            </ProfileForm>
+          </Section>
+          <Link to="/account/delete" className="settings-remove">
+            {text.remove.link}<ChevronRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+        <div hidden={current !== 'login'}>
+          <Section heading={text.methods.heading}><Methods data={data} reload={reload} /></Section>
+        </div>
+        <div hidden={current !== 'sessions'}>
+          <Section heading={text.sessions.heading}><Sessions sessions={data.sessions} reload={reload} /></Section>
+        </div>
+        <div hidden={current !== 'ai-connect'}>
+          <Section heading={text.aiConnect.heading}><AccountAiConnect data={data} reload={reload} soon /></Section>
+          <Section heading={text.aiKeys.heading}><AccountAiKeys data={data} reload={reload} soon /></Section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AccountPage() {
+  const inside = useInside();
   const copy = useCopy();
   const text = copy.account;
   const { state, reload } = useAccountOverview();
@@ -375,8 +434,18 @@ export function AccountPage() {
   // 中身は読み込みの後に出るので、#ai-connect（左のナビの「AI のつなぎ方」。WS001）へは出た後に移る
   const ready = state.status === 'ready';
   useEffect(() => {
-    if (ready && window.location.hash === '#ai-connect') document.getElementById('ai-connect')?.scrollIntoView();
-  }, [ready]);
+    if (!inside && ready && window.location.hash === '#ai-connect') document.getElementById('ai-connect')?.scrollIntoView();
+  }, [inside, ready]);
+
+  if (inside) {
+    return (
+      <div data-work className={`${WORK} settings`}>
+        <h1 className={WORK_TITLE}>{text.heading}</h1>
+        {state.status === 'error' && <p role="alert" className="py-20 text-center">{text.loadError}</p>}
+        {ready && <Settings data={state.data} reload={reload} />}
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-[640px] pb-8 text-body text-site-fg md:pt-[27px]">

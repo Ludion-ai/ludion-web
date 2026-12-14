@@ -14,14 +14,14 @@ const ROUND_BUTTON = 'press grid size-11 shrink-0 place-items-center rounded-ful
  * - note は、描けていない間（下の絵が見えている間）にだけ出す文（絵が前の版の物、など）。
  * - 選んだ部品（marked）には印が付く。部品が箱の中に隠れているときは、開いて見せる。
  */
-export function ShapeViewer({ url, name, load, marked, onPick, poster, note }: { url: string; name: string; load: boolean; marked: readonly string[]; onPick: (ref: string | null) => void; poster: ReactNode; note?: string }) {
+export function ShapeViewer({ url, name, load, marked, onPick, poster, note, hint, selection, exploded = false }: { url: string; name: string; load: boolean; marked: readonly string[]; onPick: (ref: string | null) => void; poster: ReactNode; note?: string; hint?: string; selection?: string; exploded?: boolean }) {
   const text = useCopy().site.made.shape;
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<ShapeView | null>(null);
   const pick = useRef(onPick);
   pick.current = onPick;
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const [open, setOpen] = useState(0);
+  const [open, setOpen] = useState(exploded ? 100 : 0);
   const sliderId = useId();
 
   useEffect(() => {
@@ -34,6 +34,7 @@ export function ShapeViewer({ url, name, load, marked, onPick, poster, note }: {
       .then((module) =>
         module.openShape(target, {
           url,
+          exploded,
           // 印の色は、CSS の値（site-mark）から読む
           markColor: getComputedStyle(target).color,
           reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -57,7 +58,7 @@ export function ShapeViewer({ url, name, load, marked, onPick, poster, note }: {
       view.current = null;
       made?.dispose();
     };
-  }, [url, load]);
+  }, [url, load, exploded]);
 
   useEffect(() => {
     if (status !== 'ready') return;
@@ -74,7 +75,7 @@ export function ShapeViewer({ url, name, load, marked, onPick, poster, note }: {
   return (
     <div data-shape={status}>
       <div className="relative">
-        <div className="relative aspect-[1200/832] w-full overflow-hidden rounded-picture bg-site-studio">
+        <div data-shape-surface className="relative aspect-[1200/832] w-full overflow-hidden rounded-picture bg-site-studio">
           <div aria-hidden={ready} className={ready ? 'invisible' : ''}>
             {poster}
           </div>
@@ -115,7 +116,8 @@ export function ShapeViewer({ url, name, load, marked, onPick, poster, note }: {
             disabled={!ready}
             onClick={() => {
               view.current?.reset();
-              setOpen(0);
+              setOpen(exploded ? 100 : 0);
+              if (marked.length) onPick(null);
             }}
             className={ROUND_BUTTON}
           >
@@ -129,10 +131,12 @@ export function ShapeViewer({ url, name, load, marked, onPick, poster, note }: {
           text.failed
         ) : status === 'loading' ? (
           text.loading
+        ) : selection ? (
+          <span data-selected-part className="font-semibold">{selection}</span>
         ) : (
           <>
             <span className="lg:hidden">{text.hintTouch}</span>
-            <span className="hidden lg:inline">{text.hint}</span>
+            <span className="hidden lg:inline">{hint ?? text.hint}</span>
           </>
         )}
         {!ready && note ? ` ${note}` : ''}

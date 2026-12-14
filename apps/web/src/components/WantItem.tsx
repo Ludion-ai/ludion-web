@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, MessageSquare } from 'lucide-react';
 import { Link } from 'react-router';
 import { useCopy, useLocale } from '../hooks/useCopy';
 import { WANT_STATUSES, type OwnWant, type WantStatus } from '../lib/want';
@@ -38,27 +38,31 @@ export function StatusBar({ status }: { status: WantStatus }) {
 
 /**
  * 頼んだ物の1行（ハブと「頼んだ物」の一覧。DESIGN004）。行の全部が、1件のページへの入口。取り消しは、1件のページでする。
- * - モバイル：幅いっぱいの行で、右に「進む」の印。card は、横に送るカードの形（ハブ）。
- * - PC：左の柱に詰めて並べる行。今ひらいている物（current）には、地を付ける。
+ * 今ひらいている物には地を付ける。返事は有無だけを示し、内容は開いたときに読む。
  */
-export function WantItem({ item, current = false, card = false }: { item: OwnWant; current?: boolean; card?: boolean }) {
+export function WantItem({ item, current }: { item: OwnWant; current?: boolean }) {
   const copy = useCopy();
   const locale = useLocale();
   const text = copy.site.hub.wants;
   return (
-    <li data-want-item className={card ? 'w-[82%] max-w-[340px] shrink-0 snap-start lg:w-auto lg:max-w-none' : 'border-b border-site-line-2 last:border-b-0 lg:border-b-0'}>
+    <li data-want-item className="border-b border-site-line-2 last:border-b-0 lg:border-b-0">
       {/* 番号は道に入るが、文は入らない */}
       <Link
         to={`/requests/${item.id}`}
-        reloadDocument
+        reloadDocument={current === undefined}
         data-want-open
         aria-current={current ? 'true' : undefined}
-        className={`press group flex h-full items-center gap-3 lg:rounded-control lg:px-3 lg:py-3 ${card ? 'rounded-card bg-site-bg p-5 shadow-card lg:bg-transparent lg:shadow-none' : 'px-6 py-4 md:px-10'} ${current ? 'lg:bg-site-key' : 'lg:hover:bg-site-hover'}`}
+        className={`press group flex h-full items-center gap-3 px-6 py-4 md:px-10 lg:rounded-control lg:px-3 lg:py-3 ${current ? 'lg:bg-site-key' : 'lg:hover:bg-site-hover'}`}
       >
         <span className="min-w-0 flex-1">
           <span data-want-text className="line-clamp-2 text-subhead font-bold whitespace-pre-wrap wrap-anywhere text-site-fg group-hover:underline lg:text-body">{item.want}</span>
-          <span className="mt-2 block">
+          <span className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
             <StatusBar status={item.status} />
+            {item.reply_day && (
+              <span data-has-reply className="inline-flex items-center gap-1 text-meta font-bold">
+                <MessageSquare aria-hidden="true" size={14} />{copy.site.studio.notice}
+              </span>
+            )}
           </span>
           <span className="mt-1 block text-small text-site-fg-3">{text.sent(dayText(item.created_day, locale))}</span>
         </span>

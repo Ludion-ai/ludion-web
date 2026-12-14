@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { Menu, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { useCopy, useLocale } from '../hooks/useCopy';
 import { MeProvider, useMe } from '../hooks/useMe';
@@ -49,6 +50,65 @@ function AccountSlot() {
   );
 }
 
+/** 同じ行き先を、幅が狭いときだけボタンから開く。 */
+function PublicNav() {
+  const text = useCopy().site.nav;
+  const menu = useRef<HTMLElement>(null);
+  const [open, setOpen] = useState(false);
+  const Icon = open ? X : Menu;
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = (e: PointerEvent) => {
+      if (e.target instanceof Node && !menu.current?.contains(e.target)) setOpen(false);
+    };
+    const close = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        menu.current?.querySelector('button')?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', close);
+    };
+  }, [open]);
+
+  return (
+    <nav ref={menu} data-bar-nav aria-label={text.label} onBlur={(e) => {
+      if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+    }}>
+      <button type="button" className="press grid size-11 place-items-center rounded-full lg:hidden" aria-controls="site-links" aria-expanded={open} aria-label={text.label} onClick={() => setOpen(!open)}>
+        <Icon aria-hidden="true" size={20} />
+      </button>
+      <div id="site-links" className="flex items-center gap-6">
+        <Link to="/make" reloadDocument className={HEAD_LINK}>{text.make}</Link>
+        <Link to="/made" reloadDocument className={HEAD_LINK}>{text.made}</Link>
+        <Link to="/products" reloadDocument className={HEAD_LINK}>{text.products}</Link>
+      </div>
+    </nav>
+  );
+}
+
+function LudionMark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="3.4">
+        <path d="M11 3 4 18Q0 28 12 28H25M17 3 10 18Q8 22 13 22H28M23 3 17 16H31" />
+      </svg>
+  );
+}
+
+/** ログインと登録。共通の認証画面は保持し、新サイト内だけに外枠を付ける。 */
+export function AccessPanel() {
+  return (
+    <div data-work className="studio-auth">
+      <div className="access-mark" aria-hidden="true"><LudionMark /></div>
+      <div className="access-form"><Outlet /></div>
+    </div>
+  );
+}
+
 function Frame() {
   const copy = useCopy();
   const inside = useInside();
@@ -65,28 +125,17 @@ function Frame() {
   useEffect(() => keepLight(), []);
 
   return (
-    <div data-soon className="flex min-h-dvh flex-col has-[[data-work]]:bg-site-field">
-      {/* 上の帯：浮いたガラスのカプセル。スクロールしても上に残る。どの地（暗い舞台、白）の上でも字が読めるよう、地は濃いガラスで、字は白 */}
+    <div data-soon data-studio={inside ? '' : undefined} className="flex min-h-dvh flex-col has-[[data-work]]:bg-site-field">
+      {/* 入口は暗いガラス、作業中は白いガラス。どちらも地と十分な濃さの差をとる。 */}
       <header className="pointer-events-none sticky top-3 z-30 mt-3 flex h-bar justify-center px-3 md:px-6">
         <div ref={bar} data-bar className="glass-dark pointer-events-auto flex h-full w-full max-w-[1120px] items-center justify-between gap-2 rounded-chip pr-1.5 pl-5 md:pr-2 md:pl-7">
           {/* / は、人によって出すものが違う（入口、ハブ、準備中のページ）。Worker に決めさせるので、いつも読み直す */}
           <Link to="/" reloadDocument className="rounded-key text-logo font-extrabold tracking-logo text-site-stage-fg">
+            {inside && <LudionMark />}
             {copy.brand}
           </Link>
           <div className="flex items-center gap-3 md:gap-6">
-            {inside && (
-              <nav data-bar-nav aria-label={copy.site.nav.label} className="flex items-center gap-3 md:gap-6">
-                <Link to="/make" reloadDocument className={HEAD_LINK}>
-                  {copy.site.nav.make}
-                </Link>
-                <Link to="/made" reloadDocument className={`${HEAD_LINK} max-md:hidden`}>
-                  {copy.site.nav.made}
-                </Link>
-                <Link to="/products" reloadDocument className={HEAD_LINK}>
-                  {copy.site.nav.products}
-                </Link>
-              </nav>
-            )}
+            {inside && <PublicNav />}
             <LanguageLink className={HEAD_LINK} />
             {inside && <AccountSlot />}
           </div>
