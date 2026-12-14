@@ -31,6 +31,21 @@ const shapeReady = async (page: Page) => expect(page.locator('[data-shape="ready
 const canvas = (page: Page) => page.locator('[data-shape] canvas');
 const turnOf = async (page: Page) => Number(await canvas(page).getAttribute('data-turn'));
 
+/** 先に解放用の待ち合わせを作り、実際に形を取りに来てから読み込み中の画面を検査する。 */
+async function openWhileLoading(page: Page, slug: string) {
+  const path = `**/site/made/${slug}.glb`;
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(path, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await Promise.all([page.waitForRequest(path), page.goto(`/made/${slug}`)]);
+  return release;
+}
+
 test.beforeEach(async ({ page }) => {
   await keepLocal(page);
 });
@@ -196,14 +211,7 @@ test.describe('立体の形', () => {
   test('読みこむ前と、描けない端末：同じ場所に、設計の絵が出る。ボタンは押せない形。基板と部品は見られる', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     // 読みこむ前：形のファイルを止めておく
-    let release = () => {};
-    await page.route('**/site/made/keypad-4.glb', async (route) => {
-      await new Promise<void>((resolve) => {
-        release = resolve;
-      });
-      await route.continue();
-    });
-    await page.goto('/made/keypad-4');
+    const release = await openWhileLoading(page, 'keypad-4');
     await expect(page.locator('[data-shape="loading"]')).toBeVisible();
     await expect(page.locator('[data-made-cover] img')).toBeVisible();
     await expect(page.locator('[data-shape-open]')).toBeDisabled();
@@ -727,16 +735,10 @@ test.describe('PC とモバイル（境は 1024px。HTML は同じで、形は C
     }
     expect(MADE.filter((item) => item.behind).map((item) => item.slug)).toEqual(['keypad-4', 'lamp', 'light-3']);
     // 今の設計の絵の物（つまみの付いたキーボード）：読みこみ中の文に、断りを足さない
-    let release = () => {};
-    await page.route('**/site/made/keypad-knob.glb', async (route) => {
-      await new Promise<void>((resolve) => {
-        release = resolve;
-      });
-      await route.continue();
-    });
-    await page.goto('/made/keypad-knob');
+    const release = await openWhileLoading(page, 'keypad-knob');
     await expect(page.locator('[data-shape] [role="status"]')).toHaveText(text.shape.loading);
     release();
+    await shapeReady(page);
   });
 });
 
