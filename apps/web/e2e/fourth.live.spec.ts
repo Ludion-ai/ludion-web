@@ -234,8 +234,8 @@ test.describe('立体の形', () => {
     await expect(page.locator('[data-shape="loading"]')).toBeVisible();
     await expect(page.locator('[data-made-cover] img')).toBeVisible();
     await expect(page.locator('[data-shape-open]')).toBeDisabled();
-    // 下に見えている絵は、前の版の設計の物（keypad-4）。数字と並ぶので、そう断る
-    await expect(page.locator('[data-shape] [role="status"]')).toHaveText(`${text.shape.loading} ${text.behindShort}`);
+    // 下に見えている絵は、今の設計の立体を撮った絵（DESIGN005。StudioImage）。実物の写真ではないと断る
+    await expect(page.locator('[data-shape] [role="status"]')).toHaveText(`${text.shape.loading} ${copy.site.landing.made.note}`);
     const before = (await page.locator('[data-shape]').boundingBox())!;
     release();
     await shapeReady(page);
@@ -254,7 +254,7 @@ test.describe('立体の形', () => {
     await page.goto('/made/keypad-4');
     await expect(page.locator('[data-shape="failed"]')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('[data-made-cover] img')).toBeVisible();
-    await expect(page.locator('[data-shape] [role="status"]')).toHaveText(`${text.shape.failed} ${text.behindShort}`);
+    await expect(page.locator('[data-shape] [role="status"]')).toHaveText(`${text.shape.failed} ${copy.site.landing.made.note}`);
     await expect(page.locator('[data-shape-left]')).toBeDisabled();
     await expect(page.locator('[data-part-group]').first()).toBeVisible();
     await page.locator('#made-tab-board').click();
@@ -424,28 +424,35 @@ test.describe('中のページの形（作業の形）', () => {
         expect(await page.locator('[data-work]').count(), '作業の形').toBe(1);
         expect(await page.locator('[data-bands]').count(), '段の形ではない').toBe(0);
         expect(await page.locator('h1').evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeLessThanOrEqual(40);
-        expect(await page.locator('[data-soon]').evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(244, 244, 246)');
+        // ページは1枚の白い面（DESIGN005。地の色の面は、物を見る台だけ）
+        expect(await page.locator('[data-soon]').evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 255, 255)');
       };
 
       await page.goto('/home', { waitUntil: 'networkidle' });
       await expect(page.locator('[data-want-item]')).toHaveCount(3);
       await shape();
       await inFirst('[data-hub-top] input, [data-hub-top] textarea', true);
-      await inFirst('[data-want-item]');
       if (width >= 1024) {
-        // PC では、書く欄、頼んだ物の3件、いちばん新しい物の今、作られた物が、1つの画面に入る
-        await inFirst('[data-want-item] >> nth=2', true);
-        await inFirst('[data-hub-focus]', true);
-        await inFirst('[data-made] a[href$="/made/lamp"]', true);
-      } else await inFirst('[data-hub-feed] h2');
+        // PC では、書く欄、左の列の頼んだ物の3件、知らせの始まりが、1つの画面に入る（DESIGN005）
+        await inFirst('[data-rail-wants] li >> nth=2', true);
+        await inFirst('[data-event]', true);
+      } else {
+        // モバイルでは、書く欄の下に、頼んだ物の始まり
+        await inFirst('[data-want-item]');
+        await inFirst('[data-want-item] >> nth=1');
+      }
 
       await page.goto('/requests', { waitUntil: 'networkidle' });
       await expect(page.locator('[data-want-item]')).toHaveCount(3);
       await shape();
-      await inFirst('[role="tablist"]', true);
-      await inFirst('[data-want-item]', true);
-      // PC では、一覧の横に、いちばん新しい物の中身が並ぶ
-      if (width >= 1024) await inFirst('[data-requests-pane] [data-request-steps]', true);
+      if (width >= 1024) {
+        // PC では、一覧は左の列。ここには、いちばん新しい物の中身
+        await inFirst('[data-rail-wants] li >> nth=2', true);
+        await inFirst('[data-requests-pane] [data-request-steps]', true);
+      } else {
+        await inFirst('[role="tablist"]', true);
+        await inFirst('[data-want-item]', true);
+      }
 
       await page.goto(`/requests/${id}`, { waitUntil: 'networkidle' });
       await expect(page.locator('[data-request-steps] [aria-current="step"]')).toBeVisible();
@@ -470,17 +477,24 @@ test.describe('中のページの形（作業の形）', () => {
     });
   }
 
-  test('入口（LP）は、今までの形のまま（段ごとに1つ。大きな題。白い地）', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/', { waitUntil: 'networkidle' });
-    expect(await page.locator('[data-bands]').count()).toBe(1);
-    expect(await page.locator('[data-work]').count()).toBe(0);
-    expect(await page.locator('h1').evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBe(104);
-    expect(await page.locator('[data-soon]').evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe('rgb(244, 244, 246)');
+  test('入口（LP）は、段の形（段ごとに1つ。大きな題。白い地）。中のページの形にしない', async ({ page }) => {
+    // DESIGN005 で入口を作り直した（題は、599px 以下 40px、600px 以上 80px。SPEC.md 20）
+    for (const [width, size] of [
+      [1440, 80],
+      [390, 40],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/', { waitUntil: 'networkidle' });
+      expect(await page.locator('[data-bands]').count()).toBe(1);
+      expect(await page.locator('[data-work]').count()).toBe(0);
+      await expect(page.locator('[data-soon]')).toHaveAttribute('data-shell', 'bands');
+      expect(await page.locator('h1').evaluate((element) => parseFloat(getComputedStyle(element).fontSize)), `${width}`).toBe(size);
+      expect(await page.locator('[data-soon]').evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 255, 255)');
+    }
   });
 
-  test('頼んだ物：進み具合で絞れる。出るのは、自分の物がある段だけ', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+  test('頼んだ物：進み具合で絞れる。出るのは、自分の物がある段だけ（モバイルの一覧。PC の一覧は左の列）', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await signInAs(page, SOON_PEOPLE.member.login);
     await page.goto('/requests', { waitUntil: 'networkidle' });
     const status = copy.site.hub.wants.status;
@@ -550,7 +564,7 @@ test.describe('PC とモバイル（境は 1024px。HTML は同じで、形は C
     { width: 1024, height: 768, wide: true },
     { width: 1280, height: 720, wide: true },
   ]) {
-    test(`幅${width}：${wide ? 'PC の形（左に柱。一覧と中身が並ぶ）' : 'モバイルの形（下に帯。1列）'}`, async ({ page }) => {
+    test(`幅${width}：${wide ? 'PC の形（左に、高さいっぱいの列。行き先と頼んだ物の一覧。中身は右）' : 'モバイルの形（下に帯。1列）'}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await signInAs(page, SOON_PEOPLE.member.login);
 
@@ -563,27 +577,36 @@ test.describe('PC とモバイル（境は 1024px。HTML は同じで、形は C
       await page.goto('/home', { waitUntil: 'networkidle' });
       await expect(page.locator('[data-want-item]')).toHaveCount(2);
       expect(await overflow(page), 'ハブ').toBeLessThanOrEqual(0);
-      const dock = await boxOf(page, '[data-dock]');
       const work = await boxOf(page, '[data-work]');
       const top = await boxOf(page, '[data-hub-top]');
-      const wants = await boxOf(page, '[data-wants]');
       if (wide) {
-        // 柱は左で、縦。中身は、柱に重ならない
-        expect(dock.height).toBeGreaterThan(dock.width);
-        expect(dock.x).toBeLessThan(40);
-        expect(work.x).toBeGreaterThanOrEqual(dock.x + dock.width);
-        // 頼んだ物は、書く欄の左の列。いちばん新しい物の今が出る
-        expect(wants.x + wants.width).toBeLessThanOrEqual(top.x);
-        expect(Math.abs(wants.y - top.y)).toBeLessThanOrEqual(1);
-        await expect(page.locator('[data-hub-focus]')).toBeVisible();
+        // 列は左で、縦（高さいっぱい）。中身は、列に重ならない
+        const rail = await boxOf(page, '[data-rail]');
+        expect(rail.height).toBe(height);
+        expect(rail.x).toBe(0);
+        expect(work.x).toBeGreaterThanOrEqual(rail.x + rail.width);
+        // 頼んだ物は、列の中に（新しい順）。ハブには、書く欄の下に、作られた物
+        await expect(page.locator('[data-rail-wants] a')).toHaveText(['植木の土が乾いたら、光って知らせる札。', '机の端に付く、小さな明かり。']);
+        await expect(page.locator('[data-wants]')).toBeHidden();
+        // 伝えただけの人には、知らせを描かない（伝えた物は、列にある。DESIGN005）
+        await expect(page.locator('[data-hub-feed]')).toHaveCount(0);
+        const made = await boxOf(page, '[data-made]');
+        expect(made.y).toBeGreaterThanOrEqual(top.y + top.height);
       } else {
         // 帯は下で、横
+        const dock = await boxOf(page, '[data-dock]');
         expect(dock.width).toBeGreaterThan(dock.height);
         expect(dock.y).toBeGreaterThan(height / 2);
-        // 1列：書く欄の下に、頼んだ物（横に送る）。いちばん新しい物の板は出さない
+        await expect(page.locator('[data-rail-wants]')).toBeHidden();
+        // 1列：書く欄の下に、頼んだ物（横に送る板ではなく、線で分けた行。DESIGN005）。知らせは出さない
+        const wants = await boxOf(page, '[data-wants]');
         expect(wants.y).toBeGreaterThanOrEqual(top.y + top.height);
-        await expect(page.locator('[data-hub-focus]')).toBeHidden();
-        expect(await page.locator('[data-wants] ul').evaluate((list) => getComputedStyle(list).overflowX)).toBe('auto');
+        await expect(page.locator('[data-hub-feed]')).toBeHidden();
+        const rows = await page.locator('[data-want-open]').evaluateAll((links) => links.map((link) => link.getBoundingClientRect()).map((box) => ({ x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width) })));
+        expect(rows).toHaveLength(2);
+        expect(rows[0].width).toBeGreaterThanOrEqual(Math.round(wants.width));
+        expect(rows[1].x).toBe(rows[0].x);
+        expect(rows[1].y).toBeGreaterThan(rows[0].y);
       }
 
       // 頼んだ物（一覧）
@@ -591,13 +614,13 @@ test.describe('PC とモバイル（境は 1024px。HTML は同じで、形は C
       await expect(page.locator('[data-want-item]')).toHaveCount(2);
       expect(await overflow(page), '頼んだ物').toBeLessThanOrEqual(0);
       if (wide) {
-        // 右に、いちばん新しい物の中身。今ひらいている行に印
+        // 一覧は左の列。ここには、いちばん新しい物の中身だけ。列の、その行に印
         await expect(page.locator('[data-requests-pane] [data-request-title]')).toHaveText('植木の土が乾いたら、光って知らせる札。');
-        const list = await boxOf(page, '[data-requests-list]');
+        await expect(page.locator('[data-requests-list]')).toBeHidden();
+        const rail = await boxOf(page, '[data-rail]');
         const pane = await boxOf(page, '[data-requests-pane]');
-        expect(pane.x).toBeGreaterThanOrEqual(list.x + list.width);
-        expect(Math.abs(pane.y - list.y)).toBeLessThanOrEqual(1);
-        await expect(page.locator('[data-want-open][aria-current="true"]')).toHaveCount(1);
+        expect(pane.x).toBeGreaterThanOrEqual(rail.x + rail.width);
+        await expect(page.locator('[data-rail-wants] a[aria-current="true"]')).toHaveAttribute('href', `/requests/${ids[1]}`);
         expect(details).toEqual([`/api/account/wants/${ids[1]}`]);
       } else {
         // 一覧だけ。中身は出さず、読みにも行かない
@@ -609,15 +632,14 @@ test.describe('PC とモバイル（境は 1024px。HTML は同じで、形は C
         expect(row.width).toBe(width);
       }
 
-      // 頼んだ物の1件
-      await page.locator(`[data-want-open][href$="${ids[0]}"]`).click();
+      // 頼んだ物の1件（PC は左の列の行から、モバイルは一覧の行から）
+      await page.locator(wide ? `[data-rail-wants] a[href$="${ids[0]}"]` : `[data-want-open][href$="${ids[0]}"]`).click();
       await expect(page).toHaveURL(new RegExp(`/requests/${ids[0]}$`));
       await expect(page.locator('[data-request-title]')).toHaveText('机の端に付く、小さな明かり。');
       await expect(page.locator('h1')).toHaveCount(1);
       expect(await overflow(page), '頼んだ物の1件').toBeLessThanOrEqual(0);
       if (wide) {
-        await expect(page.locator('[data-requests-list]')).toBeVisible();
-        await expect(page.locator(`[data-want-open][href$="${ids[0]}"]`)).toHaveAttribute('aria-current', 'true');
+        await expect(page.locator('[data-rail-wants] a[aria-current="page"]')).toHaveAttribute('href', `/requests/${ids[0]}`);
         await expect(page.getByRole('link', { name: copy.site.requests.back })).toBeHidden();
       } else {
         await expect(page.locator('[data-requests-list]')).toBeHidden();
@@ -669,6 +691,9 @@ test.describe('PC とモバイル（境は 1024px。HTML は同じで、形は C
     expect((await row.boundingBox())!.y).toBeGreaterThan(844);
     // 行を、形の下（画面の下の方）まで送る
     await row.evaluate((node) => window.scrollTo(0, node.getBoundingClientRect().top + window.scrollY - 600));
+    // 使い方の文は、指の文だけが見える（PC の文は、出さない）
+    await expect(page.locator('[data-shape] [role="status"]').getByText(text.shape.hintTouch)).toBeVisible();
+    await expect(page.locator('[data-shape] [role="status"]').getByText(text.shape.hint)).toBeHidden();
     await row.tap();
     await expect(row).toHaveAttribute('aria-pressed', 'true');
     await expect(canvas(page)).toHaveAttribute('data-marked', String(group.refs.length));
@@ -678,18 +703,19 @@ test.describe('PC とモバイル（境は 1024px。HTML は同じで、形は C
     const shape = (await canvas(page).boundingBox())!;
     const picked = (await row.boundingBox())!;
     const stage = (await page.locator('[data-made-stage]').boundingBox())!;
-    expect(shape.y).toBeGreaterThanOrEqual(68);
+    // 上の帯（中のページは画面の上から 56px。DESIGN005）に隠れない
+    expect(shape.y).toBeGreaterThanOrEqual(56);
     expect(shape.y + shape.height).toBeLessThanOrEqual(stage.y + stage.height);
     expect(stage.y + stage.height).toBeLessThanOrEqual(picked.y);
     expect(picked.y + picked.height).toBeLessThanOrEqual(844);
     await expect(row).toBeInViewport({ ratio: 1 });
-    // 動かす所は、絵の上に重ねる（開くつまみと、戻す）
+    // 動かす所（開くつまみと、戻す）は、絵の下で、見る台の中（DESIGN005。形の全部が見えるように、絵に重ねない）
     const controls = (await page.locator('[data-shape-controls]').boundingBox())!;
-    expect(controls.y).toBeGreaterThanOrEqual(shape.y);
-    expect(controls.y + controls.height).toBeLessThanOrEqual(shape.y + shape.height);
-    // 使い方の文は、指の文だけが見える（PC の文は、出さない）
-    await expect(page.locator('[data-shape] [role="status"]').getByText(text.shape.hintTouch)).toBeVisible();
-    await expect(page.locator('[data-shape] [role="status"]').getByText(text.shape.hint)).toBeHidden();
+    expect(controls.y).toBeGreaterThanOrEqual(shape.y + shape.height);
+    expect(controls.y + controls.height).toBeLessThanOrEqual(stage.y + stage.height);
+    // 部品を選ぶと、使い方の文の代わりに、選んだ部品を言う（DESIGN005）
+    await expect(page.locator('[data-shape] [role="status"] [data-selected-part]')).toBeVisible();
+    await expect(page.locator('[data-shape] [role="status"]').getByText(text.shape.hintTouch)).toHaveCount(0);
 
     // 背の低い画面（横向きの電話）：形は上に残さない（一覧を見る場所がなくなるため）
     expect(await page.locator('[data-made-stage]').evaluate((node) => getComputedStyle(node).position)).toBe('sticky');
@@ -745,43 +771,49 @@ test.describe('PC とモバイル（境は 1024px。HTML は同じで、形は C
     await expect(page.locator('[data-part-group][aria-pressed="true"]')).toHaveCount(0);
   });
 
-  test('絵が前の版の設計の物：絵と数字が並ぶ所（一覧のカード）で断る。今の設計の絵の物には出さない', async ({ page }) => {
+  // DESIGN005：一覧、入口、ハブ、読みこみ中の下の絵は、今の設計の立体を撮った絵（StudioImage）になった。前の版の絵は「絵」の切り替えにだけ残る
+  test('絵が前の版の設計の物：その絵が出る所（1件の「絵」）で断る。今の設計を撮った絵（一覧のカード、読みこみ中の下の絵）には出さない', async ({ page }) => {
+    expect(MADE.filter((item) => item.behind).map((item) => item.slug)).toEqual(['keypad-4', 'lamp', 'light-3']);
     await page.goto('/made');
+    await expect(page.locator('[data-made-card]')).toHaveCount(MADE.length);
+    await expect(page.locator('[data-made-card] [data-made-behind]')).toHaveCount(0);
     for (const item of MADE) {
-      const note = page.locator(`[data-made-card="${item.slug}"] [data-made-behind]`);
-      if (item.behind) await expect(note).toHaveText(text.behindShort);
+      await page.goto(`/made/${item.slug}#pictures`, { waitUntil: 'networkidle' });
+      await expect(page.locator('[data-made-views]')).toBeVisible();
+      const note = page.locator('[data-made-view="pictures"] [data-made-behind]');
+      if (item.behind) await expect(note).toHaveText(text.behind);
       else await expect(note).toHaveCount(0);
     }
-    expect(MADE.filter((item) => item.behind).map((item) => item.slug)).toEqual(['keypad-4', 'lamp', 'light-3']);
-    // 今の設計の絵の物（つまみの付いたキーボード）：読みこみ中の文に、断りを足さない
+    // 読みこみ中の文：前の版の断りは足さない（下の絵は、今の設計を撮った絵）
     const release = await openWhileLoading(page, 'keypad-knob');
-    await expect(page.locator('[data-shape] [role="status"]')).toHaveText(text.shape.loading);
+    await expect(page.locator('[data-shape] [role="status"]')).toHaveText(`${text.shape.loading} ${copy.site.landing.made.note}`);
     release();
     await shapeReady(page);
   });
 });
 
-// ---------------------------------------------------------------- ハブの「起きたこと」
-test.describe('ハブ：起きたこと（本人の記録からだけ作る）', () => {
+// ---------------------------------------------------------------- ハブの「知らせ」
+test.describe('ハブ：知らせ（本人の記録からだけ作る）', () => {
   test.afterAll(async () => {
     await clear(await visitorOf('member'));
     await clear(await visitorOf('pageLeaver'));
   });
 
-  test('並べ方：新しい日が上。同じ日は、返事、進み具合、伝えた。進み具合が変わった日が残っていない物は、出さない', () => {
+  test('並べ方：新しい日が上。同じ日は、返事、進み具合。伝えたことは知らせにしない。進み具合が変わった日が残っていない物は、出さない', () => {
     const want = (id: string, created_day: string, more: Partial<OwnWant> = {}): OwnWant => ({ id, want: `物${id}`, created_day, status: 'received', status_day: null, reply_day: null, ...more });
     const events = eventsOf([
       want('c', '2026-12-10', { status: 'designing', status_day: '2026-12-12', reply_day: '2026-12-12' }),
       want('b', '2026-12-09', { status: 'read' }),
       want('a', '2026-12-08', { status: 'read', status_day: '2026-12-13' }),
     ]);
-    expect(events.map((event) => `${event.day} ${event.kind} ${event.id}`)).toEqual(['2026-12-13 status a', '2026-12-12 reply c', '2026-12-12 status c', '2026-12-10 sent c', '2026-12-09 sent b', '2026-12-08 sent a']);
-    // 受け取っただけの物に、「受け取りました」になった、を重ねて出さない
-    expect(eventsOf([want('x', '2026-12-01', { status_day: '2026-12-01' })]).map((event) => event.kind)).toEqual(['sent']);
+    // 伝えたこと（本人がしたこと）は、頼んだ物の一覧にあるので、知らせにしない（DESIGN005）
+    expect(events.map((event) => `${event.day} ${event.kind} ${event.id}`)).toEqual(['2026-12-13 status a', '2026-12-12 reply c', '2026-12-12 status c']);
+    // 受け取っただけの物に、「受け取りました」になった、を出さない
+    expect(eventsOf([want('x', '2026-12-01', { status_day: '2026-12-01' })])).toEqual([]);
     expect(eventsOf([])).toEqual([]);
   });
 
-  test('画面：伝えた、進み具合が変わった、返事が届いた、が出る。返事の文、ほかの人の物、まだない工程は出ない', async ({ page }) => {
+  test('画面：進み具合が変わった、返事が届いた、が出る。伝えたこと、返事の文、ほかの人の物、まだない工程は出ない', async ({ page }) => {
     const member = await visitorOf('member');
     const other = await visitorOf('pageLeaver');
     const operator = await visitorOf('operator');
@@ -810,35 +842,30 @@ test.describe('ハブ：起きたこと（本人の記録からだけ作る）',
       [firstId, 'read', today(), null],
     ]);
     expect(await events.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-event')))).toEqual(eventsOf(own).map((event) => event.kind));
-    await expect(events).toHaveCount(4);
+    await expect(events).toHaveCount(2);
     await expect(events.nth(0)).toContainText(say.reply(second));
     await expect(events.nth(1)).toContainText(say.status(first, copy.site.hub.wants.status.read));
-    await expect(events.nth(2)).toContainText(say.sent(second));
-    await expect(events.nth(3)).toContainText(say.sent(first));
+    // 伝えたことは、知らせにしない。伝えた物は、左の列にある（DESIGN005）
+    await expect(page.locator('[data-rail-wants] a')).toHaveText([second, first]);
     await expect(events.nth(0).locator('a')).toHaveAttribute('href', `/requests/${secondId}`);
     // 返事の文、ほかの人の物は、どこにも出ない。先の段になった、とは言わない
     await expect(page.locator('[data-hub]')).not.toContainText(answer);
     await expect(page.locator('[data-hub]')).not.toContainText(theirs);
     await expect(feed).not.toContainText(copy.site.hub.wants.status.designing);
     await expect(feed).not.toContainText(copy.site.hub.wants.status.shipped);
-    // いちばん新しい物の今：起きた所までを塗る。返事が届いていることを言う
-    const focus = page.locator('[data-hub-focus]');
-    await expect(focus).toContainText(second);
-    await expect(focus.locator('[data-hub-track] [data-reached]')).toHaveCount(1);
-    await expect(focus.locator('[data-hub-reply]')).toHaveAttribute('data-hub-reply', 'yes');
 
     // 進み具合が変わった日が残っていない物：その日を、作って出さない
     d1(`UPDATE wants SET status_day = NULL WHERE id = ${quote(firstId)}`);
     await page.reload({ waitUntil: 'networkidle' });
-    await expect(events).toHaveCount(3);
+    await expect(events).toHaveCount(1);
     await expect(feed.locator('[data-event="status"]')).toHaveCount(0);
 
-    // まだ何も頼んでいない人：その文。進み具合の段は、名前だけを、塗らずに見せる
+    // まだ何も頼んでいない人：その文だけ。空の履歴も、仮の工程も描かない（DESIGN005）
     await clear(member);
     await page.reload({ waitUntil: 'networkidle' });
-    await expect(feed.locator('[data-feed-empty]')).toHaveText(say.empty);
-    await expect(focus).toContainText(copy.site.hub.focus.preview);
-    await expect(focus.locator('[data-hub-track] li')).toHaveCount(5);
-    await expect(focus.locator('[data-hub-track] [data-reached]')).toHaveCount(0);
+    await expect(page.locator('[data-wants-empty]')).toHaveText(copy.site.hub.wants.empty);
+    await expect(page.locator('[data-wants-empty]')).toBeVisible();
+    await expect(feed).toHaveCount(0);
+    await expect(page.locator('[data-hub] [data-request-steps], [data-hub] [data-hub-track]')).toHaveCount(0);
   });
 });

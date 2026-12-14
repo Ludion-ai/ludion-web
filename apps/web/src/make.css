@@ -1,0 +1,147 @@
+[data-studio] .make-page, [data-studio] .make-finish {
+  max-width: 1088px;
+  margin: clamp(32px, 6svh, 72px) auto 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr);
+  column-gap: clamp(28px, 4vw, 72px);
+  align-items: start;
+}
+.make-route {
+  padding: 40px 0;
+  position: sticky;
+  top: calc(var(--top-bar, 0px) + 24px);
+}
+.make-route [data-progress] {
+  font-size: var(--text-subhead);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-site-fg-2);
+  margin: 0 0 28px 12px;
+}
+.make-route li { color: var(--color-site-fg-3); }
+.make-route li > * {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 60px;
+  width: 100%;
+  text-align: left;
+  border-radius: var(--radius-card);
+  padding: 8px 12px;
+  font-size: var(--text-input);
+}
+/* 段の番号は、丸で囲まない（DESIGN005）。数字だけを細い字で */
+.make-route li span {
+  width: 20px;
+  flex: none;
+  font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
+}
+.make-route button:hover { color: var(--color-site-fg); background: var(--color-site-hover); }
+.make-route li[aria-current] { color: var(--color-site-fg); }
+.make-route li > * { position: relative; }
+.make-route li[aria-current] > *::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 2px;
+  height: 16px;
+  translate: 0 -50%;
+  background: var(--color-site-fg);
+}
+
+/* 書く所は板にしない。段の列と、細い縦の線で分ける */
+.make-page form {
+  padding: 40px 0 40px clamp(32px, 4vw, 64px);
+  border-left: var(--hairline);
+}
+.make-lead {
+  font-size: var(--text-input);
+  line-height: 1.65;
+  margin-top: 12px;
+  color: var(--color-site-fg-3);
+}
+.make-fields { --field-ground: var(--color-site-bg); margin-top: 36px; display: grid; gap: 28px; }
+.make-fields textarea { resize: vertical; min-height: 110px; line-height: 1.75; }
+.make-fields textarea, .make-fields input:not([type=radio]) {
+  border-color: var(--edge-strong);
+  border-radius: var(--radius-card);
+}
+.make-fields input[aria-invalid=true], .make-fields textarea[aria-invalid=true] { border-color: var(--color-site-fg); }
+.make-page :is([data-make-note],[data-kept],[data-bulk]) { line-height: 1.7; }
+.make-page [data-make-note] a { font-weight: 600; }
+.make-page [data-summary] > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: baseline;
+  gap: 12px;
+  border-bottom: var(--hairline);
+  padding-block: 6px;
+}
+.make-page [data-summary] dt { color: var(--color-site-fg-3); font-size: var(--text-meta); }
+.make-page [data-summary] dd { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.make-page [data-summary] dd span { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-input); }
+.make-page [data-summary] button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--color-site-fg-3);
+}
+.make-page [data-summary] button:hover { background: var(--color-site-hover); }
+.make-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.make-actions button[type=button] { padding-inline: 12px; color: var(--color-site-fg-3); }
+.make-actions button[type=submit] { margin-left: auto; }
+.make-page [data-sent] { grid-column: 2; padding-inline: 20px; }
+[data-studio] .make-finish { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.make-receipt {
+  min-width: 0;
+  padding: 40px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+}
+.make-receipt > :is(a,button):not(:first-of-type), .make-receipt button { color: var(--color-site-fg); margin-top: 4px; }
+.make-finish [data-sent] { margin-top: 0; border-top: 0; }
+@media (width < 1024px) {
+  [data-studio] .make-page, [data-studio] .make-finish {
+    margin-top: 0;
+    max-width: 660px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .make-route { position: static; display: flex; align-items: center; gap: 20px; padding-block: 14px; }
+  .make-route [data-progress] { margin: 0; font-size: var(--text-body); }
+  .make-route ol { flex: 1; display: flex; gap: 6px; }
+  .make-route li { flex: 1; }
+  .make-route li > * { min-height: 44px; font-size: 0; padding: 0; gap: 0; }
+  .make-route li span {
+    width: 100%;
+    height: 5px;
+    border: 0;
+    border-radius: var(--radius-chip);
+    background: var(--color-site-line-2);
+    font-size: 0;
+  }
+  .make-route li button span { background-color: var(--color-site-fg-3); }
+  .make-route li[aria-current] span { background-color: var(--color-site-fg); }
+  .make-route li[aria-current] > *::before { content: none; }
+  .make-route li button svg { display: none; }
+  .make-page form { padding: 20px 0; border-left: 0; }
+  .make-page h1 { font-size: var(--text-title); line-height: 1.42; }
+  .make-lead { font-size: var(--text-body); }
+  .make-fields { --field-ground: var(--color-site-bg); margin-top: 28px; gap: 24px; }
+  .make-fields :is(textarea,input:not([type=radio])) { width: 100%; max-width: none; }
+  .make-fields [data-summary] > div { grid-template-columns: 28% minmax(0, 1fr); padding-block: 4px; align-items: center; }
+  .make-fields [data-summary] dd span { font-size: var(--text-body); line-height: 1.45; }
+  .make-fields [data-summary] dt { font-size: var(--text-small); line-height: 1.45; }
+  [data-step=confirm] .make-fields { margin-top: 16px; }
+  [data-step=confirm] form { padding-top: 0; }
+  [data-step=confirm] [role=alert]:empty { min-height: 12px; }
+  .make-fields [data-summary] dd { gap: 4px; margin-top: 0; }
+  .make-fields fieldset label span { border-color: var(--color-site-fg-2); }
+  .make-actions button[type=submit] { min-width: 0; flex: 1; padding-inline: 20px; }
+  .make-page [data-sent] { grid-column: 1; margin-top: 24px; padding-inline: 0; }
+  .make-receipt { margin-top: 24px; padding: 24px 0 0; border-top: var(--hairline); }
+}

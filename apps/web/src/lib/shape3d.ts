@@ -1,10 +1,10 @@
 // 作られた物の、立体の形（DESIGN004）。設計の道具が出した形（glb）を、その場で描いて、回して見られるようにする。
-// - このファイルと three は、1件のページで形を見るときにだけ読む（components/ShapeViewer.tsx が import() する）。
+// - このファイルと three は、1件のページまたは「回して見る」で形を見るときにだけ読む（components/ShapeViewer.tsx が import() する）。
 // - 描くのは、動かしたときだけ（回す、開く、大きさが変わる）。止まっている間は描かない。devicePixelRatio は2まで。
 // - 形のファイルは自分のサイトから読む。外へはつながない。光は、コードで作る部屋（RoomEnvironment）。絵のファイルは使わない。
 // - 動きを減らす設定では、最初の回りこみも、開く動きの間も作らない（すぐにその形にする）。
 
-import { ACESFilmicToneMapping, Box3, BoxGeometry, Color, EdgesGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, type Object3D, PerspectiveCamera, PMREMGenerator, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, Box3, BoxGeometry, Color, DirectionalLight, EdgesGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, type Object3D, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
@@ -15,6 +15,8 @@ export interface ShapeOptions {
   markColor: string;
   /** 動きを減らす設定 */
   reduced: boolean;
+  /** 最初に、分解した状態で見せる */
+  exploded?: boolean;
   /** 部品を押した（部品でない所なら null） */
   onPick: (ref: string | null) => void;
 }
@@ -49,13 +51,21 @@ export async function openShape(canvas: HTMLCanvasElement, options: ShapeOptions
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.25;
+  renderer.toneMappingExposure = 0.94;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  // 陰影が変わるのは分解で位置が変わったときだけ。視点の回転には使い回す。
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
 
   const scene = new Scene();
   const pmrem = new PMREMGenerator(renderer);
-  const room = pmrem.fromScene(new RoomEnvironment(), 0.03);
+  const studio = new RoomEnvironment();
+  const room = pmrem.fromScene(studio, 0.03);
+  studio.dispose();
   scene.environment = room.texture;
-  const camera = new PerspectiveCamera(28, 1, 0.005, 5);
+  scene.environmentIntensity = 0.21;
+  const camera = new PerspectiveCamera(20, 1, 0.005, 5);
 
   let disposed = false;
   let gltf;
@@ -87,7 +97,7 @@ export async function openShape(canvas: HTMLCanvasElement, options: ShapeOptions
       pickable.push(child);
     } else if (named.kind === 'keycap' || named.kind === 'knob') pickable.push(child);
   }
-  const height = Math.max(closed.max.z - closed.min.z, 14);
+  const height = Math.max(closed.max.z - closed.min.z, 14) * 1.6;
   for (const child of root.children) {
     const named = nameOf(child);
     if (!named) continue;
@@ -113,6 +123,24 @@ export async function openShape(canvas: HTMLCanvasElement, options: ShapeOptions
   const closedHeight = closed.max.z - closed.min.z;
   const maxRise = Math.max(0, ...lifted.map((item) => item.rise));
 
+  // 箱の側面に長い影を作る主光と、背面をかすめる光。材質も形も元のまま。
+  const key = new DirectionalLight(0xffffff, 3.4);
+  key.position.set(-1, 1.25, -0.42);
+  key.castShadow = true;
+  const spanM = (footprint + closedHeight + maxRise) / 1000;
+  Object.assign(key.shadow.camera, { left: -spanM, right: spanM, top: spanM, bottom: -spanM, near: 0.6, far: 2.6 });
+  key.shadow.camera.updateProjectionMatrix();
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.bias = -0.00013;
+  key.shadow.normalBias = 0.00024;
+  key.shadow.radius = 1.5;
+  const rim = new DirectionalLight(0xe6edff, 2.3);
+  rim.position.set(1.5, 0.3, -1);
+  scene.add(key, rim);
+  gltf.scene.traverse((object) => {
+    if (object instanceof Mesh) object.castShadow = object.receiveShadow = true;
+  });
+
   // 真ん中に置く。根の外の座標（m、Y が上）で、箱の中心を原点へ
   const pivot = new Group();
   scene.add(pivot);
@@ -124,12 +152,12 @@ export async function openShape(canvas: HTMLCanvasElement, options: ShapeOptions
   let across = START.across;
   let down = START.down;
   let zoomBy = 1;
-  let open = 0;
-  let openTarget = 0;
+  let open = options.exploded ? 1 : 0;
+  let openTarget = open;
   let frame = 0;
-  let intro = options.reduced ? 0 : 1;
+  let intro = options.reduced || options.exploded ? 0 : 1;
   // 最初の回りこみを作ったか（試験が見る）
-  canvas.dataset.intro = options.reduced ? 'none' : 'played';
+  canvas.dataset.intro = intro ? 'played' : 'none';
   let last = 0;
   let moving = false;
 
@@ -139,12 +167,14 @@ export async function openShape(canvas: HTMLCanvasElement, options: ShapeOptions
     const radius = Math.hypot(footprint, (closedHeight + maxRise * open) / 2) / 1000;
     const tall = (camera.fov * Math.PI) / 360;
     const wide = Math.atan(Math.tan(tall) * camera.aspect);
-    const distance = (radius / Math.sin(Math.min(tall, wide))) * 1.04 * zoomBy;
+    const distance = (radius / Math.sin(Math.min(tall, wide))) * (options.exploded ? 0.98 : 1.04) * zoomBy;
     // 最初の回りこみ：終わりへ向けて、ゆっくり止まる
     const a = ((across - intro * intro * 46) * Math.PI) / 180;
     const d = (down * Math.PI) / 180;
     camera.position.set(Math.sin(a) * Math.sin(d) * distance, lift + Math.cos(d) * distance, Math.cos(a) * Math.sin(d) * distance);
     camera.lookAt(0, lift, 0);
+    // 展示では撮影した設計画に角度を合わせる。部品を調べる画面は水平のまま。
+    if (options.exploded) camera.rotateZ(((-9 - 13 * open) * Math.PI) / 180);
     for (const item of lifted) item.object.position.z = item.base + item.rise * open;
     marks.position.z = markRise * open;
     canvas.dataset.turn = String(Math.round(across));
@@ -163,6 +193,7 @@ export async function openShape(canvas: HTMLCanvasElement, options: ShapeOptions
       more = intro > 0;
     }
     if (open !== openTarget) {
+      renderer.shadowMap.needsUpdate = true;
       const next = options.reduced ? openTarget : open + (openTarget - open) * (1 - Math.exp(-passed / 120));
       open = Math.abs(openTarget - next) < 0.004 ? openTarget : next;
       more = more || open !== openTarget;
@@ -337,6 +368,7 @@ export async function openShape(canvas: HTMLCanvasElement, options: ShapeOptions
         mesh.geometry.dispose();
         for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) material.dispose();
       });
+      key.shadow.dispose();
       markFill.dispose();
       markEdge.dispose();
       room.dispose();

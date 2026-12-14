@@ -914,6 +914,8 @@ ${code}
     },
     /** AI につなぐ（MCP001「3」）。コマンドと URL は画面の部品（AccountAiConnect.tsx）に置く */
     aiConnect: {
+      /** 設定の左の列の短い名前 */
+      short: 'AI',
       heading: 'AI につなぐ',
       intro: 'AI で作ったものが、あなたの置き場に「自分だけ」で自動で残ります。つなぐのは最初の1回だけです。公開は、今までどおりこの画面から自分でします。',
       urlLabel: 'つなぐ先',
@@ -1096,7 +1098,7 @@ ${code}
       lead: 'あなたのための電子の道具を、AI が設計し、1個から作って届けます。',
       start: '作りはじめる',
       /** 入口とハブの、書きこむ所。書いた物は「作る」の最初の段へ持っていく */
-      composer: { label: '欲しい物', placeholder: '何が、欲しいですか？' },
+      composer: { label: '欲しい物', placeholder: '欲しい道具を、あなたの言葉で' },
       steps: [
         { title: '言う。', body: '欲しい物を、あなたの言葉で書きます。図面も、部品の名前も要りません。' },
         { title: 'AI が設計する。', body: '回路から外の形まで。あなたのための1個を、AI が形にします。' },
@@ -1134,16 +1136,34 @@ ${code}
       },
     },
     /** ログインした人の場所（ハブ。DESIGN002）。文は作る側の案で、CEO が直す */
+    studio: {
+      signIn: 'ログイン',
+      devices: '端末',
+      stages: { want: '欲しい物', now: '今の使い方', price: '予算と連絡先', confirm: '確認' },
+      edit: (field: string) => `${field}を直す`,
+      review: '確認に戻る',
+      outside: '組んだときの外寸',
+      outsideHint: '立体上の幅、奥行き、高さ。キーやつまみを含みます。',
+      board: '基板を見る',
+      cancelFailed: '取り消せませんでした。もう一度お試しください。',
+      activity: '起きたこと',
+      notice: '返事あり',
+      begin: '何を作りますか？',
+      accepting: 'いまは、欲しい物を聞いています。設計と製造は準備中です。',
+      inspect: '回して見る',
+      returnToImage: '絵に戻す',
+      turn: '引くと回ります。つまみで中を開けます。',
+      details: '設計を見る',
+    },
     hub: {
       pageTitle: 'ホーム · Ludion',
       hello: (name: string | null) => (name ? `こんにちは、${name}さん。` : 'こんにちは。'),
       title: ['次は、', '何を作りますか？'],
-      /** ハブ（DESIGN004）。いちばん新しい物と、本人に起きたこと */
+      /** ハブ（DESIGN004）。頼んだ物と、知らせ（DESIGN005） */
       allShort: 'すべて見る',
       focus: { title: 'いちばん新しい物', open: '中身を見る', replied: 'Ludion から、返事が届いています。', noReply: 'まだ、返事はありません。', preview: '伝えると、ここに進み具合が出ます。' },
       feed: {
-        title: '起きたこと',
-        sent: (want: string) => `「${want}」を伝えました。`,
+        title: '知らせ',
         status: (want: string, status: string) => `「${want}」が「${status}」になりました。`,
         reply: (want: string) => `「${want}」に、Ludion から返事が届きました。`,
         empty: 'まだ、何も起きていません。欲しい物を伝えると、ここに出ます。',
@@ -1283,7 +1303,7 @@ ${code}
         want: { title: ['何が、', '欲しいですか？'], lead: '店にない物でかまいません。あなたの言葉で書いてください。' },
         now: { title: ['今は、', 'どうしていますか？'], lead: '近いものを1つ選んでください。選ばなくても進めます。' },
         price: { title: ['いくらなら、', '払えますか？'], lead: 'だいたいでかまいません。空のままでも進めます。' },
-        confirm: { title: ['これで、', '伝えます。'], lead: '直すときは「戻る」で戻れます。' },
+        confirm: { title: ['これで、', '伝えます。'], lead: '鉛筆の印から、一つずつ直せます。' },
       },
       progress: (step: number, total: number) => `${step} / ${total}`,
       next: '次へ',

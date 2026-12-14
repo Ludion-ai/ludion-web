@@ -1,0 +1,177 @@
+/* 入口。書く面にはものを置かず、一段下がって、実際の設計を操作する。 */
+[data-landing] {
+  margin-inline: calc(-1 * var(--inset));
+  --gutter: max(24px, (100% - 1184px) / 2);
+  --on-glass: var(--color-site-stage-fg);
+}
+.entry-hero, .entry-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  background: var(--color-site-stage) url("/site/studio/ink.webp") center 57% / cover;
+  color: var(--on-glass);
+  isolation: isolate;
+  position: relative;
+  padding-inline: var(--inset);
+}
+.entry-hero::before, .entry-status::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse at 50% 52%, color-mix(in srgb, var(--color-site-stage) 82%, transparent) 4%, color-mix(in srgb, var(--color-site-stage) 57%, transparent) 49%, transparent 77%);
+}
+.entry-hero {
+  padding-block: 136px 68px;
+  min-height: clamp(616px, 74svh, 904px);
+}
+.entry-hero h1 {
+  font-size: var(--text-display);
+  font-weight: 400;
+  line-height: 1.16;
+  text-wrap: balance;
+}
+:lang(en).entry-hero h1 { letter-spacing: var(--tracking-title); }
+.entry-lead {
+  margin-block: 24px 40px;
+  color: var(--color-site-stage-fg);
+  font-size: var(--text-subhead);
+  line-height: 1.75;
+  max-width: 39em;
+  text-wrap: balance;
+}
+[data-landing] .studio-composer {
+  max-width: 664px;
+  background: color-mix(in srgb, var(--color-site-stage) 52%, transparent);
+  border-color: color-mix(in srgb, var(--color-site-bg) 36%, transparent);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--color-site-bg) 24%, transparent), var(--shadow-glass-light);
+  outline-color: var(--on-glass);
+}
+[data-landing] .studio-hint { color: var(--color-site-stage-fg-2); }
+.entry-work {
+  margin-inline: var(--gutter);
+  padding-block: 120px 128px;
+}
+/* 入口の大きな1つ：箱に入れない（DESIGN005。12/15 の CEO の「カード形式多過ぎ」）。白い地に、物と影だけ */
+.entry-work .exhibit {
+  background: none;
+  border-radius: 0;
+  padding: 0;
+  color: var(--color-site-fg);
+}
+.entry-work .exhibit-scene img {
+  filter: drop-shadow(0 28px 20px color-mix(in srgb, var(--color-site-fg) 16%, transparent));
+}
+.entry-work .exhibit [data-render-note], .entry-work .exhibit-scene [data-shape] [role=status] { color: var(--color-site-fg-3); }
+/* 箱がないので、題と断りの文は、ほかの段と同じ左の線に揃える */
+.entry-work .showcase-title { margin: 0 0 32px; }
+.entry-work .exhibit [data-render-note] { left: 0; bottom: 0; }
+.entry-work .exhibit .studio-chip {
+  background-color: var(--color-site-fg);
+  color: var(--color-site-bg);
+}
+.entry-work .exhibit [data-shape-controls] { box-shadow: var(--shadow-float); }
+.entry-work .exhibit :is(button,a):focus-visible { outline-color: var(--color-site-fg); }
+.entry-work .exhibit:has([data-shape])::before { background: color-mix(in srgb, var(--color-site-bg) 48%, transparent); }
+.entry-examples {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-block: 96px 0;
+  gap: 40px;
+}
+.entry-examples a {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  font-size: var(--text-subhead);
+  border-radius: var(--radius-card);
+  gap: 12px;
+  padding: 20px 28px;
+}
+.entry-examples img { width: 220px; grid-column: 1 / -1; justify-self: center; }
+.entry-work [data-shelf] { margin: 112px 0 0; }
+.entry-steps { background-color: var(--color-site-bg); }
+.entry-steps ol {
+  margin-inline: var(--gutter);
+  padding-block: 128px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.entry-steps li { padding-inline: 32px; border-left: var(--hairline); }
+.entry-steps li:first-child { padding-left: 0; border-left: 0; }
+.entry-steps li:last-child { padding-right: 0; }
+.entry-steps h2, .entry-policy [data-limits] h2 {
+  font-weight: 400;
+  font-size: var(--text-hero-sm);
+  line-height: 1.28;
+  margin-block: 28px 16px;
+}
+.entry-steps p, .entry-policy p { color: var(--color-site-fg-3); line-height: 1.85; max-width: 30em; }
+.entry-policy {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 64px;
+  margin-inline: var(--gutter);
+  padding-block: 160px;
+}
+.entry-policy [data-freedom] h2, .entry-status h2 {
+  font-size: var(--text-display-sm);
+  line-height: 1.35;
+  font-weight: 400;
+  text-wrap: balance;
+}
+.entry-policy [data-limits] h2 { margin-top: 0; }
+.entry-policy ol { margin-block: 32px; }
+.entry-policy li {
+  display: flex;
+  gap: 24px;
+  align-items: baseline;
+  padding-block: 18px;
+  border-bottom: var(--hairline);
+  font-size: var(--text-subhead);
+}
+.entry-policy li span { color: var(--color-site-fg-3); font-size: var(--text-body); }
+.entry-status { padding-block: 136px; }
+
+@media (width < 1024px) {
+  [data-landing] { --gutter: max(24px, (100% - 680px) / 2); }
+  .entry-hero {
+    min-height: clamp(540px, 71svh, 740px);
+    padding-block: 116px 56px;
+    background-position: 62% 68%;
+  }
+  .entry-hero h1 { font-size: var(--text-hero); line-height: 1.22; }
+  .entry-lead { font-size: var(--text-input); margin-block: 22px 32px; }
+  .entry-work { padding-block: 64px 72px; }
+  .entry-work .exhibit::before { background: linear-gradient(transparent 25%, var(--color-site-bg) 78%); }
+  .entry-examples { display: block; margin-block: 48px 0; }
+  .entry-examples li + li { border-top: var(--hairline); }
+  .entry-examples a { grid-template-columns: 92px minmax(0, 1fr) 20px; font-size: var(--text-input); padding: 12px 0; }
+  .entry-examples img { width: 92px; grid-column: 1; }
+  .entry-steps ol, .entry-policy { display: block; padding-block: 88px; }
+  .entry-steps li { border-left: 0; padding: 0; }
+  .entry-steps li + li { margin-top: 48px; }
+  .entry-steps [data-reveal] {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: baseline;
+  }
+  .entry-steps p { grid-column: 2; }
+  .entry-steps h2, .entry-policy [data-limits] h2 { font-size: var(--text-title); margin-block: 0 10px; }
+  .entry-policy [data-freedom] h2, .entry-status h2 { font-size: var(--text-hero-sm); }
+  .entry-policy [data-freedom] { margin-bottom: 72px; }
+  .entry-policy ol { margin-block: 12px 24px; }
+  .entry-policy li { font-size: var(--text-input); }
+  .entry-status { padding-block: 96px; }
+}
+@media (width < 600px) {
+  .entry-hero h1 { font-size: var(--text-display-sm); }
+  .entry-hero h1:lang(ja) { max-width: 7em; }
+  .entry-lead { max-width: 21em; text-wrap: pretty; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-studio]:has([data-landing]) [data-bar], [data-landing] .studio-composer { background: var(--color-site-stage); }
+}

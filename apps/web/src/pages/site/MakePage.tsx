@@ -1,3 +1,4 @@
+import { ArrowRight, Check, Pencil } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { FIELD, HINT, LABEL, OPTIONAL, PRIMARY_BUTTON, lengthOf, parsePrice } from '../../components/WantForm';
@@ -28,6 +29,8 @@ export function MakePage() {
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const [step, setStep] = useState<Step | 'done'>('want');
+  // 確認から一つの段だけ直す場合も、その段の検証を通ってから確認へ戻る。
+  const [reviewing, setReviewing] = useState(false);
   const [want, setWant] = useState('');
   const [why, setWhy] = useState('');
   const [nowDoing, setNowDoing] = useState<NowDoing | ''>('');
@@ -51,13 +54,22 @@ export function MakePage() {
   }, []);
   // 画面が替わったら、題へフォーカスを移す（読み上げが、次に聞くことから始まるように）
   useEffect(() => {
-    if (moved.current) heading.current?.focus();
+    if (moved.current) {
+      heading.current?.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
   }, [step]);
 
   const go = (next: Step | 'done') => {
     moved.current = true;
     setProblem(null);
+    if (next === 'confirm' || next === 'done') setReviewing(false);
     setStep(next);
+  };
+
+  const edit = (next: Step) => {
+    setReviewing(step === 'confirm');
+    go(next);
   };
 
   const wanted = want.trim();
@@ -90,11 +102,11 @@ export function MakePage() {
     if (busy || step === 'done') return;
     if (step === 'want') {
       if (wanted === '' || lengthOf(wanted) > WANT_LIMITS_TEXT.want) return setProblem('want');
-      return go('now');
+      return go(reviewing ? 'confirm' : 'now');
     }
     if (step === 'now') {
       if (lengthOf(reason) > WANT_LIMITS_TEXT.why) return setProblem('why');
-      return go('price');
+      return go(reviewing ? 'confirm' : 'price');
     }
     if (step === 'price') {
       if (priceYen === 'invalid') return setProblem('price');
@@ -105,8 +117,8 @@ export function MakePage() {
   };
 
   const record = sent.length > 0 && (step === 'want' || step === 'done') && (
-    <section data-sent className="mx-auto mt-24 max-w-[560px] border-t border-site-line pt-10 text-left md:mt-32">
-      <h2 className="text-subhead font-bold text-site-fg">{text.sent.heading}</h2>
+    <section data-sent className="mt-12 border-t border-site-line-2 pt-8 text-left">
+      <h2 className="text-body font-semibold text-site-fg">{text.sent.heading}</h2>
       <p className="mt-2 text-small text-site-fg-2">{text.sent.note}</p>
       <ul className="mt-6 flex flex-col gap-6">
         {sent.map((item, index) => (
@@ -134,15 +146,16 @@ export function MakePage() {
 
   if (step === 'done') {
     return (
-      <div data-make data-step="done" className="mx-auto max-w-[980px]">
-        <section className="flex flex-col items-center pt-16 text-center md:pt-32">
-          <h1 ref={heading} tabIndex={-1} className="text-display-sm font-bold text-site-fg outline-none md:text-hero xl:text-display">
+      <div data-make data-work data-step="done" className="make-finish">
+        <section className="make-receipt">
+          <h1 ref={heading} tabIndex={-1} className="text-hero-sm outline-none lg:text-display-sm">
             <span role="status">{form.thanks}</span>
           </h1>
-          <p className="mt-6 max-w-[620px] text-subhead text-site-fg-2 md:mt-10 md:text-lead">{text.done.lead}</p>
-          <Link to="/products" reloadDocument className={`${PRIMARY_BUTTON} mt-10 md:mt-14`}>
-            {text.done.seeProducts}
+          <p className="make-lead">{text.done.lead}</p>
+          <Link to={user ? '/requests' : '/products'} reloadDocument className={`${PRIMARY_BUTTON} mt-8`}>
+            {user ? copy.site.nav.requests : text.done.seeProducts}
           </Link>
+          {user && <Link to="/products" reloadDocument className={TEXT_LINK}>{text.done.seeProducts}</Link>}
           <button type="button" onClick={() => go('want')} className={`${TEXT_LINK} mt-3`}>
             {text.again}
           </button>
@@ -153,26 +166,44 @@ export function MakePage() {
   }
 
   const index = STEPS.indexOf(step);
-  const summary: [string, string][] = [
-    [form.want, wanted],
-    [form.nowDoing, nowDoing === '' ? text.none : form.nowDoingOptions[nowDoing]],
-    [form.why, reason === '' ? text.none : reason],
-    [form.price, priceYen === null || priceYen === 'invalid' ? text.none : copy.wants.yen(priceYen)],
-    [form.x, xHandle === '' ? text.none : `@${xHandle}`],
+  const stages = copy.site.studio.stages;
+  const summary: [string, string, Step][] = [
+    [form.want, wanted, 'want'],
+    [form.nowDoing, nowDoing === '' ? text.none : form.nowDoingOptions[nowDoing], 'now'],
+    [form.why, reason === '' ? text.none : reason, 'now'],
+    [form.price, priceYen === null || priceYen === 'invalid' ? text.none : copy.wants.yen(priceYen), 'price'],
+    [form.x, xHandle === '' ? text.none : `@${xHandle}`, 'price'],
   ];
 
   return (
-    <div data-make data-step={step} className="mx-auto max-w-[980px]">
-      <form onSubmit={onSubmit} noValidate className="flex flex-col items-center pt-12 text-center md:pt-24">
-        <p data-progress className="text-body font-semibold text-site-fg-2">
-          {text.progress(index + 1, STEPS.length)}
-        </p>
-        <h1 ref={heading} tabIndex={-1} className="mt-4 text-display-sm font-bold text-site-fg outline-none md:mt-6 md:text-hero xl:text-display">
+    <div data-make data-work data-step={step} className="make-page">
+      <div className="make-route">
+        <p data-progress>{text.progress(index + 1, STEPS.length)}</p>
+        <ol aria-label={copy.site.nav.make}>
+          {STEPS.map((key, position) => (
+            <li key={key} aria-current={step === key ? 'step' : undefined}>
+              {position < index ? (
+                <button type="button" disabled={busy} onClick={() => edit(key)} aria-label={`${text.progress(position + 1, STEPS.length)} ${copy.site.studio.edit(stages[key])}`}>
+                  <span><Check aria-hidden="true" size={16} /></span>
+                  {stages[key]}
+                </button>
+              ) : (
+                <div>
+                  <span aria-hidden="true">{position + 1}</span>
+                  {stages[key]}
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      </div>
+      <form onSubmit={onSubmit} noValidate>
+        <h1 ref={heading} tabIndex={-1} className="text-hero-sm outline-none lg:text-display-sm">
           <Phrases phrases={text.steps[step].title} />
         </h1>
-        <p className="mt-6 max-w-[620px] text-subhead text-site-fg-2 md:mt-10 md:text-lead">{text.steps[step].lead}</p>
+        <p className="make-lead">{text.steps[step].lead}</p>
 
-        <div className="mt-10 flex w-full max-w-[560px] flex-col gap-8 text-left md:mt-16">
+        <div className="make-fields">
           {step === 'want' && (
             <div>
               <label htmlFor={`${id}-want`} className={LABEL}>
@@ -189,7 +220,7 @@ export function MakePage() {
             <>
               <fieldset>
                 <legend className="sr-only">{form.nowDoing}</legend>
-                <div className="flex flex-wrap justify-center gap-2">
+                <div className="flex flex-wrap gap-2">
                   {NOW_DOING.map((value) => (
                     <label key={value} className="relative inline-flex">
                       <input
@@ -265,30 +296,24 @@ export function MakePage() {
           )}
 
           {step === 'confirm' && (
-            <dl data-summary className="flex flex-col gap-6 border-y border-site-line py-8">
-              {summary.map(([label, value]) => (
+            <dl data-summary>
+              {summary.map(([label, value, target]) => (
                 <div key={label}>
-                  <dt className="text-small font-semibold text-site-fg-2">{label}</dt>
-                  <dd className="mt-1 text-input whitespace-pre-wrap wrap-anywhere text-site-fg">{value}</dd>
+                  <dt className="text-small text-site-fg-2">{label}</dt>
+                  <dd>
+                    <span>{value}</span>
+                    <button type="button" disabled={busy} aria-label={copy.site.studio.edit(label)} title={copy.site.studio.edit(label)} onClick={() => edit(target)}>
+                      <Pencil size={16} aria-hidden="true" />
+                    </button>
+                  </dd>
                 </div>
               ))}
             </dl>
           )}
         </div>
 
-        <p role="alert" className="mt-6 min-h-5 text-center text-body font-semibold text-site-fg">
-          {problem && form.errors[problem]}
-        </p>
-        <button type="submit" disabled={busy} className={`${PRIMARY_BUTTON} mt-4`}>
-          {step === 'confirm' ? (busy ? form.sending : form.submit) : text.next}
-        </button>
-        {index > 0 && (
-          <button type="button" disabled={busy} onClick={() => go(STEPS[index - 1])} className={`${TEXT_LINK} mt-3`}>
-            {text.back}
-          </button>
-        )}
         {(step === 'want' || step === 'confirm') && (
-          <p data-make-note className="mt-8 max-w-[560px] text-center text-small text-site-fg-2">
+          <p data-make-note className="mt-5 text-small text-site-fg-3">
             {text.note}{' '}
             {step === 'confirm' && (
               <>
@@ -301,11 +326,25 @@ export function MakePage() {
           </p>
         )}
         {/* ログインしている人の物は、その人のアカウントに結ぶ（DESIGN002）。送る前に言う */}
-        {user && (
-          <p data-kept className="mt-3 max-w-[560px] text-center text-small text-site-fg-2">
+        {user && step !== 'confirm' && (
+          <p data-kept className="mt-2 text-small text-site-fg-3">
             {text.kept}
           </p>
         )}
+        <p role="alert" className="mt-2 min-h-5 text-body font-semibold">
+          {problem && form.errors[problem]}
+        </p>
+        <div className="make-actions">
+          {index > 0 && !reviewing && (
+            <button type="button" disabled={busy} onClick={() => go(STEPS[index - 1])} className={TEXT_LINK}>
+              {text.back}
+            </button>
+          )}
+          <button type="submit" disabled={busy} className={PRIMARY_BUTTON}>
+            {step === 'confirm' ? (busy ? form.sending : form.submit) : reviewing ? copy.site.studio.review : text.next}
+            <ArrowRight aria-hidden="true" size={18} />
+          </button>
+        </div>
       </form>
       {record}
     </div>

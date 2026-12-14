@@ -152,7 +152,9 @@ test.describe('道とキャッシュ', () => {
     const hub = page.locator('[data-hub]');
     await expect(hub.locator('[data-hello]')).toContainText(SOON_PEOPLE.member.handle);
     await expect(hub.locator('[data-wants-empty]')).toHaveText(copy.site.hub.wants.empty);
-    await expect(page.locator('[data-account-slot]').getByRole('link')).toHaveAttribute('href', '/account');
+    // この幅（1280）でログインした人は、上の帯の代わりに左の列。本人への道は、列のいちばん下（DESIGN005）
+    await expect(page.locator('[data-rail-foot] a[href="/account"]')).toBeVisible();
+    await expect(page.locator('[data-rail-foot] a[href="/account"]')).toContainText(SOON_PEOPLE.member.handle);
     // 「作る」では、送る前に、ホームに出ることを言う
     await page.goto('/make');
     await expect(page.locator('[data-kept]')).toHaveText(copy.site.make.kept);
@@ -174,12 +176,13 @@ test.describe('道とキャッシュ', () => {
     // ほかの人の物、数、届く日は出さない
     await expect(hub.locator('[data-wants]')).not.toContainText(/\d+\s*(?:人|件)/);
 
-    // 起きたこと：伝えたことが、本人の記録から出る
-    await expect(hub.locator('[data-event]')).toHaveCount(1);
-    await expect(hub.locator('[data-event="sent"]')).toContainText(copy.site.hub.feed.sent(said));
+    // 知らせ：伝えただけでは、知らせは出ない。伝えた物は、左の列にある（DESIGN005）
+    await expect(hub.locator('[data-hub-feed]')).toHaveCount(0);
 
     // 取り消す：行から1件のページへ行き、一度たずねてから消す（取り消しは、1件のページでする。DESIGN004）
-    await item.locator('[data-want-open]').click();
+    // この幅（1280）は PC の形なので、頼んだ物の行は左の列にある（DESIGN005）
+    await expect(page.locator('[data-rail-wants] a')).toHaveText([said]);
+    await page.locator('[data-rail-wants] a').click();
     await expect(page).toHaveURL(/\/requests\/[0-9a-f]{32}$/);
     const detail = page.locator('[data-request-detail]');
     await detail.locator('[data-request-cancel]').click();
@@ -192,7 +195,8 @@ test.describe('道とキャッシュ', () => {
     await expect(page.locator('[data-wants-empty]')).toBeVisible();
     await page.goto('/home');
     await expect(hub.locator('[data-wants-empty]')).toBeVisible();
-    await expect(hub.locator('[data-feed-empty]')).toBeVisible();
+    // 知らせがない人には、空の履歴を描かない（DESIGN005）
+    await expect(hub.locator('[data-hub-feed]')).toHaveCount(0);
     expect(d1(`SELECT id FROM wants WHERE want = ${quote(said)}`)).toEqual([]);
   });
 });
@@ -302,7 +306,7 @@ test.describe('頼んだ物の持ち主', () => {
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     const { wants } = (await response.json()) as { wants: Record<string, unknown>[] };
     expect(wants).toHaveLength(1);
-    // 日は、ハブの「起きたこと」のため（DESIGN004）。なぜ、値段、X のハンドル、返事の文は、1件の口でだけ返す
+    // 日は、ハブの「知らせ」のため（DESIGN004）。なぜ、値段、X のハンドル、返事の文は、1件の口でだけ返す
     expect(Object.keys(wants[0]).sort()).toEqual(['created_day', 'id', 'reply_day', 'status', 'status_day', 'want']);
     expect(wants[0]).toMatchObject({ want: mine, status: 'received', status_day: null, reply_day: null });
     expect(JSON.stringify(wants)).not.toContain(theirs);

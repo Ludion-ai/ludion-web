@@ -1,0 +1,61 @@
+.shelf-empty {
+  padding-block: clamp(40px, 8vw, 96px);
+  margin-block: 28px;
+  border-block: var(--hairline);
+}
+.shelf-empty h2 {
+  font-size: var(--text-hero-sm);
+  line-height: 1.35;
+  font-weight: 400;
+}
+.shelf-empty p { font-size: var(--text-input); color: var(--color-site-fg-3); margin-block: 16px 32px; }
+.shelf [data-not-yet] { margin-top: 24px; font-size: var(--text-body); color: var(--color-site-fg-3); line-height: 1.7; }
+.shelf-items {
+  margin-top: 28px;
+  border-block: var(--hairline);
+}
+.shelf-items li + li { border-top: var(--hairline); }
+.shelf-items a {
+  display: grid;
+  align-items: center;
+  min-height: 104px;
+  padding-block: 32px;
+  grid-template-columns: minmax(0, 1fr) auto 24px;
+  gap: clamp(16px, 3vw, 48px);
+}
+.shelf-detail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(32px, 6vw, 112px);
+}
+.shelf-detail [data-want] { padding: 8px 0 8px clamp(32px, 4vw, 64px); border-left: var(--hairline); }
+.shelf-detail form { margin-top: 28px; gap: 24px; }
+/* 入力の欄は、作るとアカウントと同じ白い地に細い線（灰色に塗った箱にしない。DESIGN005）。準備中のページの欄は変えない */
+.shelf-detail [data-want] { --field-ground: var(--color-site-bg); }
+.shelf-detail [data-want] :is(textarea, input:not([type=radio])) { border-color: var(--edge-strong); border-radius: var(--radius-card); }
+.shelf-detail [data-want] :is(textarea, input)[aria-invalid=true] { border-color: var(--color-site-fg); }
+/* 送るボタンと断りの文は、欄と同じ左に揃える */
+.shelf-detail form > :last-child { align-items: flex-start; }
+.shelf-detail form > :last-child > p { justify-content: flex-start; text-align: left; }
+.shelf-detail [data-not-yet] { margin-top: 24px; font-size: var(--text-body); color: var(--color-site-fg-3); }
+.shelf-story { display: grid; gap: 20px; padding-top: 24px; margin-top: 24px; border-top: var(--hairline); line-height: 1.8; }
+@media (width < 1024px) {
+  [data-studio] :is(.shelf,.shelf-detail) { max-width: 680px; padding-top: 20px; }
+  .shelf-empty, .shelf-items { margin-inline: calc(-1 * var(--inset)); padding-inline: var(--inset); }
+  .shelf-detail [data-want] { padding: 0; border-left: 0; border-top: var(--hairline); }
+  .shelf-empty h2 { font-size: var(--text-title); }
+  .shelf-empty p { font-size: var(--text-body); }
+  .shelf-items a { grid-template-columns: minmax(0, 1fr) 24px; gap: 4px 8px; padding-block: 22px; min-height: 80px; }
+  .shelf-items svg { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .shelf-items [data-price] { grid-column: 1; }
+  .shelf-detail { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .shelf-story { margin-top: 16px; padding-top: 16px; }
+  .shelf-detail [data-not-yet] { margin-top: 16px; }
+  .shelf-detail [data-want] { padding-block: 22px; }
+  .shelf-detail form { gap: 14px; margin-top: 16px; }
+  .shelf-detail [name="want"] { height: 100px; }
+  .shelf-detail form > :last-child { margin-top: 0; gap: 8px; }
+  .shelf-detail form button[type="submit"] { width: 100%; }
+  .shelf-description h1 { margin-top: 8px; font-size: var(--text-title); }
+}

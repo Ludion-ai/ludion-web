@@ -1,0 +1,216 @@
+.design-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.design-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 40px;
+  border-block: var(--hairline);
+}
+[data-made-card] {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  min-width: 0;
+  padding: 32px clamp(16px, 1.8vw, 32px) 28px;
+}
+[data-made-card]:first-child { padding-left: 0; }
+[data-made-card]:last-child { padding-right: 0; }
+.design-object {
+  display: grid;
+  align-content: start;
+  border-radius: var(--radius-key);
+}
+.design-object > span {
+  display: grid;
+  place-items: center;
+  padding-block: 16px;
+  /* 列の幅が少し違っても、題の高さが揃うように、絵の場所は高さで決める */
+  height: clamp(220px, 21vw, 300px);
+  background: radial-gradient(ellipse closest-side, var(--color-site-field), transparent);
+}
+.design-object img { max-height: 100%; object-fit: contain; }
+.design-object img {
+  width: 94%;
+  filter: drop-shadow(0 18px 14px color-mix(in srgb, var(--color-site-fg) 14%, transparent));
+}
+.design-object h2 {
+  font-size: var(--text-subhead);
+  line-height: 1.4;
+  font-weight: 400;
+  text-wrap: balance;
+}
+/* 矢印は名前のすぐ後ろ（名前が2行になっても、右の端へ離れない） */
+.design-object h2 svg { display: inline-block; margin-left: 6px; vertical-align: -2px; }
+[data-made-facts] {
+  margin-block: 24px 12px;
+  font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
+}
+[data-made-facts] > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  border-block: var(--hairline);
+  padding-block: 14px;
+}
+[data-made-facts] > div + div { border-top: 0; }
+[data-made-facts] dt { color: var(--color-site-fg-3); }
+[data-made-facts] dd { white-space: nowrap; }
+[data-made-card] .studio-more { justify-self: start; }
+@media (width < 1024px) {
+  .design-switch {
+    display: grid;
+    gap: 20px;
+    padding-top: 12px;
+  }
+  .design-switch [role=tab] { padding-inline: 12px; }
+  .design-grid {
+    display: block;
+    margin: 16px calc(-1 * var(--inset)) 0;
+    padding-inline: var(--inset);
+  }
+  [data-made-card] {
+    grid-template-rows: auto auto auto;
+    grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+    align-content: center;
+    column-gap: clamp(16px, 5vw, 48px);
+    border-right: 0;
+    border-bottom: var(--hairline);
+    padding: 24px 0 16px;
+    position: relative;
+  }
+  [data-made-card]:last-child { border-bottom: 0; }
+  .design-object { display: contents; }
+  .design-object > span {
+    grid-area: 1 / 1 / 4;
+    padding-block: 0;
+    height: auto;
+    justify-self: center;
+    align-self: center;
+    max-width: 208px;
+  }
+  .design-object img { width: 100%; }
+  .design-object h2 { font-size: var(--text-input); align-self: end; }
+  .design-object:focus-visible h2 { outline: 2px solid var(--color-site-fg); outline-offset: 4px; }
+  [data-made-facts], [data-made-card] .studio-more { grid-column: 2; font-size: var(--text-meta); }
+  [data-made-facts] { margin-block: 10px 2px; }
+  [data-made-facts] > div { border: 0; padding-block: 3px; justify-content: start; gap: 0 8px; }
+  [data-made-card] .studio-more { align-self: start; }
+}
+
+/* 左の図と、右の実寸・部品は一つの作業。狭いときは、図の下で部品を送る。 */
+[data-made-item] { padding-top: 12px; }
+.design-bench { margin-top: 24px; }
+.design-bench aside {
+  min-width: 0;
+}
+/* 見る所の箱（data-made-stage）。PC は左の列で、上に残る。モバイルは上の帯のすぐ下に残る（背の低い画面では残さない。一覧を見る場所がなくなるため） */
+[data-made-stage] {
+  --height: clamp(320px, 52svh, 640px);
+  position: sticky;
+  top: calc(var(--top-bar, 0px) + 24px);
+  align-self: start;
+  min-width: 0;
+}
+/* 物を見る台。ページの中で、地の色の面はここだけ */
+[data-made-stage] [data-shape-surface], [data-made-board] {
+  height: var(--height);
+  background: radial-gradient(ellipse at 50% 88%, var(--color-site-key) 0%, var(--color-site-field) 70%);
+}
+[data-made-cover], [data-made-stage] [data-shape-surface] > div {
+  height: 100%;
+}
+[data-made-cover] img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 4%;
+}
+[data-made-stage] [data-shape-controls] {
+  position: relative;
+  inset: auto;
+  margin: 12px auto 0;
+  padding: 5px 5px 5px 20px;
+  border-radius: var(--radius-chip);
+}
+[data-made-stage] [data-shape-controls] > div:first-child { min-width: 0; }
+[data-made-stage] [data-shape] [role=status], [data-made-board] + p {
+  min-height: 32px;
+  margin-top: 12px;
+  text-align: center;
+  font-size: var(--text-meta);
+  line-height: 18px;
+  text-wrap: pretty;
+}
+[data-made-stage] [data-selected-part] { color: var(--color-site-fg); }
+[data-made-size] dl { margin-top: 8px; }
+[data-made-size] dl > div { padding-block: 12px; border-bottom: var(--hairline); }
+[data-made-size] dd { font-size: var(--text-body); text-wrap: balance; }
+.design-parts { margin-top: 28px; }
+/* 線は行の幅（題と揃える）。押したときの地だけ、左右に少しはみ出す */
+.design-parts li { border-bottom: var(--hairline); }
+.design-parts li:has([aria-pressed=true]) { border-color: transparent; }
+.design-parts button { margin-inline: -12px; width: calc(100% + 24px); border-radius: var(--radius-card); }
+.other-image {
+  display: grid;
+  place-items: center;
+  padding-block: 8px;
+}
+.other-image img { width: min(82%, 200px); filter: drop-shadow(0 12px 10px color-mix(in srgb, var(--color-site-fg) 14%, transparent)); }
+@media (width >= 1024px) {
+  .design-bench { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); gap: clamp(28px, 3.2vw, 56px); }
+  .design-bench aside { padding-top: 4px; }
+  [data-made-stage] [data-shape-controls] { max-width: 642px; gap: 12px; }
+  [data-made-stage] [data-made-picture] { max-height: var(--height); }
+  [data-made-picture] img { max-height: var(--height); object-fit: contain; }
+  [data-made-stage] [data-made-picture] > div { height: 100%; }
+  [data-made-stage] [data-made-picture] img { height: 100%; }
+}
+@media (width < 1024px) {
+  .design-bench { margin-top: 16px; }
+  [data-made-item] h1 { font-size: var(--text-title); line-height: 1.35; }
+  [data-made-stage] {
+    --height: clamp(196px, 31svh, 384px);
+    z-index: 20;
+    top: var(--top-bar, 0px);
+    padding: 4px var(--inset) 0;
+    margin-inline: calc(-1 * var(--inset));
+    background-color: var(--color-site-field);
+  }
+  [data-made-stage] [role=tab] { padding-inline: 8px; }
+  #made-panel { margin-top: 12px; }
+  [data-made-stage] [data-shape] [role=status], [data-made-board] + p {
+    font-size: var(--text-small);
+    margin-top: 8px;
+    min-height: 32px;
+    padding-bottom: 8px;
+  }
+  [data-made-stage] [data-made-picture] { max-height: var(--height); }
+  [data-made-stage] [data-made-picture] img { max-height: var(--height); object-fit: contain; }
+  [data-made-stage] [data-made-views] button { max-width: 96px; }
+  [data-made-stage] [data-shape-controls] { background-color: var(--color-site-bg); }
+  [data-made-stage]:has([data-made-views]) { padding-bottom: 16px; }
+  .design-bench aside {
+    padding: 20px 0 0;
+  }
+  [data-made-size] dl { display: grid; gap: 8px; grid-template-columns: 1.5fr 1fr 1fr; }
+  [data-made-size] dl > div { display: grid; gap: 4px; border-bottom: 0; padding-block: 4px; }
+  [data-made-size] dl > div:first-child {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    border-bottom: var(--hairline);
+    padding-bottom: 12px;
+  }
+  .design-parts { margin-top: 20px; }
+  [data-made-others] ul { margin-inline: calc(-1 * var(--inset)); padding-inline: var(--inset); }
+}
+@media (width < 1024px) and (height < 700px), (width >= 1024px) and (height < 620px) {
+  [data-made-stage] { top: auto; position: relative; }
+}
