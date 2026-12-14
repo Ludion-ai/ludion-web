@@ -103,6 +103,8 @@ function InsideApp() {
         <Route path="products/:id" element={<ProductPage />} />
         <Route element={<SoonNarrow />}>
           <Route path="login" element={<LoginPage />} />
+          {/* 新しい登録（名前を決める画面）。Worker は live のときだけ通す（worker/siteMode.ts） */}
+          <Route path="signup" element={<SignupPage />} />
           <Route path="account" element={<AccountPage />} />
           <Route path="account/delete" element={<AccountDeletePage />} />
           <Route path="admin" element={<UnlessNotFound><OpsPage /></UnlessNotFound>} />

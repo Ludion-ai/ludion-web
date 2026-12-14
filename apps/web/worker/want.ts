@@ -51,7 +51,8 @@ want.post('/', async (c) => {
     .bind(randomHex(ID_BYTES), parsed.want, parsed.why, parsed.now_doing, parsed.price_yen, parsed.x_handle, parsed.lang, new Date().toISOString().slice(0, 10), owner)
     .run();
   // ほかの人の答えも、置いた行の番号も返さない。結んだかどうかだけ返す（画面が「ホームに出ます」と言うため）
-  return c.json({ ok: true, kept: owner !== null }, 201);
+  // 結んだときだけ、そのことを返す（結ばないときの答えは、今までと同じ形）
+  return c.json(owner === null ? { ok: true } : { ok: true, kept: true }, 201);
 });
 
 /** 本人が送った物。新しい順。ほかの人の物は、どの道でも返さない。 */

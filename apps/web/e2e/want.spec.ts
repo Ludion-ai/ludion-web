@@ -1,6 +1,7 @@
 // 欲しい物の欄（SOON001）。準備中のサーバー（playwright.config.ts の soon）で流す。
 // ここで確かめること：送れる。空と長すぎるものは 400。回数の制限は 429。
-// 表にメール、IP、UA、名前、users.id の列がない。出すときにエスケープする。一覧と CSV は運営だけ。
+// 表にメール、IP、UA、名前の列がない。出すときにエスケープする。一覧と CSV は運営だけ。
+// 送った人とのつながり（user_id。DESIGN002）は、中に入れる人がログインして送ったときだけ。本人の口と退会は wants.live.spec.ts
 
 import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -207,20 +208,22 @@ test.describe('持たないもの', () => {
   /** 列の名前を語に分けたもの。 */
   const FORBIDDEN = ['email', 'mail', 'ip', 'addr', 'address', 'ua', 'agent', 'name', 'user', 'users', 'account', 'session', 'time', 'at'];
 
-  test('表の列は、決めた8つだけ。メール、IP、UA、名前、users.id の列がない', () => {
+  test('表の列は、決めた10個だけ。メール、IP、UA、名前の列がない。人とのつながりは user_id の1つだけ', () => {
     const columns = d1<{ name: string }>('PRAGMA table_info(wants)').map((column) => column.name);
-    expect(columns).toEqual(['id', 'want', 'why', 'now_doing', 'price_yen', 'x_handle', 'lang', 'created_day']);
-    expect([...columns].sort()).toEqual([...WANT_COLUMNS].sort());
-    for (const column of columns) {
+    // user_id と status は 12/14 の CEO の決定で足した（migrations/0015。DESIGN002）
+    expect(columns).toEqual(['id', 'want', 'why', 'now_doing', 'price_yen', 'x_handle', 'lang', 'created_day', 'user_id', 'status']);
+    // 運営の一覧と CSV に出す列には、user_id がない
+    expect([...WANT_COLUMNS].sort()).toEqual(columns.filter((column) => column !== 'user_id').sort());
+    expect(WANT_COLUMNS).not.toContain('user_id');
+    for (const column of columns.filter((name) => name !== 'user_id')) {
       for (const word of column.split('_')) expect(FORBIDDEN, column).not.toContain(word);
     }
-    // ほかの表へのつながり（外部キー）もない
+    // ほかの表へのつながり（外部キー）はない（退会のときは、worker/account.ts が自分で消す）
     expect(d1('PRAGMA foreign_key_list(wants)')).toEqual([]);
-    const migration = readFileSync(join(WEB, 'migrations/0011_wants.sql'), 'utf8');
-    expect(migration).not.toMatch(/REFERENCES/i);
+    for (const file of ['migrations/0011_wants.sql', 'migrations/0015_want_owner.sql']) expect(readFileSync(join(WEB, file), 'utf8'), file).not.toMatch(/REFERENCES/i);
   });
 
-  test('IP と UA を置かない。ログインしていても、その人と結ばない', async () => {
+  test('IP と UA を置かない。準備中に、運営でない人がログインして送っても、その人と結ばない', async () => {
     const visitor = new Visitor();
     await loginAs(visitor, SOON_PEOPLE.member.login);
     const cookie = [...visitor.cookies].map(([name, value]) => `${name}=${value}`).join('; ');
@@ -232,6 +235,31 @@ test.describe('持たないもの', () => {
     expect(stored).toContain(want);
     for (const secret of [ip, agent, SOON_PEOPLE.member.handle, SOON_PEOPLE.member.login, `soon-user-${SOON_PEOPLE.member.handle}`]) expect(stored).not.toContain(secret);
     expect(JSON.stringify(d1(`SELECT * FROM quotas WHERE key LIKE 'want:%'`))).not.toContain(ip);
+    expect(rowsWith(want)[0]).toMatchObject({ user_id: null, status: 'received' });
+    // 自分の頼んだ物の口にも出ない
+    expect(((await (await visitor.fetch('/api/account/wants')).json()) as { wants: unknown[] }).wants).toEqual([]);
+  });
+
+  test('中に入れる人（準備中は運営）がログインして送った物にだけ、その人の id が付く。運営の一覧と CSV には出ない', async () => {
+    const visitor = await operator();
+    const cookie = [...visitor.cookies].map(([name, value]) => `${name}=${value}`).join('; ');
+    const want = mark('own');
+    const response = await send({ want }, { cookie });
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ ok: true, kept: true });
+    const [row] = rowsWith(want);
+    const [{ id }] = d1<{ id: string }>(`SELECT id FROM users WHERE handle = ${quote(SOON_PEOPLE.operator.handle)}`);
+    expect(row).toMatchObject({ user_id: id, status: 'received' });
+    const list = await (await visitor.fetch('/api/review/wants')).text();
+    expect(list).toContain(want);
+    expect(list).not.toContain('user_id');
+    expect(list).not.toContain(id);
+    const csv = await (await visitor.fetch('/api/review/wants.csv')).text();
+    expect(csv).toContain(want);
+    expect(csv).not.toContain(id);
+    // 後のテストの数を変えないように、行を消す（自分の物を取り消す口で）
+    expect((await visitor.fetch(`/api/account/wants/${row.id}`, { method: 'DELETE', headers: { Origin: ownOrigin() } })).status).toBe(204);
+    expect(rowsWith(want)).toEqual([]);
   });
 });
 
@@ -289,7 +317,8 @@ test.describe('運営の一覧と CSV', () => {
     // 頭は UTF-8 の BOM
     expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
     const csv = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes).slice(1);
-    expect(csv.split('\r\n')[0]).toBe('id,created_day,lang,want,why,now_doing,price_yen,x_handle');
+    // 進み具合（status）を足した（DESIGN002）。user_id は出さない
+    expect(csv.split('\r\n')[0]).toBe('id,created_day,lang,want,why,now_doing,price_yen,x_handle,status');
     expect(csv).toContain(`"'${formula.replaceAll('"', '""')}"`);
     expect(csv).toContain(`"${quoted} ""quoted"", and\nsecond line"`);
     expect(csv).toContain(`"${quoted} ${SCRIPT.replaceAll('"', '""')}"`);

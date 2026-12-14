@@ -1,6 +1,6 @@
 // サイトの形の切り替え（SOON001）。SITE_MODE が "soon" のサーバーで流す（scripts/test-server.mjs）。
 // - 運営でない人：準備中のページ、欲しい物の欄、決まりのページ、ログイン、退会だけ。ほかは / へ移すか 503
-// - 運営：新しいサイトの中（LP、作る、商品、運営の画面）
+// - 運営：新しいサイトの中（ハブ、入口、作る、商品、運営の画面）
 // - "live"（全員に出す）と "open"（今までのサイト）は、Worker を直に呼んで確かめる
 // 欲しい物の欄（送る、400、429、表の列、一覧と CSV）は want.spec.ts
 
@@ -13,7 +13,7 @@ import { createServer } from 'vite';
 import { SOON_PEOPLE } from '../scripts/soon-fixture.mjs';
 import { copy } from '../src/copy';
 import { copyEn } from '../src/copy.en';
-import { siteModeOf, soonVerdict } from '../worker/siteMode';
+import { signupClosed, siteModeOf, soonVerdict } from '../worker/siteMode';
 import { keepLocal, loginAs } from './soon-helpers';
 import { ownOrigin, Visitor } from './visitor';
 
@@ -71,8 +71,9 @@ test.describe('道の決まり', () => {
     for (const path of ['/', '/en', '/login', '/en/login', '/account', '/account/delete', '/privacy', '/about', '/terms', '/en/terms', '/admin', '/admin/wants', '/admin/products']) {
       expect(soonVerdict('GET', path), path).toBe('pass');
     }
-    for (const path of ['/make', '/products', '/products/desk-clock', '/en/make', '/en/products', '/en/products/desk-clock']) {
+    for (const path of ['/make', '/products', '/products/desk-clock', '/en/make', '/en/products', '/en/products/desk-clock', '/home', '/welcome', '/en/home', '/en/welcome']) {
       expect(soonVerdict('GET', path), path).toBe('inside');
+      expect(soonVerdict('GET', path, 'live'), path).toBe('inside');
     }
     for (const path of ['/p/abc', '/c/someone', '/new', '/signup', '/saved', '/account/saved', '/account/works', '/frame/abc', '/admin/review', '/oauth/authorize', '/en/p/abc']) {
       expect(soonVerdict('GET', path), path).toBe('redirect');
@@ -109,12 +110,41 @@ test.describe('道の決まり', () => {
       ['GET', '/api/review/wants.csv'],
       ['GET', '/api/review/products'],
       ['POST', '/api/review/products'],
+      // 自分の頼んだ物と、進み具合（DESIGN002）
+      ['GET', '/api/account/wants'],
+      ['DELETE', `/api/account/wants/${'a'.repeat(32)}`],
+      ['POST', `/api/review/wants/${'a'.repeat(32)}/status`],
       ['GET', '/auth/github'],
       ['POST', '/auth/logout'],
     ] as const) {
       expect(soonVerdict(method, path), `${method} ${path}`).toBe('pass');
     }
     expect(soonVerdict('GET', '/llms.txt')).toBe('llms');
+    // 進み具合の口は POST だけ。id の形が違えば閉じる
+    expect(soonVerdict('GET', `/api/review/wants/${'a'.repeat(32)}/status`)).toBe('unavailable');
+    expect(soonVerdict('POST', '/api/review/wants/abc/status')).toBe('unavailable');
+  });
+
+  test('新しい登録の道は、live のときだけ通す（DESIGN002）', () => {
+    for (const [method, path] of [
+      ['GET', '/signup'],
+      ['GET', '/en/signup'],
+      ['GET', '/auth/signup/pending'],
+      ['POST', '/auth/signup/create'],
+      ['GET', '/api/signup/handle-check'],
+    ] as const) {
+      expect(soonVerdict(method, path, 'live'), `live ${method} ${path}`).toBe('pass');
+      expect(soonVerdict(method, path, 'soon'), `soon ${method} ${path}`).not.toBe('pass');
+      expect(soonVerdict(method, path), `既定 ${method} ${path}`).not.toBe('pass');
+    }
+    expect(signupClosed({ SITE_MODE: 'soon' })).toBe(true);
+    expect(signupClosed({})).toBe(true);
+    expect(signupClosed({ SITE_MODE: 'live' })).toBe(false);
+    expect(signupClosed({ SITE_MODE: 'open' })).toBe(false);
+    // live でも、ほかの閉じた道は閉じたまま
+    expect(soonVerdict('POST', '/api/signup/handle-check', 'live')).toBe('unavailable');
+    expect(soonVerdict('GET', '/api/works', 'live')).toBe('unavailable');
+    expect(soonVerdict('GET', '/new', 'live')).toBe('redirect');
   });
 });
 
@@ -281,15 +311,28 @@ test.describe('準備中（運営でない人）', () => {
 // ---------------------------------------------------------------- 運営：新しいサイトの中（欲しい物の一覧と CSV は want.spec.ts）
 
 test.describe('運営', () => {
-  test('運営には新しいサイトが見える：LP、作る、商品、運営の画面', async ({ page }) => {
+  test('運営には新しいサイトが見える：ハブ、入口、作る、商品、運営の画面', async ({ page }) => {
     const operator = await visitorOf('operator');
-    const home = await html(operator, '/');
+    // ログインした人の / は、ハブへ移る（DESIGN002）。入口は /welcome で読める
+    const root = await operator.fetch('/');
+    expect(root.status).toBe(302);
+    expect(root.headers.get('location')).toBe('/home');
+    expect(root.headers.get('Cache-Control')).toBe('private, no-store');
+    expect((await operator.fetch('/en')).headers.get('location')).toBe('/en/home');
+    const hub = await html(operator, '/home');
+    expect(hub.response.status).toBe(200);
+    expect(hub.body).toContain('<html data-site="inside" lang="ja">');
+    expect(hub.body).toContain('data-hub');
+    expect(hub.body).toContain(`<title>${copy.site.hub.pageTitle}</title>`);
+    // ハブの HTML に、その人の物を入れない（名前も、頼んだ物も、載った後に API で読む）
+    expect(hub.body).not.toContain(SOON_PEOPLE.operator.handle);
+    const home = await html(operator, '/welcome');
     expect(home.response.status).toBe(200);
     expect(home.body).toContain('<html data-site="inside" lang="ja">');
     expect(home.body).toContain('data-landing');
     expect(home.body).toContain(`<title>${copy.site.landing.pageTitle}</title>`);
     expect(home.response.headers.get('Cache-Control')).toBe('private, no-store');
-    for (const path of ['/make', '/products', '/admin', '/admin/wants', '/admin/products', '/en', '/en/make', '/en/products']) {
+    for (const path of ['/home', '/welcome', '/make', '/products', '/admin', '/admin/wants', '/admin/products', '/en/home', '/en/welcome', '/en/make', '/en/products']) {
       const { response, body } = await html(operator, path);
       expect(response.status, path).toBe(200);
       expect(body, path).toContain('data-site="inside"');
@@ -302,11 +345,15 @@ test.describe('運営', () => {
 
     await signIn(page, operator);
     await page.goto('/');
-    await expect(page.locator('[data-landing] h1')).toBeVisible();
-    // 主な動作は1つ：「作りはじめる」で作る場所へ
-    await page.locator('[data-landing]').getByRole('link', { name: copy.site.landing.start }).first().click();
+    await expect(page).toHaveURL(/\/home$/);
+    await expect(page.locator('[data-hub] h1')).toBeVisible();
+    // 主な動作は1つ：欄に書いて送ると、その文を持って作る場所へ
+    const composer = page.locator('[data-hub] [data-composer]').first();
+    await composer.getByRole('textbox').fill('机の上の小さな明かり');
+    await composer.getByRole('button', { name: copy.site.landing.start }).click();
     await expect(page).toHaveURL(/\/make$/);
     await expect(page.locator('[data-make] h1')).toBeVisible();
+    await expect(page.locator('[data-make] textarea[name="want"]')).toHaveValue('机の上の小さな明かり');
     await page.getByRole('navigation').getByRole('link', { name: copy.site.nav.products }).click();
     await expect(page).toHaveURL(/\/products$/);
     await expect(page.locator('[data-products]')).toBeVisible();
@@ -378,8 +425,10 @@ test.describe('運営', () => {
     const rows = d1<Record<string, unknown>>(`SELECT * FROM wants WHERE want LIKE '${mark}%'`);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ want: `${mark} 犬の首輪の灯り`, why: '夜の散歩で見えない', now_doing: 'substitute', price_yen: 3500, x_handle: 'make_person', lang: 'ja' });
-    // 行に、送った人（運営の handle や番号）は入らない
-    expect(JSON.stringify(rows[0])).not.toContain(SOON_PEOPLE.operator.handle);
+    // 中に入れる人がログインして送った物には、その人の id だけが付く（12/14 の CEO の決定。DESIGN002）。名前は、ほかの列に入らない
+    const { user_id: owner, ...rest } = rows[0];
+    expect(owner).toBe(`soon-user-${SOON_PEOPLE.operator.handle}`);
+    expect(JSON.stringify(rest)).not.toContain(SOON_PEOPLE.operator.handle);
     // 中身を持った要求は、POST /api/want の1つだけ（URL にも、ほかの所にも出さない）
     expect(carrying).toEqual(['POST /api/want']);
 
@@ -423,8 +472,8 @@ test.describe('運営', () => {
     // アカウントのページも、運営には新しいサイトの骨組みで出る（上に「作る」「商品」）
     await expect(page.getByRole('navigation', { name: copy.site.nav.label }).getByRole('link', { name: copy.site.nav.make })).toBeVisible();
     await page.getByRole('link', { name: copy.brand }).first().click();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator('[data-landing] h1')).toBeVisible();
+    await expect(page).toHaveURL(/\/home$/);
+    await expect(page.locator('[data-hub] h1')).toBeVisible();
     await expect(page.locator('[data-want]')).toHaveCount(0);
   });
 
@@ -452,12 +501,18 @@ test.describe('運営', () => {
       await expect(page.locator(`[data-product="${id}"]`)).toContainText('画面から置いた時計');
       await expect(page.locator(`[data-product="${id}"]`)).toContainText(copy.site.products.price(6200));
       const listed = d1<{ id: string }>(`SELECT id FROM products WHERE status = 'listed' ORDER BY sort, id`).map((row) => row.id);
-      await page.goto('/');
-      const shelf = page.locator('[data-landing] [data-shelf]');
-      await expect(shelf.getByRole('link', { name: copy.site.landing.shelf.all })).toHaveAttribute('href', '/products');
-      // LP に出すのは、棚の先頭の3つまで
-      await expect(shelf.locator('li')).toHaveCount(Math.min(3, listed.length));
-      if (listed.indexOf(id) < 3) await expect(shelf).toContainText('画面から置いた時計');
+      // 入口（/welcome）にも、ハブ（/ から移る）にも、同じ棚が出る
+      for (const [path, root] of [
+        ['/welcome', '[data-landing]'],
+        ['/', '[data-hub]'],
+      ] as const) {
+        await page.goto(path);
+        const shelf = page.locator(`${root} [data-shelf]`);
+        await expect(shelf.getByRole('link', { name: copy.site.landing.shelf.all })).toHaveAttribute('href', '/products');
+        // 出すのは、棚の先頭の3つまで
+        await expect(shelf.locator('li')).toHaveCount(Math.min(3, listed.length));
+        if (listed.indexOf(id) < 3) await expect(shelf).toContainText('画面から置いた時計');
+      }
       // 運営の入口の数
       const counts = d1<{ wants: number; listed: number; drafts: number }>(
         `SELECT (SELECT COUNT(*) FROM wants) AS wants, (SELECT COUNT(*) FROM products WHERE status = 'listed') AS listed, (SELECT COUNT(*) FROM products WHERE status <> 'listed') AS drafts`,
@@ -469,7 +524,7 @@ test.describe('運営', () => {
       // ほかのテストと絵のために、棚から下ろしておく（行は消さない）
       expect((await operator.post('/api/review/products', { id, name: '画面から置いた時計', status: 'draft' })).status).toBe(200);
     }
-    await page.goto('/');
+    await page.goto('/welcome');
     await expect(page.locator('[data-landing]')).toBeVisible();
     await expect(page.locator('[data-landing]')).not.toContainText('画面から置いた時計');
   });
@@ -549,10 +604,10 @@ test.describe('見た目の決まり（準備中のページと、新しいサ�
       for (const path of ['/', '/en', '/login', '/privacy']) await check(page, path, width);
     });
 
-    test(`幅${width}：新しいサイトの中（LP、作る、商品、運営の画面、アカウント）`, async ({ page }) => {
+    test(`幅${width}：新しいサイトの中（ハブ、入口、作る、商品、運営の画面、アカウント）`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await signIn(page, await visitorOf('operator'));
-      for (const path of ['/', '/en', '/make', '/en/make', '/products', '/admin', '/admin/wants', '/admin/products', '/account']) {
+      for (const path of ['/', '/en', '/welcome', '/en/welcome', '/make', '/en/make', '/products', '/admin', '/admin/wants', '/admin/products', '/account']) {
         await check(page, path, width);
       }
     });
@@ -597,9 +652,15 @@ test.describe('live（全員に出す）と open（今までのサイト）', ()
       const home = await app.request('/', {}, env);
       expect(home.status).toBe(200);
       expect(await home.text()).toContain('<html data-site="inside" lang="ja">');
-      // 全員に同じものを出すので、soon のときの「置かない」は付けない
-      expect(home.headers.get('Cache-Control')).not.toBe('private, no-store');
-      for (const path of ['/make', '/products', '/en/make', '/en/products']) expect((await app.request(path, {}, env)).status, path).toBe(200);
+      // ログインした人はハブへ移すので、/ は人で変わる。共有のキャッシュに置かない（DESIGN002）
+      expect(home.headers.get('Cache-Control')).toBe('private, no-store');
+      for (const path of ['/make', '/products', '/en/make', '/en/products', '/welcome', '/en/welcome', '/signup', '/en/signup']) expect((await app.request(path, {}, env)).status, path).toBe(200);
+      // ハブは、ログインしていない人には出さない。ログインの画面へ送る
+      const hub = await app.request('/home', {}, env);
+      expect(hub.status).toBe(302);
+      expect(hub.headers.get('location')).toBe('/login?next=%2Fhome');
+      expect(hub.headers.get('Cache-Control')).toBe('private, no-store');
+      expect((await app.request('/en/home', {}, env)).headers.get('location')).toBe('/en/login?next=%2Fen%2Fhome');
       for (const path of ['/admin', '/admin/wants', '/admin/products', '/products/none']) expect((await app.request(path, {}, env)).status, path).toBe(404);
       expect((await app.request('/p/abc', {}, env)).status).toBe(302);
       expect((await app.request('/api/works', {}, env)).status).toBe(503);
@@ -621,6 +682,8 @@ test.describe('live（全員に出す）と open（今までのサイト）', ()
       const make = await app.request('/make', {}, env);
       expect(make.status).toBe(302);
       expect(make.headers.get('location')).toBe('/');
+      // ハブ、入口の写し、新しい登録の画面も、準備中は / へ
+      for (const path of ['/home', '/welcome', '/signup']) expect((await app.request(path, {}, env)).headers.get('location'), path).toBe('/');
       // 値がないときも soon
       expect((await app.request('/en/products', {}, { ...env, SITE_MODE: undefined })).headers.get('location')).toBe('/en');
     } finally {
@@ -632,7 +695,7 @@ test.describe('live（全員に出す）と open（今までのサイト）', ()
     const { app, close } = await loadApp();
     try {
       const env = envOf('open');
-      for (const path of ['/make', '/products', '/products/abc', '/admin', '/admin/wants', '/admin/products']) expect((await app.request(path, {}, env)).status, path).toBe(404);
+      for (const path of ['/make', '/products', '/products/abc', '/admin', '/admin/wants', '/admin/products', '/home', '/welcome', '/en/home']) expect((await app.request(path, {}, env)).status, path).toBe(404);
       const want = await app.request('/api/want', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' }, body: JSON.stringify({ want: 'x' }) }, env);
       expect(want.status).toBe(404);
       // 今までのサイトの HTML には、しるしを付けない（前と同じ中身のまま）

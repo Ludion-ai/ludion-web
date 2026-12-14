@@ -52,6 +52,7 @@
   --shadow-float: 0 24px 64px rgb(16 16 24 / .12);
   --shadow-glass: inset 0 1px 0 rgb(255 255 255 / .28), inset 0 -1px 0 rgb(255 255 255 / .06), 0 2px 6px rgb(0 0 0 / .3), 0 24px 64px rgb(0 0 0 / .45);
   --shadow-glass-light: inset 0 1px 0 rgb(255 255 255 / .9), 0 1px 2px rgb(16 16 24 / .08), 0 12px 40px rgb(16 16 24 / .14);
+  --shadow-bar: inset 0 1px 0 rgb(255 255 255 / .14), 0 1px 2px rgb(16 16 24 / .12), 0 10px 28px rgb(16 16 24 / .16);
 
   --font-sans: 'Inter Variable', 'Hiragino Sans', 'Noto Sans JP', 'BIZ UDPGothic', 'Yu Gothic UI', system-ui, sans-serif;
 
@@ -477,7 +478,7 @@
 @utility glass-dark {
   border: 1px solid rgb(255 255 255 / 0.14);
   background-color: rgb(18 18 24 / 0.82);
-  box-shadow: var(--shadow-glass);
+  box-shadow: var(--shadow-bar);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
   color: var(--color-site-stage-fg);

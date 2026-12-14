@@ -107,8 +107,9 @@ export function LoginPage() {
   const [showRecovery, setShowRecovery] = useState(false);
   const methods = page?.kind === 'login' ? page.methods : { google: false, passkey: false };
   const inApp = useInAppBrowser();
-  // 準備中（SOON001）は、今の利用者のログインだけ。新しく作る入口は出さない
+  // 準備中（SOON001）は、今の利用者のログインだけ。新しく作る入口は出さない。全員に出す形（live）では、登録が開く（DESIGN002）
   const soon = useSoon();
+  const closed = soon && !(page?.kind === 'login' && page.signupOpen === true);
   // 別のブラウザで戻ってきたときも、同じ文を出す。どのブラウザにいるかは、UA では分からないことがある
   const showInAppNotice = params.get('error') === 'login_open_browser' || (inApp !== null && methods.google);
   useResetTitle();
@@ -130,7 +131,7 @@ export function LoginPage() {
   return (
     <div className="mx-auto max-w-[360px] pb-8 text-body text-site-fg md:pt-[27px]">
       <h1 className="text-title font-bold">{copy.login.heading}</h1>
-      {soon && <p className="mt-2 text-small text-site-fg-2">{copy.login.soonNote}</p>}
+      {closed && <p data-signup-closed className="mt-2 text-small text-site-fg-2">{copy.login.soonNote}</p>}
       <div className="mt-6 flex flex-col gap-3">
         {showInAppNotice && <InAppNotice browser={inApp} path={`${localizedPath(locale, '/login')}?next=${encodeURIComponent(next)}`} />}
         {methods.passkey && (
@@ -155,7 +156,7 @@ export function LoginPage() {
       <p className="mt-2 text-small text-site-fg-2">{copy.login.privacyNote}</p>
       {methods.passkey && (
         <div className="mt-6 border-t border-site-line pt-5">
-          {!soon && (
+          {!closed && (
             <a href={`${localizedPath(locale, '/signup')}?next=${encodeURIComponent(next)}`} className={BUTTON}>
               {copy.login.createPasskey}
             </a>

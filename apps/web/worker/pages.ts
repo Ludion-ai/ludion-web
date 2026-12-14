@@ -16,7 +16,7 @@ import type { Env } from './env';
 import { canPost, draftFrameUrls, loadRevisionFiles, ownedWork, privateCurrentRevision, revisionFile } from './revisions';
 import { getSessionUser } from './session';
 import { getProduct, listProducts } from './products';
-import { isSoon, siteModeOf } from './siteMode';
+import { isSoon, signupClosed, siteModeOf } from './siteMode';
 import { renderDocument } from './ssr';
 import { loadOutline } from './outline';
 import { buildAbout, buildTree, loadHistory } from './workAbout';
@@ -157,7 +157,8 @@ export async function renderLoginPage(c: PageContext): Promise<Response> {
     return c.redirect(next ? safeNext(next) : localizedPath(localeOfPath(c.req.path), '/'));
   }
   return renderDocument(c, {
-    page: { kind: 'login', methods: { google: isGoogleAvailable(c.env, c.req.url), passkey: isPasskeyAvailable(c.env, c.req.url) } },
+    // 今までのサイト（open）の HTML は変えない。新しいサイトのときだけ、登録が開いているかを伝える
+    page: { kind: 'login', methods: { google: isGoogleAvailable(c.env, c.req.url), passkey: isPasskeyAvailable(c.env, c.req.url) }, ...(isSoon(c.env) ? { signupOpen: !signupClosed(c.env) } : {}) },
     head: { title: copyOf(c).login.pageTitle },
   });
 }
@@ -220,7 +221,11 @@ export const landingPage = async (c: PageContext) => ({ kind: 'landing' as const
 export async function renderHubPage(c: PageContext): Promise<Response> {
   if (!isSoon(c.env)) return renderNotFound(c);
   const locale = localeOfPath(c.req.path);
-  if (!(await getSessionUser(c))) return c.redirect(`${localizedPath(locale, '/login')}?next=${encodeURIComponent(localizedPath(locale, '/home'))}`, 302);
+  if (!(await getSessionUser(c))) {
+    // 人で答えが変わる（ログインした人には画面、していない人にはログインへの道）。共有のキャッシュに置かない
+    c.header('Cache-Control', 'private, no-store');
+    return c.redirect(`${localizedPath(locale, '/login')}?next=${encodeURIComponent(localizedPath(locale, '/home'))}`, 302);
+  }
   const products = (await listProducts(c.env.DB, locale)).slice(0, SHELF_PREVIEW);
   return renderDocument(c, { inside: true, page: { kind: 'hub', products }, head: { title: copyOf(c).site.hub.pageTitle } });
 }

@@ -1,11 +1,11 @@
-// 新しいサイトの見た目（DESIGN001）。SITE_MODE が "soon" のサーバーで流す。
-// 文の直し（SOON002 の中身）、土台、骨組み、準備中のページ、入口（LP。1段目は案 A）。案 B は design-b.soonb.spec.ts
+// 新しいサイトの見た目（DESIGN001、DESIGN002）。SITE_MODE が "soon" のサーバーで流す。
+// 文の直し（SOON002 の中身）、土台、準備中のページ。入口（LP）、ハブ、骨組みは design.live.spec.ts
 
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { copy } from '../src/copy';
 import { copyEn } from '../src/copy.en';
-import { BAR, WIDTHS, checkScreen, landingChecks, readCls, scrollThrough, tabThrough, titleLines, watchCls } from './design-landing';
+import { BAR, BAR_TOP, WIDTHS, checkScreen, readCls, scrollThrough, tabThrough, titleLines, watchCls } from './design-landing';
 import { keepLocal, signInOperator } from './soon-helpers';
 
 test.beforeEach(async ({ page }) => {
@@ -62,7 +62,7 @@ test.describe('文の直し（SOON002 の中身）', () => {
 test.describe('土台：この回はライトだけ。動きの値', () => {
   const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
 
-  test('新しいサイトでは、端末のダークも、前のサイトで選んだダークも当てない（地は白、字は濃い、アドレスバーも白）', async ({ browser }) => {
+  test('新しいサイトでは、端末のダークも、前のサイトで選んだダークも当てない（地は白、白い地の字は濃い、アドレスバーも白）', async ({ browser }) => {
     const context = await browser.newContext({ colorScheme: 'dark', baseURL: test.info().project.use.baseURL });
     await context.addInitScript(() => localStorage.setItem('ld-theme', 'dark'));
     const page = await context.newPage();
@@ -72,17 +72,19 @@ test.describe('土台：この回はライトだけ。動きの値', () => {
     const look = () =>
       page.evaluate(() => ({
         ground: getComputedStyle(document.body).backgroundColor,
-        ink: getComputedStyle(document.querySelector('h1')!).color,
+        // 題は暗い舞台の上（白い字）。白い地の上の字は、段の題か、下の帯で見る
+        title: getComputedStyle(document.querySelector('h1')!).color,
+        ink: getComputedStyle(document.querySelector('main h2')!).color,
         scheme: getComputedStyle(document.documentElement).colorScheme,
         // 白は、短い書き方（#fff）でも同じ色
         bar: document.querySelector('meta[name="theme-color"]')!.getAttribute('content')!.replace(/^#fff$/, '#ffffff'),
       }));
-    await expect.poll(look).toEqual({ ground: 'rgb(255, 255, 255)', ink: 'rgb(17, 17, 20)', scheme: 'light', bar: '#ffffff' });
-    // 中（LP）も同じ
+    await expect.poll(look).toEqual({ ground: 'rgb(255, 255, 255)', title: 'rgb(245, 245, 247)', ink: 'rgb(17, 17, 20)', scheme: 'light', bar: '#ffffff' });
+    // 中（入口）も同じ。ログインした人の / はハブへ移るので、入口は /welcome で見る
     await signInOperator(page);
-    await page.goto('/');
+    await page.goto('/welcome');
     await expect(page.locator('[data-landing]')).toBeVisible();
-    await expect.poll(look).toEqual({ ground: 'rgb(255, 255, 255)', ink: 'rgb(17, 17, 20)', scheme: 'light', bar: '#ffffff' });
+    await expect.poll(look).toEqual({ ground: 'rgb(255, 255, 255)', title: 'rgb(245, 245, 247)', ink: 'rgb(17, 17, 20)', scheme: 'light', bar: '#ffffff' });
     await context.close();
   });
 
@@ -110,49 +112,23 @@ test.describe('土台：この回はライトだけ。動きの値', () => {
     const transitions = [...site.matchAll(/transition:\s*([^;]+);/g)].map(([, value]) => value.replace(/\s+/g, ' ').trim());
     expect(transitions.length).toBeGreaterThanOrEqual(2);
     for (const value of transitions) expect(value, value).toMatch(/^(none|(?:(?:opacity|transform) var\(--duration-(?:press|reveal)\) var\(--ease-site\)(?:, )?)+)$/);
-    for (const [, body] of site.matchAll(/@keyframes [a-z-]+ \{([\s\S]*?)\n\}/g)) expect(body.match(/[a-z-]+(?=:)/g)).toEqual(['transform']);
-    expect(site.match(/prefers-reduced-motion: reduce/g)!.length).toBeGreaterThanOrEqual(3);
+    // 動かす値は transform だけ（暗い舞台の光は、始めと終わりの2つの形を持つ）
+    const frames = [...site.matchAll(/@keyframes [a-z-]+ \{([\s\S]*?)\n\}/g)];
+    expect(frames.length).toBeGreaterThanOrEqual(3);
+    for (const [, body] of frames) expect([...new Set(body.match(/[a-z-]+(?=:)/g))]).toEqual(['transform']);
+    expect(site.match(/prefers-reduced-motion: reduce/g)!.length).toBeGreaterThanOrEqual(4);
+    // スクロールで動かす物は、動きを減らさない設定のときだけ
+    expect(site).toMatch(/@supports \(animation-timeline: scroll\(\)\) \{\s*@media \(prefers-reduced-motion: no-preference\)/);
+    // ガラスは、ぼかせないブラウザと、透けを減らす設定で、濃い地に替わる
+    expect(site.match(/prefers-reduced-transparency: reduce/g)!.length).toBeGreaterThanOrEqual(3);
+    expect(site.match(/@supports not \(\(backdrop-filter: blur\(1px\)\)/g)!.length).toBeGreaterThanOrEqual(3);
   });
-});
-
-// ---------------------------------------------------------------- 骨組み
-
-test.describe('骨組み：上の帯と下の帯', () => {
-  for (const { width, height } of WIDTHS) {
-    test(`幅${width}：上の帯は薄く、1行に収まり、スクロールしても上に残る。押す所は 44px 以上`, async ({ page }) => {
-      await page.setViewportSize({ width, height });
-      await signInOperator(page);
-      for (const path of ['/', '/en']) {
-        await page.goto(path);
-        const header = page.locator('[data-soon] > header');
-        const box = () => header.evaluate((node) => ({ top: Math.round(node.getBoundingClientRect().top), height: Math.round(node.getBoundingClientRect().height) }));
-        expect(await box()).toEqual({ top: 0, height: BAR });
-        // 中の入口と言語の切り替えが、同じ行に並ぶ
-        const links = header.getByRole('link');
-        await expect(links).toHaveCount(4);
-        const boxes = await links.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect()).map((rect) => ({ middle: Math.round(rect.top + rect.height / 2), height: rect.height, width: rect.width })));
-        expect(new Set(boxes.map((item) => item.middle)).size, `${width} ${path}`).toBe(1);
-        for (const item of boxes.slice(1)) expect(item.height, `${width} ${path}`).toBeGreaterThanOrEqual(44);
-        // 地が少し透けて、うしろがぼける
-        const look = await header.evaluate((node) => ({ position: getComputedStyle(node).position, blur: getComputedStyle(node).backdropFilter, ground: getComputedStyle(node).backgroundColor }));
-        expect(look.position).toBe('sticky');
-        expect(look.blur).toContain('blur(20px)');
-        expect(look.ground).not.toBe('rgb(255, 255, 255)');
-        await page.evaluate(() => window.scrollTo(0, 1200));
-        expect(await box()).toEqual({ top: 0, height: BAR });
-        // 下の帯のリンクも 44px 以上
-        const footer = await page.getByRole('contentinfo').getByRole('link').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
-        expect(footer.length).toBeGreaterThanOrEqual(4);
-        for (const size of footer) expect(size).toBeGreaterThanOrEqual(44);
-      }
-    });
-  }
 });
 
 // ---------------------------------------------------------------- 準備中のページ
 
 test.describe('準備中のページの見た目', () => {
-  test('題、1文、欲しい物の欄、知らせ。絵は使わない', async ({ page }) => {
+  test('題、1文、欲しい物の欄、知らせ。絵は使わない。題は暗い舞台の上で、欄は白い紙', async ({ page }) => {
     for (const [path, text] of [
       ['/', copy.soon],
       ['/en', copyEn.soon],
@@ -168,6 +144,13 @@ test.describe('準備中のページの見た目', () => {
       await expect(page.locator('[data-want]')).toContainText(text.want.privacy);
     }
     expect(copy.soon.want.privacy).toBe('名前、メールアドレス、IP アドレスは集めません。');
+    // 題のうしろは暗い舞台。上の帯は、その上に浮く。人の場所（ログイン、アバター）は、準備中のページには出さない
+    await page.goto('/');
+    expect(await page.locator('[data-soon-top]').evaluate((node) => getComputedStyle(node).backgroundColor)).toBe('rgb(11, 11, 15)');
+    expect(await page.locator('[data-soon] > header').evaluate((node) => ({ top: Math.round(node.getBoundingClientRect().top), height: Math.round(node.getBoundingClientRect().height), position: getComputedStyle(node).position }))).toEqual({ top: BAR_TOP, height: BAR, position: 'sticky' });
+    expect(await page.locator('[data-soon-top]').evaluate((node) => Math.round(node.getBoundingClientRect().top))).toBe(0);
+    await expect(page.locator('[data-soon] > header').getByRole('link')).toHaveCount(2);
+    expect(await page.locator('[data-want] > div').first().evaluate((node) => getComputedStyle(node).backgroundColor)).toBe('rgb(255, 255, 255)');
   });
 
   for (const { width, height } of WIDTHS) {
@@ -262,7 +245,3 @@ test.describe('準備中のページの見た目', () => {
     await expect(form).toHaveCount(0);
   });
 });
-
-// ---------------------------------------------------------------- LP（1段目は案 A）
-
-landingChecks('a');

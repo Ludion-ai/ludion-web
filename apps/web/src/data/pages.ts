@@ -120,7 +120,8 @@ export type PageData =
     }
   | { kind: 'creator'; creator: CreatorProfile; totals: CreatorTotals; works: Work[] }
   /** ログインの画面。使える手段はサイトの設定で決まる（Google とパスキーは workers.dev で使えない） */
-  | { kind: 'login'; methods: { google: boolean; passkey: boolean } }
+  /** signupOpen は、新しいサイト（soon、live）のときだけ付く。新しい登録が開いているか（live だけ。DESIGN002） */
+  | { kind: 'login'; methods: { google: boolean; passkey: boolean }; signupOpen?: boolean }
   /** handle を選ぶ画面。パスキーで新しく始められるか */
   | { kind: 'signup'; methods: { passkey: boolean } }
   /** 新しいサイトの「商品」（SOON001）。棚に並んでいる商品。空のこともある */
