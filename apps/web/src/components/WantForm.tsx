@@ -2,6 +2,8 @@ import { CircleAlert } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useCopy, useLocale } from '../hooks/useCopy';
+import { useMe } from '../hooks/useMe';
+import { useInside } from '../hooks/useSiteMode';
 import { NOW_DOING, WANT_LIMITS_TEXT, postWant, type NowDoing } from '../lib/want';
 
 export const LABEL = 'block text-body font-semibold text-site-fg';
@@ -48,6 +50,10 @@ export function WantForm({ onSent, initialWant = '', bulk = false }: { onSent: (
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
+  // 中に入れる人がログインして送る物は、その人のアカウントに結ぶ（worker/want.ts と同じ決め方）。そのときは、そう言う
+  const inside = useInside();
+  const { user } = useMe();
+  const linked = inside && user !== null;
 
   const fail = (found: Problem) => {
     // 閉じている項目の誤りは、開いて見せる
@@ -204,8 +210,8 @@ export function WantForm({ onSent, initialWant = '', bulk = false }: { onSent: (
             </>
           )}
         </p>
-        <p className="text-center text-small text-site-fg-2">
-          {text.privacy}{' '}
+        <p data-want-privacy={linked ? 'linked' : 'plain'} className="text-center text-small text-site-fg-2">
+          {linked ? text.privacyLinked : text.privacy}{' '}
           <Link to="/privacy" className="underline hover:text-site-fg">
             {text.privacyLink}
           </Link>

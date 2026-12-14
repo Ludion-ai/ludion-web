@@ -292,7 +292,7 @@ export function MakePage() {
             {text.note}{' '}
             {step === 'confirm' && (
               <>
-                {form.privacy}{' '}
+                {user ? form.privacyLinked : form.privacy}{' '}
                 <Link to="/privacy" className="underline hover:text-site-fg">
                   {form.privacyLink}
                 </Link>

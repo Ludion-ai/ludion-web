@@ -16,6 +16,7 @@ import { listGrants, revokeGrant } from './oauth';
 import { isSameOrigin } from './origin';
 import { parseProfile } from './profile';
 import { purgeWithRetry } from './purge';
+import { isSoon } from './siteMode';
 import { clearSessionCookie, getSessionUser, isRecentAuth, sessionId, startSession, type SessionUser } from './session';
 import { deleteOwnWant, listOwnWants } from './want';
 
@@ -243,12 +244,16 @@ account.post('/ai-connections/:id/revoke', async (c) => {
 });
 
 /** 自分が送った欲しい物（DESIGN002）。ハブ（/home）が読む。本人の物だけ。 */
-account.get('/wants', async (c) => c.json({ wants: await listOwnWants(c.env.DB, c.get('user').id) }));
+account.get('/wants', async (c) => {
+  // 今までのサイト（open）には、欲しい物の口がない（worker/want.ts と同じ）
+  if (!isSoon(c.env)) return c.json({ error: 'not_found' }, 404);
+  return c.json({ wants: await listOwnWants(c.env.DB, c.get('user').id) });
+});
 
 /** 自分が送った欲しい物を1つ取り消す。行ごと消える（運営の一覧からも）。 */
 account.delete('/wants/:id', async (c) => {
   const id = c.req.param('id');
-  if (!/^[0-9a-f]{32}$/.test(id) || !(await deleteOwnWant(c.env.DB, c.get('user').id, id))) return c.json({ error: 'not_found' }, 404);
+  if (!isSoon(c.env) || !/^[0-9a-f]{32}$/.test(id) || !(await deleteOwnWant(c.env.DB, c.get('user').id, id))) return c.json({ error: 'not_found' }, 404);
   return c.body(null, 204);
 });
 

@@ -12,12 +12,14 @@ import { SOON_PEOPLE } from '../scripts/soon-fixture.mjs';
 import { copy } from '../src/copy';
 import { copyEn } from '../src/copy.en';
 import { WANT_STATUSES } from '../worker/wantRules';
+import { checkScreen } from './design-landing';
 import { keepLocal, loginAs, signInAs } from './soon-helpers';
 import { Visitor, ownOrigin } from './visitor';
 
 const WEB = join(import.meta.dirname, '..');
 const WRANGLER = join(WEB, '../../node_modules/wrangler/bin/wrangler.js');
 const PERSIST = process.env.LD_TEST_LIVE_PERSIST_DIR!;
+const FAKE_GOOGLE = `http://localhost:${process.env.LD_TEST_GOOGLE_PORT}`;
 
 const quote = (text: string) => `'${text.replace(/'/g, "''")}'`;
 
@@ -127,6 +129,17 @@ test.describe('道とキャッシュ', () => {
     await expect(page.locator('[data-make] textarea[name="want"]')).toHaveValue(said);
     // ログインしていないので、「ホームに出ます」は出さない
     await expect(page.locator('[data-kept]')).toHaveCount(0);
+    // 確かめる段の文：ログインしていない人には「集めません」
+    const make = page.locator('[data-make]');
+    const toConfirm = async () => {
+      for (const step of ['now', 'price', 'confirm']) {
+        await make.getByRole('button', { name: copy.site.make.next }).click();
+        await expect(make).toHaveAttribute('data-step', step);
+      }
+    };
+    await toConfirm();
+    await expect(make.locator('[data-make-note]')).toContainText(copy.soon.want.privacy);
+    await expect(make.locator('[data-make-note]')).not.toContainText(copy.soon.want.privacyLinked);
     // 持ってきた文は一度だけ。読み直すと、もうない
     await page.reload();
     await expect(page.locator('[data-make] textarea[name="want"]')).toHaveValue('');
@@ -142,6 +155,12 @@ test.describe('道とキャッシュ', () => {
     // 「作る」では、送る前に、ホームに出ることを言う
     await page.goto('/make');
     await expect(page.locator('[data-kept]')).toHaveText(copy.site.make.kept);
+    // 確かめる段の文：アカウントに結ぶと言う。「名前…は集めません」とだけは言わない
+    await make.getByLabel(copy.soon.want.want).fill(said);
+    await toConfirm();
+    await expect(make.locator('[data-make-note]')).toContainText(copy.soon.want.privacyLinked);
+    await expect(make.locator('[data-make-note]')).not.toContainText(copy.soon.want.privacy);
+    expect(copy.soon.want.privacyLinked).not.toContain('名前');
 
     // 送ると、ハブに出る。進み具合は「受け取りました」
     expect((await send(member, { want: said, lang: 'ja' })).status).toBe(201);
@@ -198,6 +217,30 @@ test.describe('新しい登録（live では開く）', () => {
     expect((await google.fetch(`/api/signup/handle-check?handle=${login}g`)).status).toBe(200);
     expect((await google.post('/auth/signup/complete', { handle: `${login}g` })).status).toBe(200);
     expect(((await google.me()) as { user: { handle: string } }).user.handle).toBe(`${login}g`);
+  });
+
+  test('画面：はじめての人が、上の帯の「ログイン」から Google で入り、名前を決めると、ハブに着く', async ({ page }) => {
+    const login = `livepage${randomBytes(4).toString('hex')}`;
+    await page.context().addCookies([{ name: 'fake_google', value: login, url: FAKE_GOOGLE }]);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await page.locator('[data-account-slot]').getByRole('link', { name: copy.site.nav.login }).click();
+    await expect(page).toHaveURL(/\/login\?next=%2Fhome$/);
+    await page.getByRole('link', { name: copy.login.google }).click();
+    // 名前を決める画面。新しいサイトの骨組みで出る
+    await expect(page).toHaveURL(/\/signup/);
+    await expect(page.getByRole('heading', { level: 1, name: copy.signup.heading })).toBeVisible();
+    await expect(page.locator('[data-soon] > header [data-bar]')).toBeVisible();
+    const field = page.getByLabel(copy.signup.label);
+    await expect(field).not.toHaveValue('');
+    await field.fill(`${login}p`);
+    await expect(page.getByText(copy.account.handle.ok)).toBeVisible();
+    await checkScreen(page, '登録の画面');
+    await page.getByRole('button', { name: copy.signup.submit }).click();
+    await expect(page).toHaveURL(/\/home$/);
+    await expect(page.locator('[data-hub] [data-hello]')).toContainText(`Name of ${login}`);
+    await expect(page.locator('[data-wants-empty]')).toBeVisible();
+    expect(d1(`SELECT handle FROM users WHERE handle = ${quote(`${login}p`)}`)).toHaveLength(1);
   });
 
   test('ログインの画面は、登録が止まっているとは言わない。今までの作品の道は閉じたまま', async ({ page }) => {

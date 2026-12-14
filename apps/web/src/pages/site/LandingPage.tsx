@@ -71,14 +71,14 @@ function Saying() {
 /**
  * 今までに設計した物の絵。同じ大きさの箱を並べず、大きさと高さをずらして置く。
  * 地の色が面（site-studio）と近い絵は、ふちを面に溶かす。地に濃淡のある絵（lamp、assembly）は溶けないので、角の丸い写真として置く。
- * knob の地は面より少し明るいので、明るさを 92% にして合わせる（絵のファイルは変えない）。
+ * 溶かす絵は、面より暗い所だけを重ねる（mix-blend-mode: darken）。絵の地が面より少し明るくても、面の色に揃う（絵のファイルは変えない）。
  * 入口（LP）とハブが使う。
  */
 export function Made({ className = '' }: { className?: string }) {
   const text = useCopy().site.landing.made;
-  const pictures: { name: SitePictureName; alt: string; place: string; sizes: string; photo?: boolean; tone?: string }[] = [
+  const pictures: { name: SitePictureName; alt: string; place: string; sizes: string; photo?: boolean }[] = [
     { name: 'macropad4', alt: text.alt.macropad4, place: 'md:col-span-8', sizes: '(min-width: 1280px) 740px, (min-width: 768px) 64vw, 100vw' },
-    { name: 'knob', alt: text.alt.knob, tone: 'brightness-92', place: 'md:col-span-4 md:mt-28', sizes: '(min-width: 1280px) 370px, (min-width: 768px) 32vw, 100vw' },
+    { name: 'knob', alt: text.alt.knob, place: 'md:col-span-4 md:mt-28', sizes: '(min-width: 1280px) 370px, (min-width: 768px) 32vw, 100vw' },
     { name: 'lamp', alt: text.alt.lamp, photo: true, place: 'mt-6 md:col-span-5 md:mt-4', sizes: '(min-width: 1280px) 460px, (min-width: 768px) 40vw, 100vw' },
     { name: 'assembly', alt: text.alt.assembly, photo: true, place: 'mt-6 md:col-span-7 md:mt-24', sizes: '(min-width: 1280px) 650px, (min-width: 768px) 56vw, 100vw' },
   ];
@@ -94,8 +94,9 @@ export function Made({ className = '' }: { className?: string }) {
         <ul className="mt-6 grid md:mt-10 md:grid-cols-12 md:gap-x-6">
           {pictures.map((picture) => (
             <li key={picture.name} className={picture.place}>
-              <Reveal>
-                <SitePicture name={picture.name} alt={picture.alt} sizes={picture.sizes} melt={!picture.photo} className={picture.photo ? 'shadow-float' : (picture.tone ?? '')} />
+              {/* 重ね方は、現れる動きの箱に付ける（動いている間、箱の中は外と混ざらないため） */}
+              <Reveal className={picture.photo ? '' : 'mix-blend-darken'}>
+                <SitePicture name={picture.name} alt={picture.alt} sizes={picture.sizes} melt={!picture.photo} className={picture.photo ? 'shadow-float' : ''} />
               </Reveal>
             </li>
           ))}
@@ -183,7 +184,7 @@ export function LandingPage() {
                 <p className={`${LEAD} mt-4 max-w-[26em] text-site-fg-3 md:mt-6`}>{step.body}</p>
                 {index > 0 && <RenderNote className="mt-4 text-site-fg-3">{text.made.note}</RenderNote>}
               </Reveal>
-              <Reveal>{visuals[index]}</Reveal>
+              <Reveal className={index === 2 ? 'mix-blend-darken' : ''}>{visuals[index]}</Reveal>
             </li>
           ))}
         </ol>

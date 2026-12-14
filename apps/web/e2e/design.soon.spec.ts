@@ -142,6 +142,7 @@ test.describe('準備中のページの見た目', () => {
       await expect(page.locator('[data-landing]')).toHaveCount(0);
       // 欄の下の、集めない物の1行は、そのまま
       await expect(page.locator('[data-want]')).toContainText(text.want.privacy);
+      await expect(page.locator('[data-want-privacy]')).toHaveAttribute('data-want-privacy', 'plain');
     }
     expect(copy.soon.want.privacy).toBe('名前、メールアドレス、IP アドレスは集めません。');
     // 題のうしろは暗い舞台。上の帯は、その上に浮く。人の場所（ログイン、アバター）は、準備中のページには出さない
@@ -199,6 +200,17 @@ test.describe('準備中のページの見た目', () => {
       'footer:a:/terms',
       'footer:a:/account',
     ]);
+  });
+
+  test('動きを減らす設定：暗い舞台の光も、押した手ごたえも動かない。動いている物が1つもない', async ({ page }) => {
+    await page.goto('/');
+    // ふだんは、光がゆっくり行き来する
+    expect(await page.locator('[data-soon-top] > .aurora').evaluate((node) => getComputedStyle(node).animationName)).toBe('aurora-drift');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    expect(await page.locator('[data-soon-top] > .aurora').evaluate((node) => getComputedStyle(node).animationName)).toBe('none');
+    expect(await page.locator('[data-want] button[type="submit"]').evaluate((node) => getComputedStyle(node).transitionDuration)).toBe('0s');
+    expect(await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === 'running').length)).toBe(0);
   });
 
   test('欄の形：送っている間、失敗、送った後', async ({ page }) => {

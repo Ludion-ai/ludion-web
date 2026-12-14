@@ -3,7 +3,6 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
-import { gzipSync } from 'node:zlib';
 
 export const WIDTHS = [
   { width: 390, height: 844 },
@@ -103,35 +102,4 @@ export async function tabThrough(page: Page, label: string) {
     stops.push(stop.key);
   }
   return stops;
-}
-
-const KINDS = ['HTML', 'CSS', 'JS', '絵', '書体', 'ほか'] as const;
-type Kind = (typeof KINDS)[number];
-function kindOf(type: string, url: string): Kind {
-  if (type === 'document') return 'HTML';
-  if (type === 'stylesheet') return 'CSS';
-  if (type === 'script') return 'JS';
-  if (type === 'image') return '絵';
-  if (type === 'font' || /\.woff2?$/.test(url)) return '書体';
-  return 'ほか';
-}
-
-/** ページを開き、スクロールしないで読んだ物を集める。大きさは、本文のバイトと、gzip で縮めたバイト（手元のサーバーは縮めないので、計算する）。 */
-export async function firstViewLoad(page: Page, path: string) {
-  const loaded: { kind: Kind; url: string; raw: number; gzip: number }[] = [];
-  const pending: Promise<void>[] = [];
-  page.on('response', (response) => {
-    pending.push(
-      (async () => {
-        const body = await response.body().catch(() => null);
-        if (!body) return;
-        const url = new URL(response.url());
-        loaded.push({ kind: kindOf(response.request().resourceType(), url.pathname), url: url.pathname, raw: body.length, gzip: gzipSync(body).length });
-      })(),
-    );
-  });
-  await page.goto(path, { waitUntil: 'networkidle' });
-  await page.evaluate(() => document.fonts.ready);
-  await Promise.all(pending);
-  return loaded;
 }

@@ -1,10 +1,10 @@
-// 新しいサイトの見た目を、手元で見るためのサーバー（DESIGN001）。npm run look -w @ludion/web
-// ビルド（npm run look が先に流す）の写しを3つ、使い捨ての D1 で動かす。本番にも、開発用の .wrangler/state にも触らない。
+// 新しいサイトの見た目を、手元で見るためのサーバー（DESIGN001、DESIGN002）。npm run look -w @ludion/web
+// ビルド（npm run look が先に流す）の写しを2つ、使い捨ての D1 で動かす。本番にも、開発用の .wrangler/state にも触らない。
 //   http://127.0.0.1:4300/  準備中のページ（SITE_MODE が "soon"）
-//   http://127.0.0.1:4301/  LP。1段目は案 A（SITE_MODE が "live"）
-//   http://127.0.0.1:4302/  LP。1段目は案 B（同じ "live" で、LANDING_HERO が "b"）
+//   http://127.0.0.1:4301/  入口（LP）とハブ（SITE_MODE が "live"）。「ログイン」→「GitHub でログイン」で、見本の人として入り、ハブが見える
 // 値は、サーバーを起こすときの --var でだけ渡す。wrangler.jsonc も .dev.vars も書き換えない。
-// 写しには .dev.vars を置かない（秘密の値を持たせない）ので、ログインは 503 になる。見るだけの物。止めるのは Ctrl+C。
+// 写しには .dev.vars を置かない（秘密の値を持たせない）。4301 のログインは、手元の偽の GitHub（scripts/fake-github.mjs。127.0.0.1:4310）へ行く。
+// 本物の GitHub にも、本番にも、つながない。見るだけの物。止めるのは Ctrl+C。
 import { execFileSync, spawn } from 'node:child_process';
 import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -12,13 +12,22 @@ import { fileURLToPath } from 'node:url';
 
 const webDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const bin = (path) => join(webDir, '../../node_modules', path);
+const FAKE_GITHUB_PORT = '4310';
+const FAKE_GITHUB = `http://localhost:${FAKE_GITHUB_PORT}`;
 const LOOKS = [
   { name: 'soon', port: '4300', vars: ['SITE_MODE:soon'], label: '準備中のページ' },
-  { name: 'a', port: '4301', vars: ['SITE_MODE:live'], label: 'LP（案 A：言葉が主役）' },
-  { name: 'b', port: '4302', vars: ['SITE_MODE:live', 'LANDING_HERO:b'], label: 'LP（案 B：物が主役）' },
+  {
+    name: 'live',
+    port: '4301',
+    // 偽の GitHub へ行くための値。どれも手元だけの見本で、秘密ではない
+    vars: ['SITE_MODE:live', 'GITHUB_CLIENT_ID:look-client', 'GITHUB_CLIENT_SECRET:look-secret', `GITHUB_WEB_URL:${FAKE_GITHUB}`, `GITHUB_API_URL:${FAKE_GITHUB}`, 'RATE_KEY_SECRET:look-rate-key'],
+    label: '入口（LP）。「ログイン」→「GitHub でログイン」で、ハブ',
+  },
 ];
 
-const servers = LOOKS.map(({ name, port, vars }) => {
+const fakeGitHub = spawn(process.execPath, [join(webDir, 'scripts/fake-github.mjs')], { cwd: webDir, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, LD_TEST_GITHUB_PORT: FAKE_GITHUB_PORT } });
+
+const servers = [fakeGitHub, ...LOOKS.map(({ name, port, vars }) => {
   const build = join(webDir, `dist/ludion_web_look_${name}`);
   const state = join(webDir, `.wrangler/look-state-${name}`);
   rmSync(build, { recursive: true, force: true });
@@ -35,7 +44,7 @@ const servers = LOOKS.map(({ name, port, vars }) => {
     [bin('wrangler/bin/wrangler.js'), 'dev', '-c', config, '--ip', '127.0.0.1', '--port', port, '--local-upstream', `127.0.0.1:${port}`, '--upstream-protocol', 'http', '--persist-to', state, '--inspector-port', '0', '--show-interactive-dev-session=false', ...vars.flatMap((pair) => ['--var', pair])],
     { cwd: webDir, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, CI: '1' } },
   );
-});
+})];
 
 console.log('\n見る所（止めるのは Ctrl+C）：');
 for (const { port, label } of LOOKS) console.log(`  http://127.0.0.1:${port}/  ${label}`);

@@ -11,7 +11,7 @@ import { Avatar } from './Avatar';
 import { LanguageLink } from './LanguageLink';
 
 const FOOT_LINK = 'inline-flex h-11 items-center rounded-key text-small text-site-fg-2 hover:text-site-fg hover:underline';
-const HEAD_LINK = 'inline-flex h-11 items-center rounded-key px-1 text-body font-medium text-site-stage-fg-2 hover:text-site-stage-fg';
+const HEAD_LINK = 'inline-flex h-11 items-center rounded-key px-1 text-body font-semibold text-site-stage-fg-2 hover:text-site-stage-fg';
 /** 地の色の帯。骨組みの左右の余白の外まで広げる（LP、ハブ、準備中のページの段）。 */
 export const BAND = '-mx-6 px-6 md:-mx-10 md:px-10';
 /** 上の帯の下に入りこむ段（暗い舞台）の、上の余白。帯（上の空き 12px + 高さ 56px）の分と、その下の空き。 */

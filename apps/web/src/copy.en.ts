@@ -934,6 +934,7 @@ ${code}
       sending: 'Sending',
       thanks: 'Thank you',
       privacy: 'We don’t collect your name, email address or IP address.',
+      privacyLinked: 'You’re logged in, so this is kept with your account. We don’t collect your email address or IP address.',
       privacyLink: 'Privacy',
       errors: {
         want: 'Write what you want in 1 to 1,000 characters.',
