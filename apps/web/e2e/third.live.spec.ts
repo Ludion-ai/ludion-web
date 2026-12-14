@@ -331,7 +331,11 @@ test.describe('ログインした人の帯', () => {
       'main:a:/make',
       'main:a:/made',
       'main:a:/products',
+      // 絞る切り替え（選んだ1つにだけ止まる。左右の矢印で移る）
+      'main:button:button',
+      // 一覧の行（その1件への道）
       expect.stringMatching(/^main:a:\/requests\/[0-9a-f]{32}$/),
+      // 右に並ぶ中身（PC）の、取り消し
       'main:button:button',
       'footer:a:/privacy',
       'footer:a:/about',
@@ -412,7 +416,7 @@ test.describe('作られた物', () => {
     expect((await guest.fetch('/made/Lamp')).status).toBe(302);
   });
 
-  test('画面：一覧の絵から1件へ。1件には、その物の絵が全部出る。大きさ、値段、数は書かない', async ({ page }) => {
+  test('画面：一覧の絵から1件へ。1件の「絵」で、その物の絵を全部見られる。値段、作った数は書かない', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/made', { waitUntil: 'networkidle' });
     await expect(page.locator('[data-made-card]')).toHaveCount(MADE.length);
@@ -422,19 +426,25 @@ test.describe('作られた物', () => {
       const name = copy.site.made.items[item.slug].name;
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
       await expect(page).toHaveTitle(copy.site.made.itemTitle(name));
-      await scrollThrough(page);
-      const pictures = page.locator(`[data-made-item="${item.slug}"] figure img`);
-      await expect(pictures).toHaveCount(item.pictures.length);
-      expect(await pictures.evaluateAll((images) => (images as HTMLImageElement[]).every((image) => image.complete && image.naturalWidth > 0 && image.alt.length > 0))).toBe(true);
+      // 絵は、1つの場所で切り替えて見る（DESIGN004）。小さな絵を押すと、その絵が出る
+      await page.locator('#made-tab-pictures').click();
+      const views = page.locator('[data-made-views] button');
+      await expect(views).toHaveCount(item.pictures.length);
+      for (const [index, picture] of item.pictures.entries()) {
+        await views.nth(index).click();
+        const shown = page.locator(`[data-made-picture="${picture.name}"] img`);
+        await expect(shown).toHaveCount(1);
+        await expect.poll(() => shown.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0 && image.alt.length > 0)).toBe(true);
+      }
       await expect(page.locator('[data-made-others] a')).toHaveCount(MADE.length - 1);
-      // 設計の絵だと、はっきり書く。円、mm、個数のような、絵から分からない数は出さない
+      // 設計の絵だと、はっきり書く。値段、作った数は出さない（基板の大きさと部品の数は、設計の出力から出す。DESIGN004。fourth.live.spec.ts が、出力と同じかを見る）
       await expect(page.getByText(copy.site.landing.made.note)).toBeVisible();
-      expect(await page.locator(`[data-made-item="${item.slug}"]`).innerText()).not.toMatch(/[¥￥円]|\d\s*(mm|cm|g|個|台)/);
+      expect(await page.locator(`[data-made-item="${item.slug}"]`).innerText()).not.toMatch(/[¥￥円]|\d\s*(g|台)/);
     }
     await page.goto('/made');
     await page.locator('[data-made-card="lamp"] a').click();
     await expect(page).toHaveURL(/\/made\/lamp$/);
-    await page.locator('[data-made-item] a', { hasText: copy.site.made.back }).click();
+    await page.locator('[data-made-item] [data-made-back]').click();
     await expect(page).toHaveURL(/\/made$/);
   });
 });

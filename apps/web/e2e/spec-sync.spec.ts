@@ -198,6 +198,9 @@ const LATIN_ALLOWED = [
   'OAuth',
   'Lattice_Node',
   'Lattice',
+  // 作られた物の部品の名前（DESIGN004）。規格と部品の呼び名で、日本語の言い方がない
+  'USB-C',
+  'LED',
   'Cloudflare',
   'Ludion',
   'GitHub',

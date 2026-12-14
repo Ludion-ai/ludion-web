@@ -83,12 +83,14 @@ export const WANT_STATUSES = ['received', 'read', 'designing', 'making', 'shippe
 export type WantStatus = (typeof WANT_STATUSES)[number];
 export const isWantStatus = (value: unknown): value is WantStatus => (WANT_STATUSES as readonly unknown[]).includes(value);
 
-/** 本人のハブに返す1件。書いた文の頭と、送った日、進み具合だけ。 */
+/** 本人のハブと一覧に返す1件。書いた文、送った日、進み具合、進み具合が変わった日、返事が届いた日（返事の文は、1件の口でだけ返す。DESIGN004）。 */
 export interface OwnWant {
   id: string;
   want: string;
   created_day: string;
   status: WantStatus;
+  status_day: string | null;
+  reply_day: string | null;
 }
 /**
  * 本人の「頼んだ物」の1件のページに返す中身（DESIGN003）。本人が書いた物の全部と、進み具合が変わった日、運営の返事。
@@ -99,9 +101,7 @@ export interface OwnWantDetail extends OwnWant {
   now_doing: string | null;
   price_yen: number | null;
   x_handle: string | null;
-  status_day: string | null;
   reply: string | null;
-  reply_day: string | null;
 }
 /** 運営の返事の字の数の上限。 */
 export const REPLY_MAX = 1000;

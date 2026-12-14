@@ -58,7 +58,7 @@ want.post('/', async (c) => {
 /** 本人が送った物。新しい順。ほかの人の物は、どの道でも返さない。 */
 export async function listOwnWants(db: D1Database, userId: string): Promise<OwnWant[]> {
   const { results } = await db
-    .prepare('SELECT id, want, created_day, status FROM wants WHERE user_id = ? ORDER BY created_day DESC, rowid DESC LIMIT ?')
+    .prepare('SELECT id, want, created_day, status, status_day, reply_day FROM wants WHERE user_id = ? ORDER BY created_day DESC, rowid DESC LIMIT ?')
     .bind(userId, OWN_WANTS_MAX)
     .all<OwnWant>();
   return results;

@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { SOON_PEOPLE } from '../scripts/soon-fixture.mjs';
 import { copy } from '../src/copy';
 import { copyEn } from '../src/copy.en';
+import { MADE } from '../src/made';
 import { BAR, BAR_TOP, WIDTHS, checkScreen, readCls, scrollThrough, tabThrough, titleLines, watchCls } from './design-landing';
 import { keepLocal, loginAs, signInAs } from './soon-helpers';
 import { Visitor, ownOrigin } from './visitor';
@@ -251,7 +252,8 @@ test.describe('入口（LP）', () => {
     for (const path of ['/', '/home']) {
       if (path === '/home') await signInAs(page, SOON_PEOPLE.member.login);
       await page.goto(path, { waitUntil: 'networkidle' });
-      await expect(page.locator('main [data-reveal]').first()).toBeAttached();
+      // 見えたときに現れる物は、入口にだけある（ハブは、最初から中身を出す形。DESIGN004）
+      if (path === '/') await expect(page.locator('main [data-reveal]').first()).toBeAttached();
       await expect(page.locator('[data-reveal="wait"]')).toHaveCount(0);
       expect(await page.locator('[data-reveal]').evaluateAll((nodes) => nodes.every((node) => getComputedStyle(node).opacity === '1' && getComputedStyle(node).transform === 'none')), path).toBe(true);
       expect(await page.locator('.aurora').evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).animationName)), path).toEqual(Array(path === '/' ? 3 : 1).fill('none'));
@@ -271,7 +273,7 @@ test.describe('ハブ（ログインした人の場所）', () => {
     await signInAs(page, SOON_PEOPLE.member.login);
   });
 
-  test('段の並び：あいさつと書く欄、頼んだ物、作られた物、入口への道。作り話の数や日は出さない', async ({ page }) => {
+  test('並び：あいさつと書く欄、頼んだ物、起きたこと、作られた物、入口への道。作り話の数や日は出さない', async ({ page }) => {
     for (const [path, text, site] of [
       ['/home', copy.site.hub, copy.site],
       ['/en/home', copyEn.site.hub, copyEn.site],
@@ -285,27 +287,29 @@ test.describe('ハブ（ログインした人の場所）', () => {
       // 新しい順。進み具合は、運営が置いた値のまま
       const items = hub.locator('[data-want-item]');
       await expect(items).toHaveCount(3);
-      await expect(items.locator('[data-want-open]')).toHaveText([...SAMPLE].reverse());
+      await expect(items.locator('[data-want-text]')).toHaveText([...SAMPLE].reverse());
+      // 行の全部が、その1件への入口（取り消しは、1件のページでする。DESIGN004）
+      expect(await items.locator('[data-want-open]').evaluateAll((links) => links.every((link) => /\/requests\/[0-9a-f]{32}$/.test(link.getAttribute('href') ?? '')))).toBe(true);
+      await expect(items.getByRole('button')).toHaveCount(0);
       expect(await items.locator('[data-want-status]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-want-status')))).toEqual(['received', 'read', 'designing']);
       await expect(items.nth(2).getByRole('img')).toHaveAttribute('aria-label', new RegExp(`${text.wants.status.designing}.*3 / 5`));
       await expect(items.nth(2).locator('[data-want-status]')).toContainText(text.wants.status.designing);
       // まだない工程を、あるように見せない：いまは聞いているだけだと書く
-      await expect(hub.locator('[data-wants]')).toContainText(site.landing.status.body);
+      await expect(hub.locator('[data-hub-feed]')).toContainText(site.landing.status.body);
       await expect(hub.locator('[data-made] img')).toHaveCount(4);
       await expect(hub.getByRole('link', { name: text.welcome })).toHaveAttribute('href', path.replace('home', 'welcome'));
     }
   });
 
   for (const { width, height } of WIDTHS) {
-    test(`幅${width}：axe の重い違反が 0、横のはみ出しが 0（日本語と英語）。取り消しをたずねる形でも`, async ({ page }) => {
+    test(`幅${width}：axe の重い違反が 0、横のはみ出しが 0（日本語と英語）`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       for (const path of ['/home', '/en/home']) {
         await page.goto(path);
         await expect(page.locator('[data-want-item]')).toHaveCount(3);
+        await expect(page.locator('[data-event]').first()).toBeVisible();
+        // 取り消しをたずねる形は、1件のページにある（third.live.spec.ts の「新しい画面の検査」が見る）
         await checkScreen(page, `ハブ ${width} ${path}`);
-        await page.locator('[data-want-item]').first().getByRole('button').click();
-        await expect(page.locator('[data-want-item]').first().getByRole('status')).toBeVisible();
-        await checkScreen(page, `ハブ（取り消しをたずねる形） ${width} ${path}`);
       }
     });
 
@@ -327,6 +331,10 @@ test.describe('ハブ（ログインした人の場所）', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/home', { waitUntil: 'networkidle' });
     await expect(page.locator('[data-want-item]')).toHaveCount(3);
+    const events = await page.locator('[data-event]').count();
+    expect(events).toBeGreaterThanOrEqual(3);
+    await expect(page.locator('[data-shelf]')).toHaveCount(0);
+    const request = expect.stringMatching(/^main:a:\/requests\/[0-9a-f]{32}$/);
     const stops = await tabThrough(page, 'ハブ');
     expect(stops.map((stop) => stop.split(':').slice(0, 3).join(':'))).toEqual([
       'header:a:/',
@@ -340,14 +348,19 @@ test.describe('ハブ（ログインした人の場所）', () => {
       'main:a:/products',
       'main:input:text',
       'main:button:submit',
-      // 頼んだ物：1件ごとに、その1件への道と、取り消し
-      expect.stringMatching(/^main:a:\/requests\/[0-9a-f]{32}$/),
-      'main:button:button',
-      expect.stringMatching(/^main:a:\/requests\/[0-9a-f]{32}$/),
-      'main:button:button',
-      expect.stringMatching(/^main:a:\/requests\/[0-9a-f]{32}$/),
-      'main:button:button',
+      // 頼んだ物：「すべて見る」と、1件ごとに、その1件への道（取り消しは、1件のページでする。DESIGN004）
+      'main:a:/requests',
+      request,
+      request,
+      request,
+      // いちばん新しい物：題と「中身を見る」
+      request,
+      request,
+      // 起きたこと：1つごとに、その1件への道
+      ...Array<unknown>(events).fill(request),
+      // 作られた物：「すべて見る」と、4つの物
       'main:a:/made',
+      ...MADE.map((item) => `main:a:/made/${item.slug}`),
       'main:a:/welcome',
       'footer:a:/privacy',
       'footer:a:/about',
