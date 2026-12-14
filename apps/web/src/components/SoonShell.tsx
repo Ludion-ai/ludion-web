@@ -65,7 +65,7 @@ function Frame() {
   useEffect(() => keepLight(), []);
 
   return (
-    <div data-soon className="flex min-h-dvh flex-col">
+    <div data-soon className="flex min-h-dvh flex-col has-[[data-work]]:bg-site-field">
       {/* 上の帯：浮いたガラスのカプセル。スクロールしても上に残る。どの地（暗い舞台、白）の上でも字が読めるよう、地は濃いガラスで、字は白 */}
       <header className="pointer-events-none sticky top-3 z-30 mt-3 flex h-bar justify-center px-3 md:px-6">
         <div ref={bar} data-bar className="glass-dark pointer-events-auto flex h-full w-full max-w-[1120px] items-center justify-between gap-2 rounded-chip pr-1.5 pl-5 md:pr-2 md:pl-7">
@@ -95,7 +95,7 @@ function Frame() {
       {/* ログインした人の帯。いつも HTML に入れ、ログインした人にだけ見せる（index.css）。準備中のページ（中に入れない人）には、入れない */}
       {inside && <Dock />}
       {/* 段を地の色で分けるページ（data-bands）は、最初の段が上の帯の下に入りこみ、最後の段が下の帯に付く。ほかのページは、上下に余白を取る */}
-      <main className="min-w-0 flex-1 px-6 pb-28 has-[[data-bands]]:-mt-[68px] has-[[data-bands]]:pb-0 md:px-10 md:pb-40">
+      <main className="min-w-0 flex-1 px-6 pb-28 has-[[data-bands]]:-mt-[68px] has-[[data-bands]]:pb-0 has-[[data-work]]:pb-16 md:px-10 md:pb-40 md:has-[[data-work]]:pb-24">
         <Outlet />
       </main>
       <footer data-foot className="bg-site-field px-6 py-8 md:px-10 md:py-10">

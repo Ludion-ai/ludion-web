@@ -22,7 +22,7 @@ function placeOf(pathname: string): Place | null {
 
 /**
  * ログインした人の帯（ドック。DESIGN003）。ホーム、頼んだ物、作る、作られた物、商品。
- * 浮いたガラス。幅 1340px から上は左に縦に、それより狭いと下に横に置く。今いる所は、明るいレンズで示す。
+ * 浮いたガラス。幅 1024px から上（PC）は左に縦に、それより狭い（モバイル）と下に横に置く（DESIGN004。境は、ページの並びと同じ）。今いる所は、明るいレンズで示す。
  * HTML は人によって変えないので、いつも HTML に入れ、ログインした人にだけ見せる（index.css の html[data-signed]）。
  * 浮かせるので、出ても画面は動かない。中のリンクは、ページを読み直して移る（骨組みのほかのリンクと同じ）。
  */
@@ -38,9 +38,9 @@ export function Dock() {
       ref={ref}
       data-dock
       aria-label={text.dock}
-      className="glass-dock fixed bottom-3 left-1/2 z-30 -translate-x-1/2 rounded-picture p-1.5 min-[1340px]:top-1/2 min-[1340px]:bottom-auto min-[1340px]:left-4 min-[1340px]:translate-x-0 min-[1340px]:-translate-y-1/2"
+      className="glass-dock fixed bottom-3 left-1/2 z-30 -translate-x-1/2 rounded-picture p-1.5 lg:top-1/2 lg:bottom-auto lg:left-4 lg:translate-x-0 lg:-translate-y-1/2"
     >
-      <ul className="flex min-[1340px]:flex-col">
+      <ul className="flex lg:flex-col">
         {PLACES.map(({ place, to, icon: Icon }) => {
           const current = place === at;
           return (
@@ -50,7 +50,7 @@ export function Dock() {
                 to={to}
                 reloadDocument
                 aria-current={current ? 'page' : undefined}
-                className="press relative flex h-14 w-[66px] flex-col items-center justify-center gap-1 rounded-lens text-small font-semibold whitespace-nowrap text-site-stage-fg min-[1340px]:h-16 min-[1340px]:w-[72px]"
+                className="press relative flex h-14 w-[66px] flex-col items-center justify-center gap-1 rounded-lens text-small font-semibold whitespace-nowrap text-site-stage-fg lg:h-16 lg:w-[72px]"
               >
                 <Icon aria-hidden="true" size={20} strokeWidth={current ? 2.4 : 1.8} />
                 <span>{text[place]}</span>

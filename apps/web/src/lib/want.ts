@@ -31,7 +31,7 @@ export type WantStatus = (typeof WANT_STATUSES)[number];
 export type WantRow = { id: string; created_day: string; lang: string; want: string; why: string | null; now_doing: string | null; price_yen: number | null; x_handle: string | null; reply?: string | null; linked?: 0 | 1; status: WantStatus };
 
 /** 本人のハブに出す1件（DESIGN002）。 */
-export type OwnWant = { id: string; want: string; created_day: string; status: WantStatus };
+export type OwnWant = { id: string; want: string; created_day: string; status: WantStatus; status_day: string | null; reply_day: string | null };
 
 /** 自分が頼んだ物。ログインしていなければ null。 */
 export async function fetchOwnWants(): Promise<OwnWant[] | null> {
@@ -41,7 +41,7 @@ export async function fetchOwnWants(): Promise<OwnWant[] | null> {
 }
 
 /** 本人の「頼んだ物」の1件のページの中身（DESIGN003。worker/wantRules.ts の OwnWantDetail と同じ形）。 */
-export type OwnWantDetail = OwnWant & { why: string | null; now_doing: string | null; price_yen: number | null; x_handle: string | null; status_day: string | null; reply: string | null; reply_day: string | null };
+export type OwnWantDetail = OwnWant & { why: string | null; now_doing: string | null; price_yen: number | null; x_handle: string | null; reply: string | null };
 
 /** 自分が頼んだ物の1件。自分の物でない、ない、ログインしていないときは 'missing'。読めなかったときは null。 */
 export async function fetchOwnWant(id: string): Promise<OwnWantDetail | 'missing' | null> {

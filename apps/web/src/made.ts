@@ -23,12 +23,15 @@ export interface MadeItem {
   /** 一覧と、共有の絵に使う1枚 */
   cover: MadePicture['name'];
   pictures: MadePicture[];
+  /** 絵が、ひとつ前の設計の物（絵を出した後に、設計が変わった）。形、基板、部品は今の設計なので、1件のページで断る（DESIGN004） */
+  behind?: boolean;
 }
 
 export const MADE: readonly MadeItem[] = [
   {
     slug: 'keypad-4',
     cover: 'macropad4',
+    behind: true,
     pictures: [
       { name: 'macropad4', view: 'closed', look: 'melt' },
       { name: 'macropad4-exploded', view: 'exploded', look: 'melt' },
@@ -47,6 +50,7 @@ export const MADE: readonly MadeItem[] = [
   {
     slug: 'lamp',
     cover: 'lamp',
+    behind: true,
     pictures: [
       { name: 'lamp', view: 'closed', look: 'photo' },
       { name: 'lamp-lit', view: 'lit', look: 'dark' },
@@ -58,6 +62,7 @@ export const MADE: readonly MadeItem[] = [
   {
     slug: 'light-3',
     cover: 'light3',
+    behind: true,
     pictures: [
       { name: 'light3', view: 'closed', look: 'photo' },
       { name: 'light3-lit', view: 'lit', look: 'dark' },

@@ -174,14 +174,25 @@ test.describe('道とキャッシュ', () => {
     // ほかの人の物、数、届く日は出さない
     await expect(hub.locator('[data-wants]')).not.toContainText(/\d+\s*(?:人|件)/);
 
-    // 取り消す：一度たずねてから消す
-    await item.getByRole('button', { name: copy.site.hub.wants.cancelLabel(said.slice(0, 24)) }).click();
-    await expect(item.getByRole('status')).toHaveText(copy.site.hub.wants.cancelAsk);
-    await item.getByRole('button', { name: copy.site.hub.wants.cancelNo }).click();
-    await expect(item).toHaveCount(1);
-    await item.getByRole('button', { name: copy.site.hub.wants.cancelLabel(said.slice(0, 24)) }).click();
-    await item.getByRole('button', { name: copy.site.hub.wants.cancelYes }).click();
+    // 起きたこと：伝えたことが、本人の記録から出る
+    await expect(hub.locator('[data-event]')).toHaveCount(1);
+    await expect(hub.locator('[data-event="sent"]')).toContainText(copy.site.hub.feed.sent(said));
+
+    // 取り消す：行から1件のページへ行き、一度たずねてから消す（取り消しは、1件のページでする。DESIGN004）
+    await item.locator('[data-want-open]').click();
+    await expect(page).toHaveURL(/\/requests\/[0-9a-f]{32}$/);
+    const detail = page.locator('[data-request-detail]');
+    await detail.locator('[data-request-cancel]').click();
+    await expect(detail.getByRole('status')).toHaveText(copy.site.hub.wants.cancelAsk);
+    await detail.getByRole('button', { name: copy.site.hub.wants.cancelNo }).click();
+    await expect(detail.locator('[data-request-cancel]')).toBeVisible();
+    await detail.locator('[data-request-cancel]').click();
+    await detail.getByRole('button', { name: copy.site.hub.wants.cancelYes }).click();
+    await expect(page).toHaveURL(/\/requests$/);
+    await expect(page.locator('[data-wants-empty]')).toBeVisible();
+    await page.goto('/home');
     await expect(hub.locator('[data-wants-empty]')).toBeVisible();
+    await expect(hub.locator('[data-feed-empty]')).toBeVisible();
     expect(d1(`SELECT id FROM wants WHERE want = ${quote(said)}`)).toEqual([]);
   });
 });
@@ -276,7 +287,7 @@ test.describe('頼んだ物の持ち主', () => {
     await clear(member);
   });
 
-  test('読めるのは本人だけ。返すのは、id、欲しい物、送った日、進み具合だけ。人で変わるので、キャッシュに置かない', async () => {
+  test('読めるのは本人だけ。返すのは、id、欲しい物、送った日、進み具合と、進み具合が変わった日、返事が届いた日だけ（返事の文は返さない）。人で変わるので、キャッシュに置かない', async () => {
     const member = await visitorOf('member');
     const other = await visitorOf('pageLeaver');
     await clear(member);
@@ -291,8 +302,9 @@ test.describe('頼んだ物の持ち主', () => {
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     const { wants } = (await response.json()) as { wants: Record<string, unknown>[] };
     expect(wants).toHaveLength(1);
-    expect(Object.keys(wants[0]).sort()).toEqual(['created_day', 'id', 'status', 'want']);
-    expect(wants[0]).toMatchObject({ want: mine, status: 'received' });
+    // 日は、ハブの「起きたこと」のため（DESIGN004）。なぜ、値段、X のハンドル、返事の文は、1件の口でだけ返す
+    expect(Object.keys(wants[0]).sort()).toEqual(['created_day', 'id', 'reply_day', 'status', 'status_day', 'want']);
+    expect(wants[0]).toMatchObject({ want: mine, status: 'received', status_day: null, reply_day: null });
     expect(JSON.stringify(wants)).not.toContain(theirs);
     expect((await ownWants(other)).map((row) => row.want)).toEqual([theirs]);
 
