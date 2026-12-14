@@ -102,9 +102,11 @@ test.describe('骨組み：上の帯（入口はガラスのカプセル、中�
               expect(item.right, label).toBeLessThanOrEqual(bar.right);
               if (index > 0) expect(item.left, label).toBeGreaterThanOrEqual(boxes[index - 1].right);
             }
-            // 人の場所は、先に幅を取る
+            // 人の場所は、先に幅を取る。中の「ログイン」やアバターも、その幅からはみ出さない（DESIGN005。Linux の書体で、はみ出して隣に触れていた）
             expect(await header.locator('[data-account-slot]').evaluate((node) => node.getBoundingClientRect().width), label).toBe(88);
             await expect(header.locator('[data-account-slot]').getByRole('link'), label).toHaveAttribute('href', signedIn ? /\/account$/ : /\/login\?next=/);
+            const fits = await header.locator('[data-account-slot]').evaluate((slot) => ((outer, inner) => inner.left >= outer.left && inner.right <= outer.right)(slot.getBoundingClientRect(), slot.querySelector('a')!.getBoundingClientRect()));
+            expect(fits, label).toBe(true);
             if (bands) {
               // 入口：ガラス。濃い地が少し透けて、うしろがぼける。字は白
               const look = await header.locator('[data-bar]').evaluate((node) => ({ blur: ((style) => { const lens = style.backdropFilter; style.backdropFilter = ''; const base = getComputedStyle(node).backdropFilter; style.backdropFilter = lens; return base; })((node as HTMLElement).style), ground: getComputedStyle(node).backgroundColor, ink: getComputedStyle(node.querySelector('a')!).color }));
@@ -157,6 +159,8 @@ test.describe('骨組み：上の帯（入口はガラスのカプセル、中�
     expect(await page.locator('main').evaluate((node) => Math.round(node.getBoundingClientRect().top))).toBe(BAR);
     await signInAs(page, SOON_PEOPLE.member.login);
     await page.goto('/make');
+    // この端末で初めてのときは、ログインした人の印（html の data-signed）は /api/me の答えの後に付く（DESIGN003）。印が付いてから測る
+    await expect(page.locator('html')).toHaveAttribute('data-signed', '1');
     expect(await page.locator('main').evaluate((node) => Math.round(node.getBoundingClientRect().top))).toBe(0);
   });
 });
@@ -175,12 +179,12 @@ test.describe('入口（LP）', () => {
       await expect(landing.locator('h1')).toHaveCount(1);
       const sections = landing.locator('section');
       expect(await sections.evaluateAll((nodes) => nodes.map((node) => Object.keys((node as HTMLElement).dataset)[0]))).toEqual(['hero', 'made', 'steps', 'freedom', 'limits', 'status']);
-      // 地：最初と最後の段は暗い舞台。間は白（作られた物の大きな1つだけ、銀の流れる面の上）
+      // 地：最初と最後の段は暗い舞台。間は白。作られた物の大きな1つも、箱に入れない（DESIGN005。白い地に、物と影だけ）
       const grounds = await sections.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
       expect(grounds[0]).toBe('rgb(11, 11, 15)');
       expect(grounds[5]).toBe('rgb(11, 11, 15)');
       for (const ground of grounds.slice(1, 5)) expect(['rgba(0, 0, 0, 0)', 'rgb(255, 255, 255)']).toContain(ground);
-      expect(await landing.locator('[data-exhibit]').evaluate((node) => getComputedStyle(node).backgroundImage)).toContain('/site/studio/silver.webp');
+      expect(await landing.locator('[data-exhibit]').evaluate((node) => ((style) => [style.backgroundImage, style.backgroundColor, style.borderRadius])(getComputedStyle(node)))).toEqual(['none', 'rgba(0, 0, 0, 0)', '0px']);
       // 最初の段：いまは聞いているだけだと書く（まだない工程を、あるように見せない）
       await expect(landing.locator('[data-hero]')).toContainText(site.studio.accepting);
       await expect(landing.locator('[data-steps] h2')).toHaveText(text.steps.map((step) => step.title));
@@ -345,7 +349,7 @@ test.describe('ハブ（ログインした人の場所）', () => {
     await signInAs(page, SOON_PEOPLE.member.login);
   });
 
-  test('並び：あいさつ、書く欄、いまの受付の1文、頼んだ物（PC は左の列と起きたこと）、作られた物、入口への道。作り話の数や日は出さない', async ({ page }) => {
+  test('並び：あいさつ、書く欄、いまの受付の1文、頼んだ物（PC は左の列と知らせ）、作られた物、入口への道。作り話の数や日は出さない', async ({ page }) => {
     for (const [path, text, site] of [
       ['/home', copy.site.hub, copy.site],
       ['/en/home', copyEn.site.hub, copyEn.site],
@@ -372,7 +376,7 @@ test.describe('ハブ（ログインした人の場所）', () => {
       await expect(items.nth(2).locator('[data-want-status]')).toContainText(text.wants.status.designing);
       await expect(hub.locator('[data-made] img')).toHaveCount(4);
       await expect(hub.getByRole('link', { name: text.welcome })).toHaveAttribute('href', path.replace('home', 'welcome'));
-      // PC：頼んだ物は左の列（新しい順）。ハブには、起きたこと（本人の記録だけ）
+      // PC：頼んだ物は左の列（新しい順）。ハブには、知らせ（進み具合が変わった2件。本人の記録だけ）
       await page.setViewportSize({ width: 1440, height: 900 });
       await expect(hub.locator('[data-wants]')).toBeHidden();
       await expect(page.locator('[data-rail-wants] a')).toHaveText([...SAMPLE].reverse());
@@ -386,7 +390,7 @@ test.describe('ハブ（ログインした人の場所）', () => {
       for (const path of ['/home', '/en/home']) {
         await page.goto(path);
         await expect(page.locator('[data-want-item]')).toHaveCount(3);
-        // PC は起きたこと、モバイルは頼んだ物の行（DESIGN005）
+        // PC は知らせ、モバイルは頼んだ物の行（DESIGN005）
         await expect(page.locator(width >= 1024 ? '[data-event]' : '[data-want-item]').first()).toBeVisible();
         // 取り消しをたずねる形は、1件のページにある（third.live.spec.ts の「新しい画面の検査」が見る）
         await checkScreen(page, `ハブ ${width} ${path}`);
@@ -411,8 +415,9 @@ test.describe('ハブ（ログインした人の場所）', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/home', { waitUntil: 'networkidle' });
     await expect(page.locator('[data-want-item]')).toHaveCount(3);
+    // 知らせは、進み具合が変わった2件（読みました、設計しています）。伝えたことは知らせにしない（DESIGN005）
     const events = await page.locator('[data-event]').count();
-    expect(events).toBeGreaterThanOrEqual(3);
+    expect(events).toBe(2);
     await expect(page.locator('[data-shelf]')).toHaveCount(0);
     const request = expect.stringMatching(/^main:a:\/requests\/[0-9a-f]{32}$/);
     const listed = expect.stringMatching(/^rail:a:\/requests\/[0-9a-f]{32}$/);
@@ -433,7 +438,7 @@ test.describe('ハブ（ログインした人の場所）', () => {
       'rail:a:/account',
       'main:input:text',
       'main:button:submit',
-      // 起きたこと：「すべて見る」と、1つごとに、その1件への道
+      // 知らせ：「すべて見る」と、1つごとに、その1件への道
       'main:a:/requests',
       ...Array<unknown>(events).fill(request),
       // 作られた物：「すべて見る」と、4つの物

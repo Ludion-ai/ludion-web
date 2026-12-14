@@ -26,7 +26,7 @@
   padding: 44px clamp(28px, 4.2vw, 60px);
 }
 .access-form > div { padding: 0; }
-.access-form h1 { margin-bottom: 24px; font-size: var(--text-hero-sm); line-height: 1.35; }
+.access-form h1 { margin-bottom: 24px; font-size: var(--text-hero-sm); line-height: 1.35; font-weight: 400; }
 .access-form a, .access-form button { border-radius: var(--radius-chip); min-height: 48px; height: auto; padding-block: 8px; }
 .access-form input { font-size: var(--text-input); }
 .access-form h1 + div > :is(a, button):first-child {
@@ -68,21 +68,32 @@
   display: flex;
   gap: 14px;
   align-items: center;
-  font-weight: 600;
   font-size: var(--text-input);
   padding: 10px 20px;
   min-height: 52px;
   border-radius: var(--radius-chip);
 }
-.settings-rail a:hover { background: var(--color-site-hover); }
-.settings-rail a[aria-current] { background: var(--color-site-key); }
+/* 今の所は、地を塗らずに、字の濃さと左の細い線で示す（DESIGN005。左の列の印と同じ） */
+.settings-rail a { position: relative; color: var(--color-site-fg-3); }
+.settings-rail a:hover { color: var(--color-site-fg); }
+.settings-rail a[aria-current] { color: var(--color-site-fg); }
+.settings-rail a[aria-current]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 2px;
+  height: 16px;
+  translate: 0 -50%;
+  background: var(--color-site-fg);
+}
 /* 中身は板にしない。左の列と、細い縦の線で分ける */
 .settings-sheet {
   padding: 8px 0 8px clamp(32px, 4vw, 64px);
   border-left: var(--hairline);
 }
 .settings-sheet section:first-child { margin: 0; border: 0; padding: 0; }
-.settings-sheet input { background-color: var(--color-site-field); border-color: transparent; font-size: var(--text-input); }
+.settings-sheet input { background-color: var(--color-site-bg); border-color: var(--color-site-line); font-size: var(--text-input); }
 .settings-sheet button, .leave-account :is(a,button) { border-radius: var(--radius-chip); }
 .settings-sheet [type="submit"] { padding-inline: 24px; }
 .settings-remove {
@@ -120,15 +131,9 @@
   .settings h1, .leave-account h1 { font-size: var(--text-title); line-height: 1.45; }
   .settings-body { display: block; margin-top: 12px; }
   .settings-badge { padding: 0 0 16px; }
-  .settings-rail nav {
-    display: flex;
-    background: var(--color-site-key);
-    padding: 4px;
-    border-radius: var(--radius-chip);
-    gap: 0;
-  }
-  .settings-rail a[aria-current] { background: var(--color-site-bg); box-shadow: var(--shadow-card); }
-  .settings-rail a { flex: auto; min-width: 44px; min-height: 44px; justify-content: center; font-size: var(--text-body); padding: 6px 4px; }
+  .settings-rail nav { display: flex; gap: 0; border-bottom: var(--hairline); }
+  .settings-rail a { flex: auto; min-width: 44px; min-height: 44px; justify-content: center; font-size: var(--text-body); padding: 6px 4px; border-radius: 0; }
+  .settings-rail a[aria-current]::before { top: auto; bottom: -1px; left: 8px; right: 8px; width: auto; height: 2px; translate: none; }
   .settings-rail a svg { display: none; }
   .settings-sheet { margin-top: 20px; padding: 20px 0 0; border-left: 0; border-top: var(--hairline); }
   .settings-sheet [type=submit] { padding-inline: 16px; }

@@ -6,7 +6,7 @@
 .shelf-empty h2 {
   font-size: var(--text-hero-sm);
   line-height: 1.35;
-  font-weight: 700;
+  font-weight: 400;
 }
 .shelf-empty p { font-size: var(--text-input); color: var(--color-site-fg-3); margin-block: 16px 32px; }
 .shelf [data-not-yet] { margin-top: 24px; font-size: var(--text-body); color: var(--color-site-fg-3); line-height: 1.7; }

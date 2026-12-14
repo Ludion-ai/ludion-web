@@ -62,8 +62,8 @@ async function worstContrast(page: Page, glass: Locator, labels: string) {
   return worst;
 }
 
-// DESIGN005：ガラスは、モバイルの下の帯、入口の上の帯、書く欄だけ（PC の左の列と、作業のページの上の帯は、ガラスにしない）
-test('Chromium：モバイルの下の帯、入口の上の帯、書く欄で、ふちの屈折が効く', async ({ page }) => {
+// DESIGN005：ガラスは、モバイルの下の帯、入口の上の帯、入口の書く欄だけ（PC の左の列、作業のページの上の帯、ハブの書く欄は、白い地の上なのでガラスにしない）
+test('Chromium：モバイルの下の帯、入口の上の帯、入口の書く欄で、ふちの屈折が効く', async ({ page }) => {
   await signInAs(page, SOON_PEOPLE.member.login);
   const lensed = async (selector: string) => {
     const glass = page.locator(selector).first();
@@ -76,10 +76,13 @@ test('Chromium：モバイルの下の帯、入口の上の帯、書く欄で、
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/home', { waitUntil: 'networkidle' });
   await lensed('[data-dock]');
-  await lensed('[data-composer]');
+  // ハブの書く欄は、白い紙（透かさない）
+  await expect(page.locator('[data-hub-top] [data-composer]')).toBeVisible();
+  await expect(page.locator('[data-hub-top] [data-composer]')).not.toHaveAttribute('data-lens');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/welcome', { waitUntil: 'networkidle' });
   await lensed('[data-bar]');
+  await lensed('[data-hero] [data-composer]');
 });
 
 for (const [name, engine] of [
@@ -141,13 +144,13 @@ for (const { width, height } of WIDTHS) {
       await page.waitForTimeout(200);
       await measure(`bar white ${width}`, page.locator('[data-bar]'), BAR_LABELS);
       if (width < 1024) {
-        // モバイルの下の帯（暗いガラス。今いる所は白い印）：白い地の上、書く欄（暗い面）の上、いちばん明るい絵の上
+        // モバイルの下の帯（暗いガラス。今いる所は、アイコンのうしろの白い印）：白い地の上、書く欄（白い紙と影）の上、いちばん明るい絵の上
         await page.goto('/home', { waitUntil: 'networkidle' });
         await expect(page.locator('[data-want-item]')).toHaveCount(1);
         await behind('[data-dock]', '[data-wants]');
         await measure(`dock white ${width}`, page.locator('[data-dock]'), DOCK_LABELS);
         await behind('[data-dock]', '[data-composer]');
-        await measure(`dock stage ${width}`, page.locator('[data-dock]'), DOCK_LABELS);
+        await measure(`dock composer ${width}`, page.locator('[data-dock]'), DOCK_LABELS);
         // 小さなランプの絵（白い地の上の、明るい物）。作られた物の一覧で、帯のうしろへ
         await page.goto('/made', { waitUntil: 'networkidle' });
         await behind('[data-dock]', '[data-made-card="lamp"] img');

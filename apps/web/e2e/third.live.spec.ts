@@ -153,7 +153,8 @@ test.describe('頼んだ物の1件：読めるのは本人だけ', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await signInAs(page, SOON_PEOPLE.member.login);
     await page.goto('/home');
-    await page.locator('[data-hub-feed] [data-event] a').first().click();
+    // PC では、頼んだ物は左の列にある。伝えただけの物は、知らせには出ない（DESIGN005）
+    await page.locator('[data-rail-wants] a').first().click();
     await expect(page).toHaveURL(new RegExp(`/requests/${id}$`));
     await expect(page).toHaveTitle(text.itemTitle);
     await expect(page.locator('[data-request-title]')).toHaveText(want);
@@ -468,27 +469,81 @@ test.describe('新しい画面の検査', () => {
 
   for (const { width, height } of WIDTHS) {
     test(`幅${width}：axe の serious と critical が 0、横へのはみ出しが 0（日本語と英語）`, async ({ page }) => {
-      test.setTimeout(240_000);
+      // 1つの幅で 29 の画面を見る。DESIGN005 で、ログインの画面、アカウント、棚の1つを足して、3 割ほど延びた（足す前は、CI で 1 幅 2 分）
+      test.setTimeout(360_000);
       await page.setViewportSize({ width, height });
-      // ログインしていない人の「作られた物」
-      for (const path of ['/made', '/en/made/lamp']) {
+      // ログインしていない人の「作られた物」と、ログインの画面（DESIGN005 で形を変えた）
+      for (const path of ['/made', '/en/made/lamp', '/login', '/en/login']) {
         await page.goto(path, { waitUntil: 'networkidle' });
         await checkScreen(page, `${path} ${width}（ログインなし）`);
       }
       await signInAs(page, SOON_PEOPLE.member.login);
       for (const prefix of ['', '/en']) {
-        for (const path of ['/home', '/requests', `/requests/${id}`, `/requests/${'f'.repeat(32)}`, '/made', '/made/lamp', '/made/keypad-4', '/made/light-3', '/make', '/products']) {
+        for (const path of ['/home', '/requests', `/requests/${id}`, `/requests/${'f'.repeat(32)}`, '/made', '/made/lamp', '/made/keypad-4', '/made/light-3', '/make', '/products', '/account']) {
           await page.goto(`${prefix}${path}`, { waitUntil: 'networkidle' });
           await expect(page.locator('[data-dock]')).toBeVisible();
           if (path === `/requests/${id}`) await expect(page.locator('[data-request-reply]')).toContainText('テストの返事');
           await checkScreen(page, `${prefix}${path} ${width}`);
         }
       }
+      // 棚の1つ（DESIGN005 で形を変えた）。運営が置く試しの物で、見たら棚から下ろす（live は1つずつ流すので、ほかの試験は棚の物を見ない）
+      const operator = await visitorOf('operator');
+      const shelf = { id: 'axe-shelf', name: '確かめの棚', tagline: '画面を確かめるための物です。', body: 'この商品は、画面を確かめるために置いています。' };
+      expect((await operator.post('/api/review/products', { ...shelf, status: 'listed' })).status).toBe(200);
+      try {
+        for (const prefix of ['', '/en']) {
+          await page.goto(`${prefix}/products/${shelf.id}`, { waitUntil: 'networkidle' });
+          await expect(page.locator('h1')).toHaveText(shelf.name);
+          await checkScreen(page, `${prefix}/products/${shelf.id} ${width}`);
+        }
+      } finally {
+        expect((await operator.post('/api/review/products', { ...shelf, status: 'draft' })).status).toBe(200);
+      }
       // 取り消しをたずねる形
       await page.goto(`/requests/${id}`, { waitUntil: 'networkidle' });
       await page.locator('[data-request-cancel]').click();
       await expect(page.getByRole('button', { name: copy.site.hub.wants.cancelYes })).toBeVisible();
       await checkScreen(page, `1件（取り消しをたずねる形） ${width}`);
+    });
+  }
+
+  // PC とモバイルの境のまわり（1023、1024、1280）でも、DESIGN005 で形を変えたページは横へはみ出さない。
+  // 390、820、1440 は、上の検査と、design.live.spec.ts の入口の検査が見る。ハブ、頼んだ物、作られた物の1件は、fourth.live.spec.ts が 5 つの幅で見る
+  for (const { width, height } of [
+    { width: 1023, height: 768 },
+    { width: 1024, height: 768 },
+    { width: 1280, height: 720 },
+  ]) {
+    test(`幅${width}：横へのはみ出しが 0（入口、作られた物、商品、ログイン、作る、アカウント、ハブ。日本語と英語）`, async ({ page }) => {
+      test.setTimeout(240_000);
+      await page.setViewportSize({ width, height });
+      const noOverflow = async (label: string) => {
+        await scrollThrough(page);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), label).toBeLessThanOrEqual(0);
+      };
+      for (const path of ['/', '/en', '/made', '/en/made', '/made/lamp', '/en/made/lamp', '/products', '/en/products', '/login', '/en/login']) {
+        await page.goto(path, { waitUntil: 'networkidle' });
+        await noOverflow(`${path} ${width}（ログインなし）`);
+      }
+      // 棚の1つ。上の検査と同じく、運営が置く試しの物で、見たら棚から下ろす
+      const operator = await visitorOf('operator');
+      const shelf = { id: 'axe-shelf', name: '確かめの棚', tagline: '画面を確かめるための物です。', body: 'この商品は、画面を確かめるために置いています。' };
+      expect((await operator.post('/api/review/products', { ...shelf, status: 'listed' })).status).toBe(200);
+      try {
+        for (const prefix of ['', '/en']) {
+          await page.goto(`${prefix}/products/${shelf.id}`, { waitUntil: 'networkidle' });
+          await expect(page.locator('h1')).toHaveText(shelf.name);
+          await noOverflow(`${prefix}/products/${shelf.id} ${width}`);
+        }
+      } finally {
+        expect((await operator.post('/api/review/products', { ...shelf, status: 'draft' })).status).toBe(200);
+      }
+      await signInAs(page, SOON_PEOPLE.member.login);
+      for (const path of ['/en/home', '/en/requests', '/made', '/en/made', '/en/made/keypad-4', '/make', '/en/make', '/products', '/en/products', '/account', '/en/account']) {
+        await page.goto(path, { waitUntil: 'networkidle' });
+        await expect(page.locator('[data-dock]'), path).toBeVisible();
+        await noOverflow(`${path} ${width}`);
+      }
     });
   }
 

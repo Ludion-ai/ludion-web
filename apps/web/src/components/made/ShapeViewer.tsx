@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useCopy } from '../../hooks/useCopy';
 import type { ShapeView } from '../../lib/shape3d';
 
-const ROUND_BUTTON = 'press grid size-11 shrink-0 place-items-center rounded-full bg-site-key text-site-fg hover:bg-site-line-2 disabled:opacity-40';
+const ROUND_BUTTON = 'press grid size-11 shrink-0 place-items-center rounded-full text-site-fg-3 hover:bg-site-hover hover:text-site-fg disabled:opacity-40';
 
 /**
  * 立体の形（DESIGN004）。設計の道具が出した形を、回して、開いて見る。
@@ -87,7 +87,7 @@ export function ShapeViewer({ url, name, load, marked, onPick, poster, note, hin
           className="glass-light absolute inset-x-3 bottom-3 flex items-center gap-2 rounded-chip py-1 pr-1 pl-4 lg:static lg:mt-4 lg:flex-wrap lg:gap-x-6 lg:gap-y-3 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-filter-none"
         >
           <div className="flex min-w-0 flex-1 items-center gap-3 lg:min-w-[220px]">
-            <label htmlFor={sliderId} className="shrink-0 text-body font-semibold text-site-fg">
+            <label htmlFor={sliderId} className="shrink-0 text-body text-site-fg">
               {text.open}
             </label>
             <input id={sliderId} data-shape-open type="range" min={0} max={100} step={10} value={open} disabled={!ready} onChange={(event) => setOpen(Number(event.target.value))} className="h-11 min-w-0 flex-1 accent-site-fg disabled:opacity-40" />

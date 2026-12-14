@@ -15,11 +15,10 @@
   grid-template-rows: subgrid;
   grid-row: span 3;
   min-width: 0;
-  padding: 24px clamp(16px, 1.8vw, 32px) 20px;
-  border-right: var(--hairline);
+  padding: 32px clamp(16px, 1.8vw, 32px) 28px;
 }
 [data-made-card]:first-child { padding-left: 0; }
-[data-made-card]:last-child { border-right: 0; padding-right: 0; }
+[data-made-card]:last-child { padding-right: 0; }
 .design-object {
   display: grid;
   align-content: start;
@@ -41,7 +40,7 @@
 .design-object h2 {
   font-size: var(--text-subhead);
   line-height: 1.4;
-  font-weight: 700;
+  font-weight: 400;
   text-wrap: balance;
 }
 /* 矢印は名前のすぐ後ろ（名前が2行になっても、右の端へ離れない） */
@@ -62,7 +61,7 @@
 }
 [data-made-facts] > div + div { border-top: 0; }
 [data-made-facts] dt { color: var(--color-site-fg-3); }
-[data-made-facts] dd { font-weight: 600; white-space: nowrap; }
+[data-made-facts] dd { white-space: nowrap; }
 [data-made-card] .studio-more { justify-self: start; }
 @media (width < 1024px) {
   .design-switch {

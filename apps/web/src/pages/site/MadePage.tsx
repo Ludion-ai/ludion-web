@@ -14,7 +14,7 @@ import { MADE_FACTS } from '../../made.data';
 import { NotFound } from '../NotFound';
 import { Phrases, RenderNote } from './LandingPage';
 
-const CRUMB = 'inline-flex h-11 items-center rounded-key text-body font-semibold text-site-fg-3 hover:text-site-fg hover:underline';
+const CRUMB = 'inline-flex h-11 items-center rounded-key text-body text-site-fg-3 hover:text-site-fg hover:underline';
 const VIEWPORT = 'relative aspect-[1200/832] w-full overflow-hidden rounded-picture';
 /**
  * 設計の絵の1枚。出し方は、絵の地で決まる（src/made.ts の look）。
@@ -245,7 +245,7 @@ export function MadeItemPage() {
                         <span className={`block overflow-hidden rounded-key ${one.look === 'dark' ? 'bg-site-stage' : 'bg-site-studio'}`}>
                           <img src={`/site/${one.name}-480.webp`} alt="" width={1200} height={832} loading="lazy" decoding="async" className="block h-auto w-full" />
                         </span>
-                        <span className="block truncate px-1 py-1 text-small font-semibold">{text.views[one.view]}</span>
+                        <span className="block truncate px-1 py-1 text-small">{text.views[one.view]}</span>
                       </button>
                     </li>
                   ))}
@@ -273,7 +273,7 @@ export function MadeItemPage() {
               ].map(([label, value]) => (
                 <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-3">
                   <dt className="text-small text-site-fg-3 lg:text-body">{label}</dt>
-                  <dd className="font-semibold text-site-fg tabular-nums">{value}</dd>
+                  <dd className="text-site-fg tabular-nums">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -305,7 +305,7 @@ export function MadeItemPage() {
                       >
                         <span className="flex items-baseline justify-between gap-4">
                           <span className="min-w-0">
-                            <span className="font-semibold">{text.parts.kinds[group.kind]}</span>
+                            <span>{text.parts.kinds[group.kind]}</span>
                             {group.value && <span className="ml-2 tabular-nums">{group.value}</span>}
                           </span>
                           <span className="shrink-0 tabular-nums">{text.parts.count(group.refs.length)}</span>
@@ -336,7 +336,7 @@ export function MadeItemPage() {
                   <span className="other-image">
                     <StudioImage slug={other.slug} sizes="(min-width: 1024px) 200px, 144px" decorative />
                   </span>
-                  <span className="mt-2 block text-body font-semibold text-site-fg group-hover:underline">{otherName}</span>
+                  <span className="mt-3 block text-body text-site-fg group-hover:underline">{otherName}</span>
                 </Link>
               </li>
             );

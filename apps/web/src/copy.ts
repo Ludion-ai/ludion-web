@@ -1159,12 +1159,11 @@ ${code}
       pageTitle: 'ホーム · Ludion',
       hello: (name: string | null) => (name ? `こんにちは、${name}さん。` : 'こんにちは。'),
       title: ['次は、', '何を作りますか？'],
-      /** ハブ（DESIGN004）。いちばん新しい物と、本人に起きたこと */
+      /** ハブ（DESIGN004）。頼んだ物と、知らせ（DESIGN005） */
       allShort: 'すべて見る',
       focus: { title: 'いちばん新しい物', open: '中身を見る', replied: 'Ludion から、返事が届いています。', noReply: 'まだ、返事はありません。', preview: '伝えると、ここに進み具合が出ます。' },
       feed: {
-        title: '起きたこと',
-        sent: (want: string) => `「${want}」を伝えました。`,
+        title: '知らせ',
         status: (want: string, status: string) => `「${want}」が「${status}」になりました。`,
         reply: (want: string) => `「${want}」に、Ludion から返事が届きました。`,
         empty: 'まだ、何も起きていません。欲しい物を伝えると、ここに出ます。',

@@ -14,7 +14,7 @@
 .make-route [data-progress] {
   font-size: var(--text-subhead);
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  color: var(--color-site-fg-2);
   margin: 0 0 28px 12px;
 }
 .make-route li { color: var(--color-site-fg-3); }
@@ -28,21 +28,28 @@
   border-radius: var(--radius-card);
   padding: 8px 12px;
   font-size: var(--text-input);
-  font-weight: 600;
 }
+/* 段の番号は、丸で囲まない（DESIGN005）。数字だけを細い字で */
 .make-route li span {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 20px;
   flex: none;
-  border: 1px solid var(--color-site-fg-2);
-  border-radius: 50%;
   font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
 }
 .make-route button:hover { color: var(--color-site-fg); background: var(--color-site-hover); }
 .make-route li[aria-current] { color: var(--color-site-fg); }
-.make-route li[aria-current] span { color: var(--color-site-bg); background-color: var(--color-site-fg); border-color: transparent; }
+.make-route li > * { position: relative; }
+.make-route li[aria-current] > *::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 2px;
+  height: 16px;
+  translate: 0 -50%;
+  background: var(--color-site-fg);
+}
+
 /* 書く所は板にしない。段の列と、細い縦の線で分ける */
 .make-page form {
   padding: 40px 0 40px clamp(32px, 4vw, 64px);
@@ -54,10 +61,10 @@
   margin-top: 12px;
   color: var(--color-site-fg-3);
 }
-.make-fields { margin-top: 36px; display: grid; gap: 28px; }
+.make-fields { --field-ground: var(--color-site-bg); margin-top: 36px; display: grid; gap: 28px; }
 .make-fields textarea { resize: vertical; min-height: 110px; line-height: 1.75; }
 .make-fields textarea, .make-fields input:not([type=radio]) {
-  border-color: var(--edge);
+  border-color: var(--edge-strong);
   border-radius: var(--radius-card);
 }
 .make-fields input[aria-invalid=true], .make-fields textarea[aria-invalid=true] { border-color: var(--color-site-fg); }
@@ -85,7 +92,7 @@
 }
 .make-page [data-summary] button:hover { background: var(--color-site-hover); }
 .make-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.make-actions button[type=button] { padding-inline: 12px; font-weight: 600; color: var(--color-site-fg-3); }
+.make-actions button[type=button] { padding-inline: 12px; color: var(--color-site-fg-3); }
 .make-actions button[type=submit] { margin-left: auto; }
 .make-page [data-sent] { grid-column: 2; padding-inline: 20px; }
 [data-studio] .make-finish { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
@@ -118,6 +125,8 @@
     font-size: 0;
   }
   .make-route li button span { background-color: var(--color-site-fg-3); }
+  .make-route li[aria-current] span { background-color: var(--color-site-fg); }
+  .make-route li[aria-current] > *::before { content: none; }
   .make-route li button svg { display: none; }
   .make-page form { padding: 20px 0; border-left: 0; }
   .make-page h1 { font-size: var(--text-title); line-height: 1.42; }

@@ -118,7 +118,7 @@ export function MakePage() {
 
   const record = sent.length > 0 && (step === 'want' || step === 'done') && (
     <section data-sent className="mt-12 border-t border-site-line-2 pt-8 text-left">
-      <h2 className="text-subhead font-bold text-site-fg">{text.sent.heading}</h2>
+      <h2 className="text-body font-semibold text-site-fg">{text.sent.heading}</h2>
       <p className="mt-2 text-small text-site-fg-2">{text.sent.note}</p>
       <ul className="mt-6 flex flex-col gap-6">
         {sent.map((item, index) => (
@@ -148,7 +148,7 @@ export function MakePage() {
     return (
       <div data-make data-work data-step="done" className="make-finish">
         <section className="make-receipt">
-          <h1 ref={heading} tabIndex={-1} className="text-hero-sm font-bold outline-none lg:text-display-sm">
+          <h1 ref={heading} tabIndex={-1} className="text-hero-sm outline-none lg:text-display-sm">
             <span role="status">{form.thanks}</span>
           </h1>
           <p className="make-lead">{text.done.lead}</p>
@@ -198,7 +198,7 @@ export function MakePage() {
         </ol>
       </div>
       <form onSubmit={onSubmit} noValidate>
-        <h1 ref={heading} tabIndex={-1} className="text-hero-sm font-bold outline-none lg:text-display-sm">
+        <h1 ref={heading} tabIndex={-1} className="text-hero-sm outline-none lg:text-display-sm">
           <Phrases phrases={text.steps[step].title} />
         </h1>
         <p className="make-lead">{text.steps[step].lead}</p>
@@ -299,7 +299,7 @@ export function MakePage() {
             <dl data-summary>
               {summary.map(([label, value, target]) => (
                 <div key={label}>
-                  <dt className="text-small font-semibold text-site-fg-2">{label}</dt>
+                  <dt className="text-small text-site-fg-2">{label}</dt>
                   <dd>
                     <span>{value}</span>
                     <button type="button" disabled={busy} aria-label={copy.site.studio.edit(label)} title={copy.site.studio.edit(label)} onClick={() => edit(target)}>

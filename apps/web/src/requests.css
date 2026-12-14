@@ -22,7 +22,7 @@
 [data-request-sent] { color: var(--color-site-fg-3); font-size: var(--text-meta); }
 [data-request-title] {
   margin-top: 6px;
-  font-weight: 700;
+  font-weight: 400;
   font-size: var(--text-title);
   line-height: var(--text-title--line-height);
   overflow-wrap: anywhere;
@@ -75,7 +75,7 @@
   background: var(--line);
 }
 [data-request-steps] li[data-reached]:not([aria-current])::before { background: var(--color-site-fg); }
-[data-request-steps] li[data-reached] p:first-of-type { font-weight: 700; }
+[data-request-steps] li[data-reached] p:first-of-type { font-weight: 600; }
 [data-request-steps] li p:last-child { margin-top: 4px; text-wrap: pretty; color: var(--color-site-fg-2); }
 [data-request-steps] li[aria-current] p:last-child { color: var(--color-site-fg); }
 
@@ -110,7 +110,7 @@
 @media (width >= 1024px) {
   .request-list { margin-inline: 0; border: 0; }
   .request-list [data-wants-empty] { padding: 40px 0; }
-  .request-list [data-wants-empty] p { font-size: var(--text-title); line-height: var(--text-title--line-height); font-weight: 600; color: var(--color-site-fg); }
+  .request-list [data-wants-empty] p { font-size: var(--text-title); line-height: var(--text-title--line-height); font-weight: 400; color: var(--color-site-fg); }
   [data-request-title] { font-size: var(--text-hero-sm); line-height: var(--text-hero-sm--line-height); }
   [data-requests-pane] { padding-top: 8px; }
 }

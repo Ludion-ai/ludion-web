@@ -39,7 +39,7 @@ export function ProductsPage() {
             <li key={product.id}>
               <Link to={`/products/${product.id}`} reloadDocument data-product={product.id} className="group">
                 <span className="min-w-0">
-                  <span className="block text-subhead font-bold wrap-anywhere group-hover:underline lg:text-title">{product.name}</span>
+                  <span className="block text-subhead wrap-anywhere group-hover:underline lg:text-title">{product.name}</span>
                   {product.tagline && <span className="mt-1 block text-body wrap-anywhere text-site-fg-3 lg:text-input">{product.tagline}</span>}
                 </span>
                 {product.price_yen !== null && <span data-price className="text-body text-site-fg-3 tabular-nums lg:text-input">{text.price(product.price_yen)}</span>}
@@ -75,7 +75,7 @@ export function ProductPage() {
         </Link>
         <h1 className={`${WORK_TITLE} mt-4 wrap-anywhere`}>{product.name}</h1>
         {product.tagline && <p className="mt-4 text-subhead wrap-anywhere">{product.tagline}</p>}
-        {product.price_yen !== null && <p data-price className="mt-6 text-subhead font-semibold text-site-fg tabular-nums md:text-lead">{text.price(product.price_yen)}</p>}
+        {product.price_yen !== null && <p data-price className="mt-6 text-subhead text-site-fg tabular-nums md:text-lead">{text.price(product.price_yen)}</p>}
         {product.body && (
           <div className="shelf-story">
             {product.body.split(/\n{2,}/).map((paragraph, index) => (
@@ -87,10 +87,10 @@ export function ProductPage() {
       </div>
       <section data-want>
         {sent ? (
-          <p role="status" className="text-title font-bold">{copy.soon.want.thanks}</p>
+          <p role="status" className="text-title">{copy.soon.want.thanks}</p>
         ) : (
           <>
-            <h2 className="text-title font-bold">{text.wantHeading}</h2>
+            <h2 className="text-title">{text.wantHeading}</h2>
             <WantForm
               onSent={(sentWant) => {
                 addSent(sentWant);

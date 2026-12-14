@@ -9,7 +9,7 @@ import { localizedPath } from '../../i18n';
 import { useOwnWants } from '../../hooks/useOwnWants';
 import { WANT_STATUSES, cancelOwnWant, fetchOwnWant, type OwnWantDetail } from '../../lib/want';
 
-const CRUMB = 'inline-flex h-11 items-center gap-2 rounded-key text-body font-semibold text-site-fg-3 hover:text-site-fg';
+const CRUMB = 'inline-flex h-11 items-center gap-2 rounded-key text-body text-site-fg-3 hover:text-site-fg';
 const SOLID_BUTTON = 'press inline-flex h-12 items-center rounded-chip bg-site-fg px-6 text-body font-semibold text-site-bg';
 type Filter = 'all' | (typeof WANT_STATUSES)[number];
 

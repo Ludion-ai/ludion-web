@@ -47,7 +47,7 @@ export function Shelf({ products }: { products: Product[] }) {
   return (
     <section data-shelf className="mb-8">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-subhead font-bold">{text.title}</h2>
+        <h2 className="text-body font-semibold">{text.title}</h2>
         <Link to="/products" reloadDocument className="studio-more">
           {text.all}<ArrowUpRight size={16} aria-hidden="true" />
         </Link>
@@ -57,7 +57,7 @@ export function Shelf({ products }: { products: Product[] }) {
           <li key={product.id} className="border-t border-site-line-2">
             <Link to={`/products/${product.id}`} reloadDocument className="group flex min-h-14 items-center justify-between gap-4 py-4">
               <span className="min-w-0 wrap-anywhere">
-                <span className="block text-input font-semibold group-hover:underline">{product.name}</span>
+                <span className="block text-input group-hover:underline">{product.name}</span>
                 {product.tagline && <span className="mt-1 block text-body text-site-fg-3">{product.tagline}</span>}
               </span>
               <ArrowUpRight size={18} aria-hidden="true" className="shrink-0" />
@@ -110,7 +110,7 @@ export function LandingPage() {
           {text.steps.map((step, i) => (
             <li key={step.title}>
               <Reveal>
-                <span className="text-body font-semibold tabular-nums" aria-hidden="true">0{i + 1}</span>
+                <span className="text-body text-site-fg-2 tabular-nums" aria-hidden="true">0{i + 1}</span>
                 <h2>{step.title}</h2>
                 <p>{step.body}</p>
               </Reveal>

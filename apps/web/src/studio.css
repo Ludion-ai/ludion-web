@@ -108,10 +108,12 @@
   border-radius: var(--radius-key);
   color: var(--color-site-fg);
   font-size: var(--text-body);
-  font-weight: 600;
 }
-.studio-more:hover { text-decoration: underline; text-underline-offset: 4px; }
+/* 太さ（DESIGN005）：大きな字と、ふつうの道は 400。太くするのは、小さな見出しと、主な1つの動作だけ */
+.studio-more { color: var(--color-site-fg-3); }
+.studio-more:hover { color: var(--color-site-fg); text-decoration: underline; text-underline-offset: 4px; }
 .studio-chip {
+  font-weight: 600;
   border-radius: var(--radius-chip);
   padding-inline: 16px;
   background: var(--veil);
@@ -128,40 +130,31 @@
   align-content: center;
   justify-items: center;
   text-align: center;
-  min-height: clamp(388px, 54svh, 560px);
+  min-height: clamp(420px, 58svh, 600px);
   margin: 0 auto;
   max-width: 696px;
-  padding-block: 56px 32px;
+  padding-block: 64px 40px;
 }
 [data-hello] { max-width: 100%; }
 .home-question {
-  font-weight: 700;
+  font-weight: 400;
+  letter-spacing: -0.01em;
   /* 中のページの題は 40px まで（SPEC 20「中のページの形」）。主役は、下の書く欄 */
   font-size: var(--text-display-sm);
   line-height: var(--text-display-sm--line-height);
-  margin-block: 16px 36px;
+  margin-block: 20px 44px;
 }
+/* 書く欄の地と影は、置く所で決める（入口：entry.css の暗いガラス。ハブ：Composer の paper。白い地に細い線と浮いた影） */
 .studio-composer {
   width: 100%;
   max-width: 696px;
-  background: linear-gradient(to right, transparent 30%, var(--color-site-stage) 80%, transparent) 100% 0 / 0 100% no-repeat, var(--color-site-stage) url("/site/studio/ink.webp") center 54% / 100% 440%;
-  box-shadow: var(--shadow-float), inset 0 1px 2px color-mix(in srgb, var(--color-site-bg) 50%, transparent);
-  outline-color: var(--color-site-fg);
-}
-.home .studio-composer {
-  background-image: linear-gradient(to right, var(--color-site-stage) 38%, transparent 78%), url("/site/studio/ink.webp");
-  background-size: 100% 100%, 100% 440%;
-}
-.home .studio-composer:has(:focus, input:not(:placeholder-shown)) { background-image: linear-gradient(to right, var(--color-site-stage) 80%, transparent), url("/site/studio/ink.webp"); }
-@media (width < 1024px) {
-  .home .studio-composer { background-position: center, right center; background-size: 100% 100%, 70% 400%; background-repeat: no-repeat; }
 }
 .studio-composer input { font-size: var(--text-subhead); }
 .studio-hint {
   margin-top: 20px;
   font-size: var(--text-body);
-  line-height: var(--text-body--line-height);
-  color: var(--color-site-fg-3);
+  line-height: 1.8;
+  color: var(--color-site-fg-2);
   text-wrap: pretty;
 }
 [data-hub][data-loading] .home-notes { visibility: hidden; }
@@ -169,16 +162,16 @@
   margin-inline: auto;
   max-width: 872px;
 }
-.home-records { margin-bottom: 56px; }
-.home-records > * + * { margin-top: 40px; }
+.home-records { margin-bottom: 112px; }
+.home-records > * + * { margin-top: 72px; }
 .home-records [data-wants][aria-busy=true] { visibility: hidden; }
 .home-wants { margin: 4px calc(-1 * var(--inset)) 0; border-block: var(--hairline); }
-.home-notes > * + * { margin-top: 56px; }
+.home-notes > * + * { margin-top: 112px; }
 .home-made {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
-  margin-top: 8px;
+  gap: 40px;
+  margin-top: 24px;
 }
 .home-made img {
   display: block;
@@ -188,7 +181,7 @@
   object-fit: contain;
   filter: drop-shadow(0 12px 10px color-mix(in srgb, var(--color-site-fg) 16%, transparent));
 }
-.home-welcome { padding-top: 20px; border-top: var(--hairline); }
+.home-welcome { padding-top: 24px; border-top: var(--hairline); }
 
 .showcase-title {
   display: flex;
@@ -197,7 +190,7 @@
   gap: 16px;
   margin: 0 12px 18px;
 }
-.showcase-title h2 { font-size: var(--text-title); font-weight: 700; }
+.showcase-title h2 { font-size: var(--text-body); font-weight: 600; }
 .exhibit {
   --pad: clamp(36px, 5vw, 84px);
   display: grid;
@@ -214,7 +207,7 @@
 .exhibit-copy h3 {
   font-size: var(--text-display-sm);
   line-height: var(--text-display-sm--line-height);
-  font-weight: 700;
+  font-weight: 400;
   text-wrap: balance;
 }
 .exhibit-actions {
@@ -294,22 +287,11 @@
     max-width: 19em;
     text-wrap: balance;
   }
-  .home-records { margin-bottom: 40px; }
-  .home-notes > * + * { margin-top: 40px; }
-  .home-made {
-    display: flex;
-    gap: 16px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--inset);
-    margin-inline: calc(-1 * var(--inset));
-    padding-inline: var(--inset);
-    padding-bottom: 4px;
-  }
-  /* 名前が1行に入る幅（12字まで） */
-  .home-made li { flex: 0 0 min(56%, 232px); scroll-snap-align: start; }
+  .home-records { margin-bottom: 72px; }
+  .home-notes > * + * { margin-top: 72px; }
+  .home-made { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 20px; margin-top: 16px; }
   .showcase-title { margin: 0 0 10px; }
-  .showcase-title h2 { font-size: var(--text-subhead); }
+  .showcase-title h2 { font-size: var(--text-body); }
   .exhibit {
     grid-template-columns: minmax(0, 1fr);
     margin-inline: -10px;

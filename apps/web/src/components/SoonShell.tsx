@@ -17,7 +17,7 @@ import { OwnWantsProvider, isOwnPage } from '../hooks/useOwnWants';
 import { LanguageLink } from './LanguageLink';
 
 const FOOT_LINK = 'inline-flex h-11 items-center rounded-key text-small text-site-fg-2 hover:text-site-fg hover:underline';
-const HEAD_LINK = 'inline-flex h-11 items-center rounded-key px-1 text-body font-semibold text-site-stage-fg-2 hover:text-site-stage-fg';
+const HEAD_LINK = 'inline-flex h-11 items-center rounded-key px-1 text-body text-site-stage-fg-2 hover:text-site-stage-fg';
 /** 地の色の帯。骨組みの左右の余白の外まで広げる（LP、ハブ、準備中のページの段）。 */
 export const BAND = '-mx-6 px-6 md:-mx-10 md:px-10';
 /** 上の帯の下に入りこむ段（暗い舞台）の、上の余白。帯（上の空き 12px + 高さ 56px）の分と、その下の空き。 */
@@ -36,13 +36,14 @@ function AccountSlot() {
   const signedIn = user !== null || (!ready && isOwnPage(page?.kind));
   const known = ready || isOwnPage(page?.kind) || page?.kind === 'landing';
   return (
+    // 幅 88px を先に取る。「ログイン」も、この幅に収める（左右 14px。Linux の日本語の書体でも 88px を越えない。DESIGN005）
     <span data-account-slot className="flex w-[88px] shrink-0 justify-end">
       {!known ? null : signedIn ? (
         <Link to="/account" reloadDocument aria-label={copy.site.nav.account} className="press grid size-11 place-items-center rounded-full">
           {user ? <Avatar url={user.avatar_url} handle={user.handle} size={36} /> : <span aria-hidden="true" className="size-9 rounded-chip bg-site-key" />}
         </Link>
       ) : (
-        <Link to={`/login?next=${encodeURIComponent(localizedPath(locale, '/home'))}`} reloadDocument className="press inline-flex h-11 items-center rounded-chip bg-site-stage-fg px-5 text-body font-semibold whitespace-nowrap text-site-stage">
+        <Link to={`/login?next=${encodeURIComponent(localizedPath(locale, '/home'))}`} reloadDocument className="press inline-flex h-11 items-center rounded-chip bg-site-stage-fg px-3.5 text-body font-semibold whitespace-nowrap text-site-stage">
           {copy.site.nav.login}
         </Link>
       )}
@@ -132,7 +133,8 @@ function Frame() {
             </Link>
             <div className="flex items-center gap-3 md:gap-6">
               {inside && <PublicNav />}
-              <LanguageLink className={HEAD_LINK} />
+              {/* 準備中のページ（運営でない人）は、今のまま（太さ600）。中のページの字は細くした（DESIGN005） */}
+              <LanguageLink className={inside ? HEAD_LINK : `${HEAD_LINK} font-semibold`} />
               {inside && <AccountSlot />}
             </div>
           </div>

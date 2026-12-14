@@ -29,7 +29,7 @@ export function StatusBar({ status }: { status: WantStatus }) {
           <span key={step} className={`h-1.5 w-4 rounded-chip ${index <= at ? 'bg-site-fg' : 'bg-site-fg/15'}`} />
         ))}
       </span>
-      <span aria-hidden="true" className="text-body font-semibold text-site-fg">
+      <span aria-hidden="true" className="text-body text-site-fg-3">
         {label}
       </span>
     </span>
@@ -55,11 +55,11 @@ export function WantItem({ item, current }: { item: OwnWant; current?: boolean }
         className={`press group flex h-full items-center gap-3 px-6 py-4 md:px-10 lg:rounded-control lg:px-3 lg:py-3 ${current ? 'lg:bg-site-key' : 'lg:hover:bg-site-hover'}`}
       >
         <span className="min-w-0 flex-1">
-          <span data-want-text className="line-clamp-2 text-subhead font-bold whitespace-pre-wrap wrap-anywhere text-site-fg group-hover:underline lg:text-body">{item.want}</span>
+          <span data-want-text className="line-clamp-2 text-subhead whitespace-pre-wrap wrap-anywhere text-site-fg group-hover:underline lg:text-body">{item.want}</span>
           <span className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
             <StatusBar status={item.status} />
             {item.reply_day && (
-              <span data-has-reply className="inline-flex items-center gap-1 text-meta font-bold">
+              <span data-has-reply className="inline-flex items-center gap-1 text-meta font-semibold">
                 <MessageSquare aria-hidden="true" size={14} />{copy.site.studio.notice}
               </span>
             )}

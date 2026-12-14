@@ -381,7 +381,7 @@ function Settings({ data, reload }: { data: AccountOverview; reload: () => Promi
         <div className="settings-badge">
           <Avatar url={avatar_url} handle={handle} size={64} />
           <div className="min-w-0 wrap-anywhere">
-            <p className="text-subhead font-bold">{display_name ?? `@${handle}`}</p>
+            <p className="text-subhead">{display_name ?? `@${handle}`}</p>
             {display_name && <p className="text-site-fg-3">@{handle}</p>}
           </div>
         </div>

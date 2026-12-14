@@ -41,7 +41,7 @@ function RailWants({ pathname }: { pathname: string }) {
   const open = page ?? (pathname === '/requests' ? wants[0].id : null);
   return (
     <section data-rail-wants aria-labelledby="rail-wants" className="mt-6 min-h-0 flex-1 overflow-y-auto overscroll-contain px-3">
-      <h2 id="rail-wants" className="px-3 pb-1 text-small font-semibold text-site-fg-2">
+      <h2 id="rail-wants" className="px-3 pb-2 text-small text-site-fg-2">
         {copy.site.nav.requests}
       </h2>
       <ul>
@@ -51,7 +51,7 @@ function RailWants({ pathname }: { pathname: string }) {
               to={`/requests/${item.id}`}
               reloadDocument
               aria-current={item.id === open ? (page ? 'page' : 'true') : undefined}
-              className="block truncate rounded-control px-3 py-3 text-body text-site-fg-3 hover:bg-site-hover hover:text-site-fg aria-[current]:bg-site-key aria-[current]:font-semibold aria-[current]:text-site-fg"
+              className="block truncate rounded-control px-3 py-3 text-body text-site-fg-3 hover:text-site-fg aria-[current]:text-site-fg"
             >
               {item.want}
             </Link>
@@ -68,11 +68,11 @@ function RailFoot() {
   const { user } = useMe();
   return (
     <div data-rail-foot className="mt-auto border-t border-site-line px-3 pt-3 pb-4">
-      <LanguageLink className="flex h-11 items-center rounded-control px-3 text-body text-site-fg-3 hover:bg-site-hover hover:text-site-fg" />
-      <Link to="/account" reloadDocument className="mt-1 flex h-12 items-center gap-3 rounded-control px-2 hover:bg-site-hover">
+      <LanguageLink className="flex h-11 items-center rounded-control px-3 text-body text-site-fg-3 hover:text-site-fg" />
+      <Link to="/account" reloadDocument className="group mt-1 flex h-12 items-center gap-3 rounded-control px-3">
         {user ? <Avatar url={user.avatar_url} handle={user.handle} size={36} /> : <span aria-hidden="true" className="size-9 shrink-0 rounded-chip bg-site-key" />}
         <span className="min-w-0">
-          <span className="block truncate text-body font-semibold text-site-fg">{user ? (user.display_name ?? `@${user.handle}`) : copy.site.nav.account}</span>
+          <span className="block truncate text-body text-site-fg group-hover:underline">{user ? (user.display_name ?? `@${user.handle}`) : copy.site.nav.account}</span>
           {user && <span className="block truncate text-small text-site-fg-2">{copy.site.nav.account}</span>}
         </span>
       </Link>
@@ -98,7 +98,7 @@ export function Dock() {
   useEffect(() => (!wide && ref.current ? attachLens(ref.current) : undefined), [wide]);
 
   return (
-    <div data-rail className="lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:w-[248px] lg:flex-col lg:border-r lg:border-site-line lg:bg-site-field">
+    <div data-rail className="lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:w-[248px] lg:flex-col lg:border-r lg:border-site-line-2 lg:bg-site-bg">
       <Link to="/" reloadDocument data-rail-brand className="hidden h-16 shrink-0 items-center gap-2 px-6 text-logo font-extrabold tracking-logo text-site-fg lg:flex">
         <LudionMark size={24} />
         {copy.brand}
@@ -114,14 +114,14 @@ export function Dock() {
             const current = place === at;
             return (
               <li key={place} className="relative">
-                {current && <span data-dock-lens aria-hidden="true" className="absolute inset-0 rounded-chip bg-site-stage-fg shadow-card lg:rounded-control lg:bg-site-key lg:shadow-none" />}
+                {current && <span data-dock-lens aria-hidden="true" className="absolute top-1 left-1/2 h-7 w-12 -translate-x-1/2 rounded-chip bg-site-stage-fg lg:top-1/2 lg:left-0 lg:h-4 lg:w-0.5 lg:translate-x-0 lg:-translate-y-1/2 lg:bg-site-fg" />}
                 <Link
                   to={to}
                   reloadDocument
                   aria-current={current ? 'page' : undefined}
-                  className={`press relative flex h-14 flex-col items-center justify-center gap-1 rounded-chip text-small whitespace-nowrap lg:h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-control lg:px-3 lg:text-body ${current ? 'font-bold text-site-fg lg:font-semibold' : 'font-semibold text-site-stage-fg lg:font-normal lg:text-site-fg-3 lg:hover:bg-site-hover lg:hover:text-site-fg'}`}
+                  className={`press relative flex h-14 flex-col items-center justify-center gap-1 rounded-chip text-small whitespace-nowrap lg:h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-control lg:px-3 lg:text-body ${current ? 'font-semibold text-site-stage-fg lg:font-normal lg:text-site-fg' : 'text-site-stage-fg lg:text-site-fg-3 lg:hover:text-site-fg'}`}
                 >
-                  <Icon aria-hidden="true" size={20} strokeWidth={current ? 2.4 : 1.8} />
+                  <Icon aria-hidden="true" size={20} strokeWidth={1.6} className={current ? 'relative text-site-stage lg:text-site-fg' : undefined} />
                   <span>{text[place]}</span>
                 </Link>
               </li>

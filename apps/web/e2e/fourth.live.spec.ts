@@ -424,7 +424,7 @@ test.describe('中のページの形（作業の形）', () => {
         expect(await page.locator('[data-work]').count(), '作業の形').toBe(1);
         expect(await page.locator('[data-bands]').count(), '段の形ではない').toBe(0);
         expect(await page.locator('h1').evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeLessThanOrEqual(40);
-        // ページは1枚の白い面（DESIGN005。地の色の面は、PC の左の列と、物を見る台だけ）
+        // ページは1枚の白い面（DESIGN005。地の色の面は、物を見る台だけ）
         expect(await page.locator('[data-soon]').evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 255, 255)');
       };
 
@@ -433,7 +433,7 @@ test.describe('中のページの形（作業の形）', () => {
       await shape();
       await inFirst('[data-hub-top] input, [data-hub-top] textarea', true);
       if (width >= 1024) {
-        // PC では、書く欄、左の列の頼んだ物の3件、起きたことの始まりが、1つの画面に入る（DESIGN005）
+        // PC では、書く欄、左の列の頼んだ物の3件、知らせの始まりが、1つの画面に入る（DESIGN005）
         await inFirst('[data-rail-wants] li >> nth=2', true);
         await inFirst('[data-event]', true);
       } else {
@@ -585,18 +585,20 @@ test.describe('PC とモバイル（境は 1024px。HTML は同じで、形は C
         expect(rail.height).toBe(height);
         expect(rail.x).toBe(0);
         expect(work.x).toBeGreaterThanOrEqual(rail.x + rail.width);
-        // 頼んだ物は、列の中に（新しい順）。ハブには、書く欄の下に、起きたこと
+        // 頼んだ物は、列の中に（新しい順）。ハブには、書く欄の下に、作られた物
         await expect(page.locator('[data-rail-wants] a')).toHaveText(['植木の土が乾いたら、光って知らせる札。', '机の端に付く、小さな明かり。']);
         await expect(page.locator('[data-wants]')).toBeHidden();
-        const feed = await boxOf(page, '[data-hub-feed]');
-        expect(feed.y).toBeGreaterThanOrEqual(top.y + top.height);
+        // 伝えただけの人には、知らせを描かない（伝えた物は、列にある。DESIGN005）
+        await expect(page.locator('[data-hub-feed]')).toHaveCount(0);
+        const made = await boxOf(page, '[data-made]');
+        expect(made.y).toBeGreaterThanOrEqual(top.y + top.height);
       } else {
         // 帯は下で、横
         const dock = await boxOf(page, '[data-dock]');
         expect(dock.width).toBeGreaterThan(dock.height);
         expect(dock.y).toBeGreaterThan(height / 2);
         await expect(page.locator('[data-rail-wants]')).toBeHidden();
-        // 1列：書く欄の下に、頼んだ物（横に送る板ではなく、線で分けた行。DESIGN005）。起きたことは出さない
+        // 1列：書く欄の下に、頼んだ物（横に送る板ではなく、線で分けた行。DESIGN005）。知らせは出さない
         const wants = await boxOf(page, '[data-wants]');
         expect(wants.y).toBeGreaterThanOrEqual(top.y + top.height);
         await expect(page.locator('[data-hub-feed]')).toBeHidden();
@@ -790,27 +792,28 @@ test.describe('PC とモバイル（境は 1024px。HTML は同じで、形は C
   });
 });
 
-// ---------------------------------------------------------------- ハブの「起きたこと」
-test.describe('ハブ：起きたこと（本人の記録からだけ作る）', () => {
+// ---------------------------------------------------------------- ハブの「知らせ」
+test.describe('ハブ：知らせ（本人の記録からだけ作る）', () => {
   test.afterAll(async () => {
     await clear(await visitorOf('member'));
     await clear(await visitorOf('pageLeaver'));
   });
 
-  test('並べ方：新しい日が上。同じ日は、返事、進み具合、伝えた。進み具合が変わった日が残っていない物は、出さない', () => {
+  test('並べ方：新しい日が上。同じ日は、返事、進み具合。伝えたことは知らせにしない。進み具合が変わった日が残っていない物は、出さない', () => {
     const want = (id: string, created_day: string, more: Partial<OwnWant> = {}): OwnWant => ({ id, want: `物${id}`, created_day, status: 'received', status_day: null, reply_day: null, ...more });
     const events = eventsOf([
       want('c', '2026-12-10', { status: 'designing', status_day: '2026-12-12', reply_day: '2026-12-12' }),
       want('b', '2026-12-09', { status: 'read' }),
       want('a', '2026-12-08', { status: 'read', status_day: '2026-12-13' }),
     ]);
-    expect(events.map((event) => `${event.day} ${event.kind} ${event.id}`)).toEqual(['2026-12-13 status a', '2026-12-12 reply c', '2026-12-12 status c', '2026-12-10 sent c', '2026-12-09 sent b', '2026-12-08 sent a']);
-    // 受け取っただけの物に、「受け取りました」になった、を重ねて出さない
-    expect(eventsOf([want('x', '2026-12-01', { status_day: '2026-12-01' })]).map((event) => event.kind)).toEqual(['sent']);
+    // 伝えたこと（本人がしたこと）は、頼んだ物の一覧にあるので、知らせにしない（DESIGN005）
+    expect(events.map((event) => `${event.day} ${event.kind} ${event.id}`)).toEqual(['2026-12-13 status a', '2026-12-12 reply c', '2026-12-12 status c']);
+    // 受け取っただけの物に、「受け取りました」になった、を出さない
+    expect(eventsOf([want('x', '2026-12-01', { status_day: '2026-12-01' })])).toEqual([]);
     expect(eventsOf([])).toEqual([]);
   });
 
-  test('画面：伝えた、進み具合が変わった、返事が届いた、が出る。返事の文、ほかの人の物、まだない工程は出ない', async ({ page }) => {
+  test('画面：進み具合が変わった、返事が届いた、が出る。伝えたこと、返事の文、ほかの人の物、まだない工程は出ない', async ({ page }) => {
     const member = await visitorOf('member');
     const other = await visitorOf('pageLeaver');
     const operator = await visitorOf('operator');
@@ -839,11 +842,11 @@ test.describe('ハブ：起きたこと（本人の記録からだけ作る）',
       [firstId, 'read', today(), null],
     ]);
     expect(await events.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-event')))).toEqual(eventsOf(own).map((event) => event.kind));
-    await expect(events).toHaveCount(4);
+    await expect(events).toHaveCount(2);
     await expect(events.nth(0)).toContainText(say.reply(second));
     await expect(events.nth(1)).toContainText(say.status(first, copy.site.hub.wants.status.read));
-    await expect(events.nth(2)).toContainText(say.sent(second));
-    await expect(events.nth(3)).toContainText(say.sent(first));
+    // 伝えたことは、知らせにしない。伝えた物は、左の列にある（DESIGN005）
+    await expect(page.locator('[data-rail-wants] a')).toHaveText([second, first]);
     await expect(events.nth(0).locator('a')).toHaveAttribute('href', `/requests/${secondId}`);
     // 返事の文、ほかの人の物は、どこにも出ない。先の段になった、とは言わない
     await expect(page.locator('[data-hub]')).not.toContainText(answer);
@@ -854,7 +857,7 @@ test.describe('ハブ：起きたこと（本人の記録からだけ作る）',
     // 進み具合が変わった日が残っていない物：その日を、作って出さない
     d1(`UPDATE wants SET status_day = NULL WHERE id = ${quote(firstId)}`);
     await page.reload({ waitUntil: 'networkidle' });
-    await expect(events).toHaveCount(3);
+    await expect(events).toHaveCount(1);
     await expect(feed.locator('[data-event="status"]')).toHaveCount(0);
 
     // まだ何も頼んでいない人：その文だけ。空の履歴も、仮の工程も描かない（DESIGN005）

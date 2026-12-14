@@ -1050,8 +1050,7 @@ ${code}
       allShort: 'See all',
       focus: { title: 'Your latest request', open: 'See the details', replied: 'Ludion has replied.', noReply: 'No reply yet.', preview: 'Once you tell us, its progress shows up here.' },
       feed: {
-        title: 'What’s happened',
-        sent: (want: string) => `You told us: “${want}”`,
+        title: 'Updates',
         status: (want: string, status: string) => `“${want}” is now: ${status}`,
         reply: (want: string) => `Ludion replied about “${want}”`,
         empty: 'Nothing has happened yet. Tell us what you want and it shows up here.',
