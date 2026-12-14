@@ -57,7 +57,9 @@ test.describe('DESIGN003 の絵（live）', () => {
         await snap(page, `requests-${lang}-${width}-top`, false);
         await snap(page, `requests-${lang}-${width}`, true);
         await page.goto(`${prefix}/requests/${read}`);
-        await expect(page.locator('[data-request-steps]')).toBeVisible();
+        // 中身が届いてから撮る（届く前も、同じ大きさの流れが出ているため、今の段の印を待つ）
+        await expect(page.locator('[data-request-steps] [aria-current="step"]')).toBeVisible();
+        await page.waitForLoadState('networkidle');
         await snap(page, `request-${lang}-${width}-top`, false);
         await snap(page, `request-${lang}-${width}`, true);
       });
@@ -147,13 +149,17 @@ test.describe('DESIGN003 の絵（live）', () => {
         await signInAs(page, SOON_PEOPLE.member.login);
         await page.goto('/home');
         await expect(page.locator('[data-want-item]').first()).toBeVisible();
+        await page.waitForLoadState('networkidle');
         await page.evaluate(() => document.fonts.ready);
         await page.screenshot({ path: join(SHOTS_DIR!, `${TASK}-hub-ja-${width}-top-${name}.png`) });
         await page.goto(`/requests/${read}`);
-        await expect(page.locator('[data-request-steps]')).toBeVisible();
+        // 中身が届いてから撮る（届く前も、同じ大きさの流れが出ているため、今の段の印を待つ）
+        await expect(page.locator('[data-request-steps] [aria-current="step"]')).toBeVisible();
+        await page.waitForLoadState('networkidle');
         await page.screenshot({ path: join(SHOTS_DIR!, `${TASK}-request-ja-${width}-top-${name}.png`) });
         await page.goto('/made');
         await expect(page.locator('[data-made-card]')).toHaveCount(4);
+        await page.waitForLoadState('networkidle');
         await page.screenshot({ path: join(SHOTS_DIR!, `${TASK}-made-ja-${width}-top-${name}.png`) });
         await browser.close();
       });
