@@ -416,12 +416,21 @@ test.describe('作られた物', () => {
     expect((await guest.fetch('/made/Lamp')).status).toBe(302);
   });
 
-  test('画面：一覧の絵から1件へ。1件の「絵」で、その物の絵を全部見られる。値段、作った数は書かない', async ({ page }) => {
+  test('画面：一覧の絵から1件へ。1件から一覧へ戻れる', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/made', { waitUntil: 'networkidle' });
     await expect(page.locator('[data-made-card]')).toHaveCount(MADE.length);
     await expect(page.getByText(copy.site.landing.made.note)).toBeVisible();
-    for (const item of MADE) {
+    await page.locator('[data-made-card="lamp"] a').click();
+    await expect(page).toHaveURL(/\/made\/lamp$/);
+    await page.locator('[data-made-item] [data-made-back]').click();
+    await expect(page).toHaveURL(/\/made$/);
+  });
+
+  // 見る物ごとにページを分け、前の立体の後片付けが、次の絵の読み込みに影響しないようにする。
+  for (const item of MADE) {
+    test(`${item.slug}：1件の「絵」で、その物の絵を全部見られる。値段、作った数は書かない`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`/made/${item.slug}`, { waitUntil: 'networkidle' });
       const name = copy.site.made.items[item.slug].name;
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
@@ -440,13 +449,8 @@ test.describe('作られた物', () => {
       // 設計の絵だと、はっきり書く。値段、作った数は出さない（基板の大きさと部品の数は、設計の出力から出す。DESIGN004。fourth.live.spec.ts が、出力と同じかを見る）
       await expect(page.getByText(copy.site.landing.made.note)).toBeVisible();
       expect(await page.locator(`[data-made-item="${item.slug}"]`).innerText()).not.toMatch(/[¥￥円]|\d\s*(g|台)/);
-    }
-    await page.goto('/made');
-    await page.locator('[data-made-card="lamp"] a').click();
-    await expect(page).toHaveURL(/\/made\/lamp$/);
-    await page.locator('[data-made-item] [data-made-back]').click();
-    await expect(page).toHaveURL(/\/made$/);
-  });
+    });
+  }
 });
 
 // ---------------------------------------------------------------- 画面の検査

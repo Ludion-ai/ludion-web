@@ -93,9 +93,10 @@ test.describe('作られた物の中身：設計の出力と同じ', () => {
     });
   }
 
-  test('画面：大きさと部品の数が、出力と同じ。値段、型番は出ない', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    for (const slug of MADE_SLUGS) {
+  // 4つの立体を同じタブに続けて読み込まず、各設計の出力を独立して検査する。
+  for (const slug of MADE_SLUGS) {
+    test(`${slug}：大きさと部品の数が、出力と同じ。値段、型番は出ない`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
       const data = dataOf(slug);
       const groups = groupParts(data.parts);
       await page.goto(`/made/${slug}`, { waitUntil: 'networkidle' });
@@ -115,13 +116,25 @@ test.describe('作られた物の中身：設計の出力と同じ', () => {
       expect(shown).not.toMatch(/[¥￥$]|円|税|注文|在庫/);
       const html = await (await page.request.get(`/made/${slug}`)).text();
       expect(html).not.toMatch(/mpn|manufacturer|JLC/i);
-    }
-  });
+    });
+  }
 });
+
+async function checkOpenAndReset(page: Page, start: number) {
+  // 開く：つまみを、キーボードで
+  await page.locator('[data-shape-open]').focus();
+  await page.keyboard.press('End');
+  await expect(canvas(page)).toHaveAttribute('data-open', '1.00');
+  // 元に戻す
+  await page.locator('[data-shape-reset]').click();
+  await expect(canvas(page)).toHaveAttribute('data-open', '0.00');
+  expect(await turnOf(page)).toBe(start);
+  await expect(canvas(page)).toHaveAttribute('data-zoom', '1.00');
+}
 
 test.describe('立体の形', () => {
   for (const slug of MADE_SLUGS) {
-    test(`${slug}：形が出る。ボタン（キーボード）とマウスで回せる。開ける`, async ({ page }) => {
+    test(`${slug}：形が出る。キーボードで回し、寄って、開いて、元に戻せる`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`/made/${slug}`);
       await shapeReady(page);
@@ -158,23 +171,26 @@ test.describe('立体の形', () => {
       await page.locator('[data-shape-nearer]').click();
       await expect(canvas(page)).toHaveAttribute('data-zoom', '0.80');
 
+      await checkOpenAndReset(page, start);
+    });
+
+    // 連続してフレームを描くマウス操作は、キーボード操作から独立して検査する。
+    test(`${slug}：寄った状態でマウスで回せる。回転後も開閉とリセットが効く`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`/made/${slug}`);
+      await shapeReady(page);
+      const start = await turnOf(page);
+      await page.locator('[data-shape-nearer]').click();
+      await expect(canvas(page)).toHaveAttribute('data-zoom', '0.80');
       // マウス：絵の上を横に引く
       const box = (await canvas(page).boundingBox())!;
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
       await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2, { steps: 6 });
       await page.mouse.up();
-      expect(await turnOf(page)).not.toBe(start);
+      await expect.poll(() => turnOf(page)).not.toBe(start);
 
-      // 開く：つまみを、キーボードで
-      await page.locator('[data-shape-open]').focus();
-      await page.keyboard.press('End');
-      await expect(canvas(page)).toHaveAttribute('data-open', '1.00');
-      // 元に戻す
-      await page.locator('[data-shape-reset]').click();
-      await expect(canvas(page)).toHaveAttribute('data-open', '0.00');
-      expect(await turnOf(page)).toBe(start);
-      await expect(canvas(page)).toHaveAttribute('data-zoom', '1.00');
+      await checkOpenAndReset(page, start);
     });
   }
 
