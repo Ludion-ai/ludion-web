@@ -2,7 +2,7 @@
 // 見るのは、持ち主だけが読めること、HTML に人の物が入らないこと、帯が出る人と出ない人、画面が動かないこと。
 // ガラス（屈折、字の読みやすさ）は third-glass.live.spec.ts。
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { SOON_PEOPLE } from '../scripts/soon-fixture.mjs';
 import { copy } from '../src/copy';
 import { copyEn } from '../src/copy.en';
@@ -454,6 +454,49 @@ test.describe('作られた物', () => {
 });
 
 // ---------------------------------------------------------------- 画面の検査
+
+/**
+ * Tab だけで、ページを始めから終わりまでたどる（DESIGN005 の終わりの条件 4「キーボードだけでたどれる」）。
+ * 止まった所には focus の印（2px 以上の outline）が見え、画面の中にあり、上の帯の下と、モバイルの下の帯の下に隠れない。
+ * 最後に、中身（main）の押せる物に、全部止まったかを見る（組の中で矢印で移る物は、組の1つだけが Tab で止まる）。
+ */
+async function walk(page: Page, label: string) {
+  expect(await page.locator('main').count(), label).toBe(1);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  for (let step = 0; step < 150; step += 1) {
+    await page.keyboard.press('Tab');
+    const stop = await page.evaluate(() => {
+      const node = document.activeElement as HTMLElement | null;
+      if (!node || node === document.body || node.dataset.walked) return null;
+      node.dataset.walked = '1';
+      // 書く欄（Composer）の入力は、印を欄の全体に出す
+      const ringed = node.tagName === 'INPUT' && node.closest('[data-composer]') ? (node.closest('[data-composer]') as HTMLElement) : node;
+      const style = getComputedStyle(ringed);
+      const box = node.getBoundingClientRect();
+      // 帯の中の物は、帯と一緒にいつも見えている
+      const fixed = node.closest('header, [data-bar], [data-rail], [data-dock]') !== null;
+      const top = Math.max(0, ...[...document.querySelectorAll('[data-bar]')].map((bar) => bar.getBoundingClientRect()).filter((bar) => bar.height > 0).map((bar) => bar.bottom));
+      const dock = document.querySelector('[data-dock]')?.getBoundingClientRect();
+      const underDock = !!dock && dock.height > 0 && box.top >= dock.top && box.bottom <= dock.bottom && box.left >= dock.left && box.right <= dock.right;
+      return {
+        key: `${node.tagName.toLowerCase()}:${node.getAttribute('href') ?? node.getAttribute('name') ?? node.getAttribute('type') ?? ''}:${(node.getAttribute('aria-label') ?? node.textContent ?? '').trim().slice(0, 30)}`,
+        outline: style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2,
+        clear: fixed || (box.top >= top - 1 && box.bottom <= window.innerHeight + 1 && !underDock),
+      };
+    });
+    if (!stop) break;
+    expect(stop.outline, `${label} focus の印：${stop.key}`).toBe(true);
+    expect(stop.clear, `${label} 帯に隠れない：${stop.key}`).toBe(true);
+  }
+  const missed = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('main :is(a[href], button, input, textarea, select, [tabindex])')]
+      .filter((node) => node.tabIndex >= 0 && !node.matches(':disabled') && !node.closest('[inert]') && !(node instanceof HTMLInputElement && node.type === 'radio' && !node.checked))
+      .filter((node) => node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden' && !node.dataset.walked)
+      .map((node) => node.outerHTML.slice(0, 120)),
+  );
+  expect(missed, `${label} Tab で止まらない物`).toEqual([]);
+}
+
 test.describe('新しい画面の検査', () => {
   let id = '';
   test.beforeAll(async () => {
@@ -545,6 +588,101 @@ test.describe('新しい画面の検査', () => {
       }
     });
   }
+
+  // DESIGN005 の終わりの条件 4 を、形を変えたページの全部で見る（axe は上の検査）。止まる所の並びまでは、入口とハブを
+  // design.live.spec.ts が、頼んだ物を「ログインした人の帯」が見る。ここは、どのページでも、Tab だけで中身の押せる物に全部行けること
+  const SHELF = { id: 'axe-shelf', name: '確かめの棚', tagline: '画面を確かめるための物です。', body: 'この商品は、画面を確かめるために置いています。' };
+  for (const { width, height } of [
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+  ]) {
+    test(`幅${width}：キーボードだけで、形を変えたページを全部たどれる。focus の印が見え、帯に隠れない`, async ({ page }) => {
+      test.setTimeout(240_000);
+      await page.setViewportSize({ width, height });
+      for (const path of ['/', '/login']) {
+        await page.goto(path, { waitUntil: 'networkidle' });
+        await walk(page, `${path} ${width}（ログインなし）`);
+      }
+      // 棚の1つは、上の検査と同じく、運営が置く試しの物で、見たら棚から下ろす
+      const operator = await visitorOf('operator');
+      expect((await operator.post('/api/review/products', { ...SHELF, status: 'listed' })).status).toBe(200);
+      try {
+        await signInAs(page, SOON_PEOPLE.member.login);
+        for (const path of ['/home', '/requests', `/requests/${id}`, '/make', '/made', '/made/lamp', '/products', `/products/${SHELF.id}`, '/account']) {
+          await page.goto(path, { waitUntil: 'networkidle' });
+          await expect(page.locator('[data-dock]'), path).toBeVisible();
+          await walk(page, `${path.replace(id, ':id')} ${width}`);
+        }
+      } finally {
+        expect((await operator.post('/api/review/products', { ...SHELF, status: 'draft' })).status).toBe(200);
+      }
+    });
+  }
+
+  // CLS は「ログインした人の帯」が、ほかの中のページで見る。動きを減らす設定は、入口とハブを design.live.spec.ts が、作られた物と頼んだ物を
+  // 「ログインした人の帯」が見る。ここは、その残り（ログインの画面、棚の1つ、1件、作る、商品、アカウント）
+  for (const { width, height } of WIDTHS) {
+    test(`幅${width}：ログインの画面と棚の1つでも CLS が 0.1 未満。動きを減らす設定で、形を変えたページの何も動かない`, async ({ page }) => {
+      test.setTimeout(180_000);
+      await page.setViewportSize({ width, height });
+      await watchCls(page);
+      const steady = async (label: string) => {
+        await page.evaluate(() => document.fonts.ready);
+        await scrollThrough(page);
+        const cls = await readCls(page);
+        console.log(`D5-CLS width=${width} path=${label} cls=${cls.toFixed(4)}`);
+        expect(cls, label).toBeLessThan(0.1);
+      };
+      const still = async (label: string) => {
+        await page.evaluate(() => window.scrollTo(0, 600));
+        expect(await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === 'running').length), label).toBe(0);
+      };
+      for (const path of ['/login', '/en/login']) {
+        await page.goto(path, { waitUntil: 'networkidle' });
+        await steady(path);
+      }
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto('/login', { waitUntil: 'networkidle' });
+      await still('/login');
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      const operator = await visitorOf('operator');
+      expect((await operator.post('/api/review/products', { ...SHELF, status: 'listed' })).status).toBe(200);
+      try {
+        await signInAs(page, SOON_PEOPLE.member.login);
+        // 1回目は /home（サーバーが印を付ける）。そのあとは、端末の印で、読みこむ前から帯が出る（「ログインした人の帯」の CLS と同じ）
+        await page.goto('/home', { waitUntil: 'networkidle' });
+        for (const prefix of ['', '/en']) {
+          await page.goto(`${prefix}/products/${SHELF.id}`, { waitUntil: 'networkidle' });
+          await expect(page.locator('h1')).toHaveText(SHELF.name);
+          await steady(`${prefix}/products/${SHELF.id}`);
+        }
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        for (const path of ['/home', `/requests/${id}`, '/make', '/products', `/products/${SHELF.id}`, '/account']) {
+          await page.goto(path, { waitUntil: 'networkidle' });
+          await expect(page.locator('[data-dock]'), path).toBeVisible();
+          await still(path.replace(id, ':id'));
+        }
+      } finally {
+        expect((await operator.post('/api/review/products', { ...SHELF, status: 'draft' })).status).toBe(200);
+      }
+    });
+  }
+
+  test('入口：説明の1文と、書く欄の下の文は、太さ 400（暗い地の白い字は太く見えるが、太字ではない。SPEC の太さの決まり）', async ({ page }) => {
+    for (const { width, height } of [
+      { width: 390, height: 844 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/', { waitUntil: 'networkidle' });
+      for (const selector of ['[data-hero] h1', '[data-hero] .entry-lead', '[data-hero] .studio-hint']) {
+        const look = await page.locator(selector).evaluate((node) => ({ weight: getComputedStyle(node).fontWeight, shadow: getComputedStyle(node).textShadow }));
+        console.log(`D5-WEIGHT width=${width} ${selector} weight=${look.weight} shadow=${look.shadow}`);
+        expect(look.weight, `${selector} ${width}`).toBe('400');
+        expect(look.shadow, `${selector} ${width}`).toBe('none');
+      }
+    }
+  });
 
   test('運営の画面（返事の欄）：axe の serious と critical が 0', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
