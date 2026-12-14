@@ -39,15 +39,13 @@
   filter: drop-shadow(0 18px 14px color-mix(in srgb, var(--color-site-fg) 14%, transparent));
 }
 .design-object h2 {
-  display: flex;
-  align-items: baseline;
   font-size: var(--text-subhead);
   line-height: 1.4;
   font-weight: 700;
   text-wrap: balance;
-  gap: 6px;
 }
-.design-object h2 svg { flex-shrink: 0; align-self: center; }
+/* 矢印は名前のすぐ後ろ（名前が2行になっても、右の端へ離れない） */
+.design-object h2 svg { display: inline-block; margin-left: 6px; vertical-align: -2px; }
 [data-made-facts] {
   margin-block: 24px 12px;
   font-size: var(--text-body);

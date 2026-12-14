@@ -139,7 +139,7 @@ export function HubPage() {
             {MADE.map(({ slug }) => (
               <li key={slug}>
                 <Link to={`/made/${slug}`} reloadDocument className="group block">
-                  <StudioImage slug={slug} sizes="(min-width: 1024px) 200px, 40vw" decorative />
+                  <StudioImage slug={slug} sizes="(min-width: 1024px) 200px, 56vw" decorative />
                   <span className="mt-1 block text-body font-semibold text-site-fg group-hover:underline">{copy.site.made.items[slug].name}</span>
                 </Link>
               </li>
