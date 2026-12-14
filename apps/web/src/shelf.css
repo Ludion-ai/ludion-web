@@ -31,6 +31,13 @@
 }
 .shelf-detail [data-want] { padding: 8px 0 8px clamp(32px, 4vw, 64px); border-left: var(--hairline); }
 .shelf-detail form { margin-top: 28px; gap: 24px; }
+/* 入力の欄は、作るとアカウントと同じ白い地に細い線（灰色に塗った箱にしない。DESIGN005）。準備中のページの欄は変えない */
+.shelf-detail [data-want] { --field-ground: var(--color-site-bg); }
+.shelf-detail [data-want] :is(textarea, input:not([type=radio])) { border-color: var(--edge-strong); border-radius: var(--radius-card); }
+.shelf-detail [data-want] :is(textarea, input)[aria-invalid=true] { border-color: var(--color-site-fg); }
+/* 送るボタンと断りの文は、欄と同じ左に揃える */
+.shelf-detail form > :last-child { align-items: flex-start; }
+.shelf-detail form > :last-child > p { justify-content: flex-start; text-align: left; }
 .shelf-detail [data-not-yet] { margin-top: 24px; font-size: var(--text-body); color: var(--color-site-fg-3); }
 .shelf-story { display: grid; gap: 20px; padding-top: 24px; margin-top: 24px; border-top: var(--hairline); line-height: 1.8; }
 @media (width < 1024px) {

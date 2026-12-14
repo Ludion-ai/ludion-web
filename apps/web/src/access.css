@@ -135,7 +135,8 @@
   .settings-rail a { flex: auto; min-width: 44px; min-height: 44px; justify-content: center; font-size: var(--text-body); padding: 6px 4px; border-radius: 0; }
   .settings-rail a[aria-current]::before { top: auto; bottom: -1px; left: 8px; right: 8px; width: auto; height: 2px; translate: none; }
   .settings-rail a svg { display: none; }
-  .settings-sheet { margin-top: 20px; padding: 20px 0 0; border-left: 0; border-top: var(--hairline); }
+  /* タブの下の線が、区切りを兼ねる。線を2本並べない（DESIGN005） */
+  .settings-sheet { margin-top: 0; padding: 32px 0 0; border-left: 0; }
   .settings-sheet [type=submit] { padding-inline: 16px; }
   .settings-sheet section:first-child:has(form[id]) > h2 { position: absolute; clip-path: inset(50%); }
   .settings-sheet section:first-child > h2 + div { margin-top: 0; }
