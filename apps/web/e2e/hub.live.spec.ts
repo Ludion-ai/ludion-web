@@ -150,14 +150,16 @@ test.describe('道とキャッシュ', () => {
     await page.goto('/');
     await expect(page).toHaveURL(/\/home$/);
     const hub = page.locator('[data-hub]');
-    await expect(hub.locator('[data-hello]')).toContainText(SOON_PEOPLE.member.handle);
+    // あいさつは出さない（DESIGN006）。だれかは、左の列のいちばん下に出る（下で見る）
+    await expect(hub.locator('[data-hello]')).toHaveCount(0);
     await expect(hub.locator('[data-wants-empty]')).toHaveText(copy.site.hub.wants.empty);
     // この幅（1280）でログインした人は、上の帯の代わりに左の列。本人への道は、列のいちばん下（DESIGN005）
     await expect(page.locator('[data-rail-foot] a[href="/account"]')).toBeVisible();
     await expect(page.locator('[data-rail-foot] a[href="/account"]')).toContainText(SOON_PEOPLE.member.handle);
-    // 「作る」では、送る前に、ホームに出ることを言う
+    // 「作る」では、アカウントに結ぶことを、送る段で1回だけ言う（DESIGN006 で、最初の段の「ホームに出ます」を外した）
     await page.goto('/make');
-    await expect(page.locator('[data-kept]')).toHaveText(copy.site.make.kept);
+    await expect(page.locator('[data-kept]')).toHaveCount(0);
+    await expect(page.locator('[data-make-note]')).toHaveCount(0);
     // 確かめる段の文：アカウントに結ぶと言う。「名前…は集めません」とだけは言わない
     await make.getByLabel(copy.soon.want.want).fill(said);
     await toConfirm();
@@ -254,7 +256,8 @@ test.describe('新しい登録（live では開く）', () => {
     await checkScreen(page, '登録の画面');
     await page.getByRole('button', { name: copy.signup.submit }).click();
     await expect(page).toHaveURL(/\/home$/);
-    await expect(page.locator('[data-hub] [data-hello]')).toContainText(`Name of ${login}`);
+    // あいさつは出さない（DESIGN006）。決めた名前は、左の列のいちばん下に出る
+    await expect(page.locator('[data-rail-foot] a[href="/account"]')).toContainText(`Name of ${login}`);
     await expect(page.locator('[data-wants-empty]')).toBeVisible();
     expect(d1(`SELECT handle FROM users WHERE handle = ${quote(`${login}p`)}`)).toHaveLength(1);
   });

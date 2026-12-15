@@ -1,4 +1,4 @@
-import { ChevronRight, KeyRound, MonitorSmartphone, Unplug, UserRound } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { AccountAiConnect } from '../components/AccountAiConnect';
@@ -368,27 +368,20 @@ function Settings({ data, reload }: { data: AccountOverview; reload: () => Promi
   const { account: text, site: { studio } } = useCopy();
   const { hash } = useLocation();
   const links = [
-    { key: 'profile', label: text.profile.heading, Icon: UserRound },
-    { key: 'login', label: studio.signIn, Icon: KeyRound },
-    { key: 'sessions', label: studio.devices, Icon: MonitorSmartphone },
-    { key: 'ai-connect', label: text.aiConnect.short, Icon: Unplug },
+    { key: 'profile', label: text.profile.heading },
+    { key: 'login', label: studio.signIn },
+    { key: 'sessions', label: studio.devices },
+    { key: 'ai-connect', label: text.aiConnect.short },
   ];
   const current = links.find(({ key }) => hash === '#' + key)?.key ?? 'profile';
-  const { display_name, handle, avatar_url } = data.profile;
+  const { handle } = data.profile;
+  // アバターと名前は、左の列（PC）と上の帯（モバイル）に出ているので、ここには並べない。行き先は字だけ（DESIGN006）
   return (
     <div className="settings-body">
       <div className="settings-rail">
-        <div className="settings-badge">
-          <Avatar url={avatar_url} handle={handle} size={64} />
-          <div className="min-w-0 wrap-anywhere">
-            <p className="text-subhead">{display_name ?? `@${handle}`}</p>
-            {display_name && <p className="text-site-fg-3">@{handle}</p>}
-          </div>
-        </div>
         <nav aria-label={text.heading}>
-          {links.map(({ key, label, Icon }) => (
+          {links.map(({ key, label }) => (
             <Link key={key} to={'#' + key} aria-current={current === key ? 'location' : undefined}>
-              <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
               {label}
             </Link>
           ))}

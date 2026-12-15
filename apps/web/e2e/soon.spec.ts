@@ -382,7 +382,8 @@ test.describe('運営', () => {
     await expect(make).toHaveAttribute('data-step', 'want');
     await expect(make.locator('[data-progress]')).toHaveText(text.progress(1, 4));
     await expect(make.locator('button[type="submit"]')).toHaveCount(1);
-    await expect(make.locator('[data-make-note]')).toContainText(text.note);
+    // 注文にならないことは、送る段（4）で1回だけ言う（DESIGN006）
+    await expect(make.locator('[data-make-note]')).toHaveCount(0);
     await next.click();
     await expect(make.getByRole('alert')).toHaveText(form.errors.want);
     await make.getByLabel(form.want).fill(`${mark} 犬の首輪の灯り`);
@@ -504,18 +505,17 @@ test.describe('運営', () => {
       await expect(page.locator(`[data-product="${id}"]`)).toContainText('画面から置いた時計');
       await expect(page.locator(`[data-product="${id}"]`)).toContainText(copy.site.products.price(6200));
       const listed = d1<{ id: string }>(`SELECT id FROM products WHERE status = 'listed' ORDER BY sort, id`).map((row) => row.id);
-      // 入口（/welcome）にも、ハブ（/ から移る）にも、同じ棚が出る
-      for (const [path, root] of [
-        ['/welcome', '[data-landing]'],
-        ['/', '[data-hub]'],
-      ] as const) {
-        await page.goto(path);
-        const shelf = page.locator(`${root} [data-shelf]`);
-        await expect(shelf.getByRole('link', { name: copy.site.landing.shelf.all })).toHaveAttribute('href', '/products');
-        // 出すのは、棚の先頭の3つまで
-        await expect(shelf.locator('li')).toHaveCount(Math.min(3, listed.length));
-        if (listed.indexOf(id) < 3) await expect(shelf).toContainText('画面から置いた時計');
-      }
+      // 入口（/welcome）に、棚が出る
+      await page.goto('/welcome');
+      const shelf = page.locator('[data-landing] [data-shelf]');
+      await expect(shelf.getByRole('link', { name: copy.site.landing.shelf.all })).toHaveAttribute('href', '/products');
+      // 出すのは、棚の先頭の3つまで
+      await expect(shelf.locator('li')).toHaveCount(Math.min(3, listed.length));
+      if (listed.indexOf(id) < 3) await expect(shelf).toContainText('画面から置いた時計');
+      // ハブ（/ から移る）には、棚を並べない（DESIGN006。行き先の「商品」にある）
+      await page.goto('/');
+      await expect(page.locator('[data-hub]')).toBeVisible();
+      await expect(page.locator('[data-hub] [data-shelf]')).toHaveCount(0);
       // 運営の入口の数
       const counts = d1<{ wants: number; listed: number; drafts: number }>(
         `SELECT (SELECT COUNT(*) FROM wants) AS wants, (SELECT COUNT(*) FROM products WHERE status = 'listed') AS listed, (SELECT COUNT(*) FROM products WHERE status <> 'listed') AS drafts`,

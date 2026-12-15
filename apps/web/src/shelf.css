@@ -29,7 +29,8 @@
   align-items: start;
   gap: clamp(32px, 6vw, 112px);
 }
-.shelf-detail [data-want] { padding: 8px 0 8px clamp(32px, 4vw, 64px); border-left: var(--hairline); }
+/* 説明と書く所は、余白で分ける（縦の線は引かない。DESIGN006） */
+.shelf-detail [data-want] { padding: 8px 0 8px clamp(32px, 4vw, 64px); }
 .shelf-detail form { margin-top: 28px; gap: 24px; }
 /* 入力の欄は、作るとアカウントと同じ白い地に細い線（灰色に塗った箱にしない。DESIGN005）。準備中のページの欄は変えない */
 .shelf-detail [data-want] { --field-ground: var(--color-site-bg); }
@@ -43,7 +44,7 @@
 @media (width < 1024px) {
   [data-studio] :is(.shelf,.shelf-detail) { max-width: 680px; padding-top: 20px; }
   .shelf-empty, .shelf-items { margin-inline: calc(-1 * var(--inset)); padding-inline: var(--inset); }
-  .shelf-detail [data-want] { padding: 0; border-left: 0; border-top: var(--hairline); }
+  .shelf-detail [data-want] { padding: 0; border-top: var(--hairline); }
   .shelf-empty h2 { font-size: var(--text-title); }
   .shelf-empty p { font-size: var(--text-body); }
   .shelf-items a { grid-template-columns: minmax(0, 1fr) 24px; gap: 4px 8px; padding-block: 22px; min-height: 80px; }

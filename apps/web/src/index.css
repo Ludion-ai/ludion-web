@@ -365,27 +365,6 @@
   }
 }
 
-/* 見えたときに、下から少し上がって現れる（Reveal.tsx）。動かすのは opacity と transform だけ。
-   隠すのは、載った後に、画面の下にある物だけ（HTML の時点では隠さない）。動きを減らす設定では、最初から出す */
-[data-reveal='wait'] {
-  opacity: 0;
-  transform: translateY(24px);
-}
-
-[data-reveal='in'] {
-  transition:
-    opacity var(--duration-reveal) var(--ease-site),
-    transform var(--duration-reveal) var(--ease-site);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-reveal] {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-}
-
 /* 押せる物の手ごたえ：押している間、少し縮む。hover では少し薄くなる */
 @utility press {
   transition:

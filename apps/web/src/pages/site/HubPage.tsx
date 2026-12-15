@@ -1,17 +1,11 @@
-import { ArrowUpRight } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router';
 import { Composer } from '../../components/Composer';
-import { StudioImage } from '../../components/made/StudioImage';
 import { WantItem, dayText } from '../../components/WantItem';
 import { PANEL_TITLE, WORK } from '../../components/Work';
 import { useCopy, useLocale } from '../../hooks/useCopy';
-import { useMe } from '../../hooks/useMe';
 import { useOwnWants } from '../../hooks/useOwnWants';
-import { usePageData } from '../../hooks/usePageData';
 import { eventsOf, type WantEvent } from '../../lib/events';
-import { MADE } from '../../made';
-import { Shelf } from './LandingPage';
 
 /** モバイルのハブに出す、頼んだ物の数（新しい順。残りは「すべて見る」から）。 */
 const HUB_WANTS = 3;
@@ -22,21 +16,18 @@ const HEAD_TITLE = PANEL_TITLE;
 
 /**
  * ログインした人の場所（ハブ。DESIGN002。DESIGN005 で、書く欄だけを主役にした）。
- * - いちばん上：あいさつ、問い、書く欄（このページで1つだけの、目立つ物）。
+ * - いちばん上：問いと書く欄（このページで1つだけの、目立つ物）。あいさつは出さない（DESIGN006。だれかは、左の列と上の帯に出ている）。
  * - PC：本人の頼んだ物は、左の列にいつも出ている。だから、ここには「知らせ」（進み具合が変わった、返事が届いた）だけを出す。
  *   「伝えた」は、左の列と同じことなので出さない（DESIGN005。12/15 の CEO の「情報多過ぎ」）。知らせがなければ、この段は描かない。
  * - モバイル：左の列がないので、頼んだ物の新しい3件を、幅いっぱいの行で出す（進み具合と、返事の有無も行に出る）。
- * - その下に、作られた物（絵と名前だけ）と、棚。白い板は重ねず、見出しと細い線で区切る。
- * 頼んだ物は、骨組みが1回だけ読む（hooks/useOwnWants）。読みこむまで、下の段は場所だけ取って隠す（届いて伸びても、見えている物が動かない）。
+ * - 作られた物と棚は、行き先（左の列、下の帯）にあるので、ここには並べない（DESIGN006。12/15 の CEO の「削れるものは全部削る」）。
+ * 頼んだ物は、骨組みが1回だけ読む（hooks/useOwnWants）。読みこむまで、その段は場所だけ取って隠す（届いて伸びても、見えている物が動かない）。
  * 本人の記録だけを出す。まだ何も頼んでいない人には、空の履歴も、仮の工程も描かない。
  */
 export function HubPage() {
   const copy = useCopy();
   const locale = useLocale();
   const text = copy.site.hub;
-  const page = usePageData();
-  const products = page?.kind === 'hub' ? page.products : [];
-  const { user } = useMe();
   const wants = useOwnWants();
   useEffect(() => {
     document.title = text.pageTitle;
@@ -49,9 +40,6 @@ export function HubPage() {
   return (
     <div data-hub data-work data-loading={wants === null ? '' : undefined} className={`${WORK} home`}>
       <section data-hub-top>
-        <p data-hello className="truncate text-body text-site-fg-2">
-          {text.hello(user ? (user.display_name ?? user.handle) : null)}
-        </p>
         <h1 className="home-question">{copy.site.studio.begin}</h1>
         <Composer className="studio-composer" tone="paper" />
         <p className="studio-hint">{copy.site.studio.accepting}</p>
@@ -114,41 +102,6 @@ export function HubPage() {
             </ol>
           </section>
         )}
-      </div>
-
-      <div className="home-notes">
-        {/* 作られた物。絵と名前だけ。押すと、その1件（形、基板、部品）へ */}
-        <section data-made aria-labelledby="hub-made">
-          <div className={HEAD}>
-            <h2 id="hub-made" className={HEAD_TITLE}>
-              {copy.site.made.crumb}
-            </h2>
-            <Link to="/made" reloadDocument data-made-all className="studio-more">
-              {text.allShort}
-              <span className="sr-only">（{copy.site.made.crumb}）</span>
-              <ArrowUpRight aria-hidden="true" size={16} />
-            </Link>
-          </div>
-          <ul className="home-made">
-            {MADE.map(({ slug }) => (
-              <li key={slug}>
-                <Link to={`/made/${slug}`} reloadDocument className="group block">
-                  <StudioImage slug={slug} sizes="(min-width: 1024px) 200px, 46vw" decorative />
-                  <span className="mt-3 block text-body text-site-fg group-hover:underline">{copy.site.made.items[slug].name}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <Shelf products={products} />
-
-        <p className="home-welcome">
-          <Link to="/welcome" reloadDocument className="studio-more">
-            {text.welcome}
-            <ArrowUpRight aria-hidden="true" size={16} />
-          </Link>
-        </p>
       </div>
     </div>
   );

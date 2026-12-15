@@ -459,7 +459,9 @@ test.describe('中のページの形（作業の形）', () => {
       await shape();
       await inFirst('[data-request-title]', true);
       await inFirst('[data-request-steps]');
-      if (width >= 1024) await inFirst('[data-request-reply]', true);
+      // 返事の段は、運営が書いたときだけ（DESIGN006）。PC では、伝えた中身（右の列）の全部が最初の画面に入る
+      await expect(page.locator('[data-request-reply]')).toHaveCount(0);
+      if (width >= 1024) await inFirst('[data-request-info]', true);
 
       await page.goto('/made', { waitUntil: 'networkidle' });
       await shape();
@@ -585,13 +587,13 @@ test.describe('PC とモバイル（境は 1024px。HTML は同じで、形は C
         expect(rail.height).toBe(height);
         expect(rail.x).toBe(0);
         expect(work.x).toBeGreaterThanOrEqual(rail.x + rail.width);
-        // 頼んだ物は、列の中に（新しい順）。ハブには、書く欄の下に、作られた物
+        // 頼んだ物は、列の中に（新しい順）
         await expect(page.locator('[data-rail-wants] a')).toHaveText(['植木の土が乾いたら、光って知らせる札。', '机の端に付く、小さな明かり。']);
         await expect(page.locator('[data-wants]')).toBeHidden();
         // 伝えただけの人には、知らせを描かない（伝えた物は、列にある。DESIGN005）
         await expect(page.locator('[data-hub-feed]')).toHaveCount(0);
-        const made = await boxOf(page, '[data-made]');
-        expect(made.y).toBeGreaterThanOrEqual(top.y + top.height);
+        // 作られた物は、ハブに並べない（DESIGN006。行き先の「作られた物」にある）
+        await expect(page.locator('[data-hub] [data-made]')).toHaveCount(0);
       } else {
         // 帯は下で、横
         const dock = await boxOf(page, '[data-dock]');

@@ -208,7 +208,7 @@ export async function renderWantsPage(c: PageContext): Promise<Response> {
 
 // ---- 新しいサイトの中（SOON001）。"open" では、どれもないページ。"soon" では、道の手前（app.ts）で運営だけに絞ってある
 
-/** 入口とハブに見せる商品の数。 */
+/** 入口に見せる商品の数。 */
 const SHELF_PREVIEW = 3;
 
 /** 入口（LP）の中身。棚の先頭の商品を少しだけ見せる（運営が棚に並べたものだけ。なければ出さない）。 */
@@ -216,16 +216,14 @@ export const landingPage = async (c: PageContext) => ({ kind: 'landing' as const
 
 /**
  * ハブ（DESIGN002）。ログインした人の場所。ログインしていなければ、ログインの画面へ送る（終わったら戻る）。
- * HTML は人によって変えない（名前、自分が頼んだ物は、載った後に /api/me と /api/account/wants で読む）。棚の先頭だけ HTML に入れる。
+ * HTML は人によって変えない（自分が頼んだ物は、載った後に /api/account/wants で読む）。棚は、ハブには並べない（DESIGN006）。
  * キャッシュの一覧（cachePolicy.ts）に入れないので、private, no-store になる。
  */
 export async function renderHubPage(c: PageContext): Promise<Response> {
   if (!isSoon(c.env)) return renderNotFound(c);
-  const locale = localeOfPath(c.req.path);
   // 人で答えが変わる（ログインした人には画面、していない人にはログインへの道）。共有のキャッシュに置かない
   if (!(await getSessionUser(c))) return toLogin(c, '/home');
-  const products = (await listProducts(c.env.DB, locale)).slice(0, SHELF_PREVIEW);
-  return renderDocument(c, { inside: true, page: { kind: 'hub', products }, head: { title: copyOf(c).site.hub.pageTitle } });
+  return renderDocument(c, { inside: true, page: { kind: 'hub' }, head: { title: copyOf(c).site.hub.pageTitle } });
 }
 
 /** 設計の絵（public/site）の絶対 URL。共有の絵（og:image）に使う。 */

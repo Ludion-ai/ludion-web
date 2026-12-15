@@ -43,26 +43,6 @@
   font-weight: 400;
   text-wrap: balance;
 }
-/* 矢印は名前のすぐ後ろ（名前が2行になっても、右の端へ離れない） */
-.design-object h2 svg { display: inline-block; margin-left: 6px; vertical-align: -2px; }
-[data-made-facts] {
-  margin-block: 24px 12px;
-  font-size: var(--text-body);
-  font-variant-numeric: tabular-nums;
-}
-[data-made-facts] > div {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px;
-  border-block: var(--hairline);
-  padding-block: 14px;
-}
-[data-made-facts] > div + div { border-top: 0; }
-[data-made-facts] dt { color: var(--color-site-fg-3); }
-[data-made-facts] dd { white-space: nowrap; }
-[data-made-card] .studio-more { justify-self: start; }
 @media (width < 1024px) {
   .design-switch {
     display: grid;
@@ -98,10 +78,6 @@
   .design-object img { width: 100%; }
   .design-object h2 { font-size: var(--text-input); align-self: end; }
   .design-object:focus-visible h2 { outline: 2px solid var(--color-site-fg); outline-offset: 4px; }
-  [data-made-facts], [data-made-card] .studio-more { grid-column: 2; font-size: var(--text-meta); }
-  [data-made-facts] { margin-block: 10px 2px; }
-  [data-made-facts] > div { border: 0; padding-block: 3px; justify-content: start; gap: 0 8px; }
-  [data-made-card] .studio-more { align-self: start; }
 }
 
 /* 左の図と、右の実寸・部品は一つの作業。狭いときは、図の下で部品を送る。 */
@@ -157,12 +133,6 @@
 .design-parts li { border-bottom: var(--hairline); }
 .design-parts li:has([aria-pressed=true]) { border-color: transparent; }
 .design-parts button { margin-inline: -12px; width: calc(100% + 24px); border-radius: var(--radius-card); }
-.other-image {
-  display: grid;
-  place-items: center;
-  padding-block: 8px;
-}
-.other-image img { width: min(82%, 200px); filter: drop-shadow(0 12px 10px color-mix(in srgb, var(--color-site-fg) 14%, transparent)); }
 @media (width >= 1024px) {
   .design-bench { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); gap: clamp(28px, 3.2vw, 56px); }
   .design-bench aside { padding-top: 4px; }
@@ -209,7 +179,6 @@
     padding-bottom: 12px;
   }
   .design-parts { margin-top: 20px; }
-  [data-made-others] ul { margin-inline: calc(-1 * var(--inset)); padding-inline: var(--inset); }
 }
 @media (width < 1024px) and (height < 700px), (width >= 1024px) and (height < 620px) {
   [data-made-stage] { top: auto; position: relative; }

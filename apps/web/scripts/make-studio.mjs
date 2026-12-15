@@ -28,7 +28,7 @@ function render(slug, name, view) {
 }
 
 // 折り返す三つの面。縁と反射の幅は画面に対して固定し、面の厚みで濃淡を変える。
-function surface(light) {
+function surface() {
   const { abs, min, max, cos, sin, exp, tanh } = Math;
   const glow = (x, w) => exp(-x * x / (w * w));
   const soft = v => 0.5 + 0.5 * tanh(v);
@@ -61,19 +61,12 @@ function surface(light) {
     for (let col = 0; col < canvas.width; col++) {
       const x = col / canvas.width;
       l = 4 + 9 * glow(y + 0.13, 0.6) * glow(x - 0.3, 0.72) + 32 * glow(y - 0.52, 0.3) * glow(x - 0.75, 0.29);
-      if (light) {
-        sheet(0.67 + 0.23 * sin(x * 5.4) - 0.42 * glow(x - 0.82, 0.17), 0.72 + 0.19 * sin(x * 5.3 + 0.16) - 0.25 * glow(x - 0.83, 0.27), glow(x - 0.67, 0.12), 0.27, 0.49, 26);
-        sheet(0.55 + 0.16 * sin((x - 0.14) * 6) - 0.51 * glow(x - 1.07, 0.35), 0.56 + 0.22 * glow(x - 0.415, 0.29) - 0.36 * glow(x - 1.18, 0.35), glow(x - 0.875, 0.108) + 0.65 * glow(x - 0.25, 0.081), 0.23, 0.93);
-        sheet(0.76 + 0.11 * sin((x - 0.21) * 6) - 0.33 * glow(x - 1.125, 0.265), 1.06 - 0.77 * glow(x - 1.07, 0.29), 0.5 * glow(x - 0.48, 0.14), 0.39, 0.63, 20);
-        l = 255 - 0.83 * l;
-      } else {
-        sheet(0.69 + 0.18 * sin(x * 4.91) - 0.48 * glow(x - 0.93, 0.27), 0.83 + 0.15 * sin(x * 5.8 + 0.27) - 0.31 * glow(x - 0.91, 0.22), glow(x - 0.66, 0.18), 0.5, 0.25, 64);
-        sheet(0.78 + 0.096 * sin((x - 0.12) * 7) - 0.53 * glow(x - 1.105, 0.32), 0.70 + 0.24 * glow(x - 0.415, 0.29) - 0.16 * glow(x - 1.09, 0.35), glow(x - 0.875, 0.12) + 0.26 * glow(x - 0.13, 0.11), 0.23, 0.93);
-        sheet(0.9 + 0.11 * sin((x - 0.21) * 6) - 0.34 * glow(x - 0.926, 0.29), 1.07 - 0.5 * glow(x - 0.94, 0.3), 0.5 * glow(x - 0.44, 0.14), 0.6, 0.68, 23);
-        l = 4 + (l - 4) * cover(0.055 + 1.22 * soft((x - 0.47) * 5.3) + 0.3 * glow(x, 0.14) * glow(y - 0.85, 0.2));
-      }
+      sheet(0.69 + 0.18 * sin(x * 4.91) - 0.48 * glow(x - 0.93, 0.27), 0.83 + 0.15 * sin(x * 5.8 + 0.27) - 0.31 * glow(x - 0.91, 0.22), glow(x - 0.66, 0.18), 0.5, 0.25, 64);
+      sheet(0.78 + 0.096 * sin((x - 0.12) * 7) - 0.53 * glow(x - 1.105, 0.32), 0.70 + 0.24 * glow(x - 0.415, 0.29) - 0.16 * glow(x - 1.09, 0.35), glow(x - 0.875, 0.12) + 0.26 * glow(x - 0.13, 0.11), 0.23, 0.93);
+      sheet(0.9 + 0.11 * sin((x - 0.21) * 6) - 0.34 * glow(x - 0.926, 0.29), 1.07 - 0.5 * glow(x - 0.94, 0.3), 0.5 * glow(x - 0.44, 0.14), 0.6, 0.68, 23);
+      l = 4 + (l - 4) * cover(0.055 + 1.22 * soft((x - 0.47) * 5.3) + 0.3 * glow(x, 0.14) * glow(y - 0.85, 0.2));
       l += (noise() + noise() - 1) * 2.9;
-      const cool = light ? 1.7 : min(6, l * 0.056 + 1);
+      const cool = min(6, l * 0.056 + 1);
       image.data[index++] = l - cool;
       image.data[index++] = l;
       image.data[index++] = l + cool;
@@ -116,11 +109,10 @@ try {
       await save(page, sourceImage, name, slug === 'keypad-4' ? [360, 800, 1440] : [360, 800]);
     }
   }
-  for (const light of [false, true]) {
-    const sheet = await page.evaluateHandle(surface, light);
-    await save(page, sheet, light ? 'silver' : 'ink', [1900]);
-    await sheet.dispose();
-  }
+  // 墨の面（入口、ログイン、書く欄のうしろ）。使わなくなった銀の面は描かない（DESIGN006）
+  const sheet = await page.evaluateHandle(surface);
+  await save(page, sheet, 'ink', [1900]);
+  await sheet.dispose();
 } finally {
   await browser.close();
   rmSync(temp, { recursive: true, force: true });

@@ -62,7 +62,6 @@
   margin-top: 28px;
   align-items: start;
 }
-.settings-badge { display: flex; align-items: center; gap: 16px; padding: 8px 0 24px 12px; }
 .settings-rail nav { display: grid; gap: 4px; }
 .settings-rail a {
   display: flex;
@@ -87,10 +86,9 @@
   translate: 0 -50%;
   background: var(--color-site-fg);
 }
-/* 中身は板にしない。左の列と、細い縦の線で分ける */
+/* 中身は板にしない。左の列とは、余白で分ける（縦の線は引かない。DESIGN006） */
 .settings-sheet {
   padding: 8px 0 8px clamp(32px, 4vw, 64px);
-  border-left: var(--hairline);
 }
 .settings-sheet section:first-child { margin: 0; border: 0; padding: 0; }
 .settings-sheet input { background-color: var(--color-site-bg); border-color: var(--color-site-line); font-size: var(--text-input); }
@@ -130,13 +128,11 @@
   [data-studio] .settings { padding-top: 20px; }
   .settings h1, .leave-account h1 { font-size: var(--text-title); line-height: 1.45; }
   .settings-body { display: block; margin-top: 12px; }
-  .settings-badge { padding: 0 0 16px; }
   .settings-rail nav { display: flex; gap: 0; border-bottom: var(--hairline); }
   .settings-rail a { flex: auto; min-width: 44px; min-height: 44px; justify-content: center; font-size: var(--text-body); padding: 6px 4px; border-radius: 0; }
   .settings-rail a[aria-current]::before { top: auto; bottom: -1px; left: 8px; right: 8px; width: auto; height: 2px; translate: none; }
-  .settings-rail a svg { display: none; }
   /* タブの下の線が、区切りを兼ねる。線を2本並べない（DESIGN005） */
-  .settings-sheet { margin-top: 0; padding: 32px 0 0; border-left: 0; }
+  .settings-sheet { margin-top: 0; padding: 32px 0 0; }
   .settings-sheet [type=submit] { padding-inline: 16px; }
   .settings-sheet section:first-child:has(form[id]) > h2 { position: absolute; clip-path: inset(50%); }
   .settings-sheet section:first-child > h2 + div { margin-top: 0; }

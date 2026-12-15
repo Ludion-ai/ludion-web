@@ -994,16 +994,11 @@ ${code}
       lead: 'An AI designs an electronic tool just for you. We make it, even a single one, and deliver it.',
       start: 'Start making',
       composer: { label: 'What you want', placeholder: 'Describe your idea' },
-      steps: [
-        { title: 'Say it.', body: 'Write what you want in your own words. No drawings, no part names.' },
-        { title: 'An AI designs it.', body: 'From the circuit to the outer shape. An AI gives form to the one made for you.' },
-        { title: 'We make it and deliver it.', body: 'Even a single one. The finished thing arrives in your hands.' },
-      ],
       freedom: ['What you make and how you use it ', 'is up to you.'],
       limits: {
         title: ['We stop in ', 'only three cases.'],
         items: ['It would hurt people or things.', 'The law doesn’t allow it.', 'It can’t be made as a physical thing.'],
-        rest: 'Anything else, we don’t stop. Where we can’t check something, we say we haven’t checked it.',
+        rest: 'Where we can’t check something, we say we haven’t checked it.',
       },
       made: {
         title: ['What’s been made ', 'so far'],
@@ -1019,10 +1014,6 @@ ${code}
         },
       },
       shelf: { title: 'On the shelf', all: 'All products' },
-      status: {
-        title: 'We’re getting ready now.',
-        body: 'Design and manufacturing haven’t started yet. Right now we’re asking what you want. What we hear decides what we make and in what order.',
-      },
     },
     studio: {
       signIn: 'Sign-in',
@@ -1031,13 +1022,12 @@ ${code}
       edit: (field: string) => `Edit ${field}`,
       review: 'Back to review',
       outside: 'Assembled size',
-      outsideHint: 'Width, depth and height of the design, including keys or knobs.',
-      board: 'View board',
       cancelFailed: 'Could not cancel this request. Please try again.',
       activity: 'Activity',
       notice: 'Replied',
       begin: 'What will you make?',
       accepting: 'We’re collecting ideas. Design and production haven’t started yet.',
+      notStarted: 'Design and manufacturing haven’t started yet.',
       inspect: 'View in 3D',
       returnToImage: 'Back to image',
       turn: 'Drag to rotate. Use the slider to look inside.',
@@ -1045,7 +1035,6 @@ ${code}
     },
     hub: {
       pageTitle: 'Home · Ludion',
-      hello: (name: string | null) => (name ? `Hello, ${name}.` : 'Hello.'),
       title: ['What will you ', 'make next?'],
       allShort: 'See all',
       focus: { title: 'Your latest request', open: 'See the details', replied: 'Ludion has replied.', noReply: 'No reply yet.', preview: 'Once you tell us, its progress shows up here.' },
@@ -1068,15 +1057,13 @@ ${code}
         statusLabel: 'Progress',
         status: { received: 'Received', read: 'Read', designing: 'Designing', making: 'Making', shipped: 'Shipped' },
       },
-      welcome: 'See the front page',
       all: 'See everything you asked for',
-      madeAll: 'See everything made so far',
     },
     requests: {
       pageTitle: 'Requests · Ludion',
       itemTitle: 'Request · Ludion',
       title: 'What you asked for',
-      lead: 'What you told us, and how far each one has come. Only you can see this.',
+      lead: 'Only you can see this.',
       empty: 'You haven’t asked for anything yet.',
       make: 'Say what you want',
       back: 'Back to your requests',
@@ -1093,12 +1080,10 @@ ${code}
       },
       reply: {
         title: 'A reply from Ludion',
-        none: 'No reply yet.',
         day: (day: string) => `Written on ${day}`,
       },
       details: {
         title: 'What you told us',
-        want: 'What you want',
         why: 'Why you want it',
         now: 'What you do now',
         price: 'What you would pay',
@@ -1109,7 +1094,7 @@ ${code}
     made: {
       pageTitle: 'Made · Ludion',
       description: 'Design renders of things Ludion has designed. They are not photos of real objects.',
-      lead: 'Designed by Ludion, from the circuit to the outer shape.',
+      lead: 'Designed by Ludion.',
       itemTitle: (name: string) => `${name} · Ludion`,
       items: {
         'keypad-4': { name: 'A keyboard with four keys', about: 'Design renders of a keyboard with four keys: assembled, taken apart, and seen from above. They are not photos of a real object.' },
@@ -1121,7 +1106,6 @@ ${code}
       alt: (name: string, view: string) => `Design render of ${name.charAt(0).toLowerCase()}${name.slice(1)} (${view.toLowerCase()})`,
       pictures: (count: number) => `${count} design renders`,
       back: 'Back to what’s been made',
-      others: 'Other things',
       ask: ['What do ', 'you want?'],
       crumb: 'Made',
       facts: (board: string, parts: number, pictures: number) => `Board ${board}, ${parts} parts, ${pictures} ${pictures === 1 ? 'render' : 'renders'}`,
@@ -1174,7 +1158,6 @@ ${code}
       title: ['What do ', 'you want?'],
       lead: 'It can be something no store sells. Write it in your own words.',
       note: 'We’re getting ready now. Sending this is not an order, and it costs nothing.',
-      kept: 'You’re logged in, so what you send will appear on your Home.',
       again: 'Tell us another',
       steps: {
         want: { title: ['What do ', 'you want?'], lead: 'It can be something no store sells. Write it in your own words.' },
