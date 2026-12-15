@@ -67,6 +67,8 @@ app.post('/auth/passkey/recovery', rateLimit('LIMIT_RECOVERY'));
 app.use('/api/post/*', rateLimit('LIMIT_ACCOUNT'));
 app.post('/api/post/works', rateLimit('LIMIT_POST'));
 app.post('/api/post/works/:id/revisions', rateLimit('LIMIT_POST'));
+// この版に戻す（WS004）。新しい版を作るので、新しい版を置くのと同じ束縛
+app.post('/api/post/works/:id/revert', rateLimit('LIMIT_POST'));
 app.use('/api/review/*', rateLimit('LIMIT_ACCOUNT'));
 // 欲しい物の欄（SOON001）。1日の数は worker/quota.ts の takeWantQuota
 app.post('/api/want', rateLimit('LIMIT_WANT'));
