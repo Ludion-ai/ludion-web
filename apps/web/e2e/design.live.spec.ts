@@ -313,7 +313,7 @@ test.describe('入口（LP）', () => {
     // 字は薄くしない：題の句は、句の外の枠で切って、下からせり上がる
     await expect(page.locator('[data-hero] h1 .rise')).toHaveCount(copy.site.landing.title.length);
     expect(await page.locator('[data-hero] h1 .rise > span').evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).animationName))).toEqual(copy.site.landing.title.map(() => 'rise-in'));
-    // 12/17 に CEO が「アニメーションは増やしまくって良いぞ」と言ったので、DESIGN005 の「ひとりでに動かさない」を改めた（DESIGN006）。
+    // 12/15 に CEO が「アニメーションは増やしまくって良いぞ」と言ったので、DESIGN005 の「ひとりでに動かさない」を改めた（DESIGN006）。
     // 読み込みの動きが済んだ後に、時間で動き続けるのは、最初の段のうしろの墨の面だけ（スクロールで動く物は、スクロールの位置で決まるので数えない）
     const ticking = () => page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === 'running' && animation.timeline === document.timeline).map((animation) => (animation as CSSAnimation).animationName));
     await expect.poll(ticking).toEqual(['ink-drift']);

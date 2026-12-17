@@ -93,6 +93,8 @@
     max-width: none;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 320px;
+    /* 右の列（伝えた中身）が左より高いとき、その差は最後の行（設計と製造の1文の下）に回す。進み具合と1文の間を空けない（DESIGN006） */
+    grid-template-rows: auto auto auto 1fr;
     column-gap: 64px;
     align-items: start;
   }
