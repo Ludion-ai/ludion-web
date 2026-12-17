@@ -36,7 +36,6 @@
 .request-track { margin-top: 28px; padding-block: 24px; border-block: var(--hairline); }
 [data-request-steps] {
   --line: var(--color-site-line);
-  margin-top: 20px;
   font-size: var(--text-small);
   line-height: 18px;
   display: grid;
@@ -119,7 +118,7 @@
   [data-request-detail] { margin-top: 8px; }
   [data-request-info] dl > div { display: block; }
   [data-request-info] dd { margin-top: 6px; font-size: var(--text-input); line-height: 1.6; }
-  [data-request-steps] { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 12px; }
+  [data-request-steps] { grid-template-columns: minmax(0, 1fr); gap: 0; }
   [data-request-steps] li {
     display: grid;
     grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1.2fr);
