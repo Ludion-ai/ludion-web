@@ -18,8 +18,9 @@ test.describe('文の直し（SOON002 の中身）', () => {
       const body = await (await request.get(path)).text();
       expect(body, path).not.toMatch(/工場|factory/i);
     }
-    expect(copy.site.landing.steps[2].title).toBe('作って、届ける。');
-    expect(copyEn.site.landing.steps[2].title).toBe('We make it and deliver it.');
+    // 入口の3つの段（「作って、届ける。」）は DESIGN006 で外した。中の入口の文にも「工場」がない
+    expect(JSON.stringify(copy.site.landing)).not.toMatch(/工場/);
+    expect(JSON.stringify(copyEn.site.landing)).not.toMatch(/factory/i);
   });
 
   test('まとめて作りたい人への1行：準備中のページの欲しい物の欄に、日本語と英語で出る', async ({ page }) => {
@@ -116,7 +117,8 @@ test.describe('土台：この回はライトだけ。動きの値', () => {
     const frames = [...site.matchAll(/@keyframes [a-z-]+ \{([\s\S]*?)\n\}/g)];
     expect(frames.length).toBeGreaterThanOrEqual(3);
     for (const [, body] of frames) expect([...new Set(body.match(/[a-z-]+(?=:)/g))]).toEqual(['transform']);
-    expect(site.match(/prefers-reduced-motion: reduce/g)!.length).toBeGreaterThanOrEqual(4);
+    // 受けは、押した手ごたえ、送っている間の回る印、暗い舞台の光の3つ（DESIGN006 で、段が見えたときに現れる動きと、その受けを外した）
+    expect(site.match(/prefers-reduced-motion: reduce/g)!.length).toBeGreaterThanOrEqual(3);
     // スクロールで動かす物は、動きを減らさない設定のときだけ
     expect(site).toMatch(/@supports \(animation-timeline: scroll\(\)\) \{\s*@media \(prefers-reduced-motion: no-preference\)/);
     // ガラスは、ぼかせないブラウザと、透けを減らす設定で、濃い地に替わる

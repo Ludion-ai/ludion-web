@@ -1,4 +1,4 @@
-import { ArrowUpRight, Box, Image } from 'lucide-react';
+import { Box, Image } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { useCopy } from '../../hooks/useCopy';
@@ -23,7 +23,7 @@ export function Showcase() {
       <div className="showcase-title">
         <h2>{made.crumb}</h2>
         <Link to="/made" reloadDocument data-made-all className="studio-more">
-          {hub.allShort}<span className="sr-only">（{made.crumb}）</span><ArrowUpRight aria-hidden="true" size={16} />
+          {hub.allShort}<span className="sr-only">（{made.crumb}）</span>
         </Link>
       </div>
       <div data-exhibit className="exhibit">
@@ -34,7 +34,7 @@ export function Showcase() {
               <Icon aria-hidden="true" size={18} />{active ? studio.returnToImage : studio.inspect}
             </button>
             <Link to={`/made/${slug}`} reloadDocument className="studio-more">
-              {studio.details}<ArrowUpRight aria-hidden="true" size={16} />
+              {studio.details}
             </Link>
           </div>
         </div>

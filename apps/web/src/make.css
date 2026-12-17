@@ -11,7 +11,9 @@
   position: sticky;
   top: calc(var(--top-bar, 0px) + 24px);
 }
+/* 「1 / 4」は、PC では段の列と同じことを言うので出さない（DESIGN006）。モバイルの細い帯の横でだけ出す */
 .make-route [data-progress] {
+  display: none;
   font-size: var(--text-subhead);
   font-variant-numeric: tabular-nums;
   color: var(--color-site-fg-2);
@@ -50,10 +52,9 @@
   background: var(--color-site-fg);
 }
 
-/* 書く所は板にしない。段の列と、細い縦の線で分ける */
+/* 書く所は板にしない。段の列とは、余白で分ける（縦の線は引かない。DESIGN006） */
 .make-page form {
   padding: 40px 0 40px clamp(32px, 4vw, 64px);
-  border-left: var(--hairline);
 }
 .make-lead {
   font-size: var(--text-input);
@@ -68,7 +69,7 @@
   border-radius: var(--radius-card);
 }
 .make-fields input[aria-invalid=true], .make-fields textarea[aria-invalid=true] { border-color: var(--color-site-fg); }
-.make-page :is([data-make-note],[data-kept],[data-bulk]) { line-height: 1.7; }
+.make-page :is([data-make-note],[data-bulk]) { line-height: 1.7; }
 .make-page [data-make-note] a { font-weight: 600; }
 .make-page [data-summary] > div {
   display: grid;
@@ -112,7 +113,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .make-route { position: static; display: flex; align-items: center; gap: 20px; padding-block: 14px; }
-  .make-route [data-progress] { margin: 0; font-size: var(--text-body); }
+  .make-route [data-progress] { display: block; margin: 0; font-size: var(--text-body); }
   .make-route ol { flex: 1; display: flex; gap: 6px; }
   .make-route li { flex: 1; }
   .make-route li > * { min-height: 44px; font-size: 0; padding: 0; gap: 0; }
@@ -128,7 +129,7 @@
   .make-route li[aria-current] span { background-color: var(--color-site-fg); }
   .make-route li[aria-current] > *::before { content: none; }
   .make-route li button svg { display: none; }
-  .make-page form { padding: 20px 0; border-left: 0; }
+  .make-page form { padding: 20px 0; }
   .make-page h1 { font-size: var(--text-title); line-height: 1.42; }
   .make-lead { font-size: var(--text-body); }
   .make-fields { --field-ground: var(--color-site-bg); margin-top: 28px; gap: 24px; }

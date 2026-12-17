@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Pencil } from 'lucide-react';
+import { Check, Pencil } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { FIELD, HINT, LABEL, OPTIONAL, PRIMARY_BUTTON, lengthOf, parsePrice } from '../../components/WantForm';
@@ -206,7 +206,8 @@ export function MakePage() {
         <div className="make-fields">
           {step === 'want' && (
             <div>
-              <label htmlFor={`${id}-want`} className={LABEL}>
+              {/* 問い（題）が同じことを聞いているので、欄の名前は読み上げにだけ渡す（DESIGN006） */}
+              <label htmlFor={`${id}-want`} className="sr-only">
                 {form.want}
               </label>
               <textarea id={`${id}-want`} name="want" value={want} rows={5} required aria-invalid={problem === 'want'} aria-describedby={`${id}-bulk`} onChange={(event) => setWant(event.target.value)} className={`${FIELD} mt-2 py-3`} />
@@ -312,23 +313,13 @@ export function MakePage() {
           )}
         </div>
 
-        {(step === 'want' || step === 'confirm') && (
+        {/* 注文にならないこと、アカウントに結ぶこと（DESIGN002）と集めない物は、送る段で1回だけ言う（DESIGN006） */}
+        {step === 'confirm' && (
           <p data-make-note className="mt-5 text-small text-site-fg-3">
-            {text.note}{' '}
-            {step === 'confirm' && (
-              <>
-                {user ? form.privacyLinked : form.privacy}{' '}
-                <Link to="/privacy" className="underline hover:text-site-fg">
-                  {form.privacyLink}
-                </Link>
-              </>
-            )}
-          </p>
-        )}
-        {/* ログインしている人の物は、その人のアカウントに結ぶ（DESIGN002）。送る前に言う */}
-        {user && step !== 'confirm' && (
-          <p data-kept className="mt-2 text-small text-site-fg-3">
-            {text.kept}
+            {text.note} {user ? form.privacyLinked : form.privacy}{' '}
+            <Link to="/privacy" className="underline hover:text-site-fg">
+              {form.privacyLink}
+            </Link>
           </p>
         )}
         <p role="alert" className="mt-2 min-h-5 text-body font-semibold">
@@ -342,7 +333,6 @@ export function MakePage() {
           )}
           <button type="submit" disabled={busy} className={PRIMARY_BUTTON}>
             {step === 'confirm' ? (busy ? form.sending : form.submit) : reviewing ? copy.site.studio.review : text.next}
-            <ArrowRight aria-hidden="true" size={18} />
           </button>
         </div>
       </form>

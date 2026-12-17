@@ -129,8 +129,8 @@ export type PageData =
   | { kind: 'products'; products: Product[] }
   /** 新しいサイトの入口（LP）。棚の先頭の商品（3つまで。なければ空） */
   | { kind: 'landing'; products: Product[] }
-  /** ログインした人の場所（ハブ。DESIGN002）。HTML は人によって変えない。棚の先頭の商品だけ入れる */
-  | { kind: 'hub'; products: Product[] }
+  /** ログインした人の場所（ハブ。DESIGN002）。HTML は人によって変えない（棚は並べない。DESIGN006） */
+  | { kind: 'hub' }
   /** 頼んだ物の一覧と1件（DESIGN003）。本人だけの画面。HTML には、だれの物も入れない */
   | { kind: 'requests' }
   | { kind: 'request' }

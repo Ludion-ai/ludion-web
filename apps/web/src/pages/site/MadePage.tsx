@@ -1,11 +1,11 @@
-import { ArrowLeft, ArrowUpRight, CircuitBoard } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { BoardDrawing } from '../../components/made/BoardDrawing';
 import { StudioImage } from '../../components/made/StudioImage';
 import { ShapeViewer } from '../../components/made/ShapeViewer';
 import { SitePicture } from '../../components/SitePicture';
-import { PANEL_TITLE, SWIPE, Tabs, WORK, WORK_TITLE } from '../../components/Work';
+import { PANEL_TITLE, Tabs, WORK, WORK_TITLE } from '../../components/Work';
 import { useCopy } from '../../hooks/useCopy';
 import { usePageData } from '../../hooks/usePageData';
 import { type MadeData, boardSize, fetchMadeData, groupParts, madeShapeUrl } from '../../lib/madeData';
@@ -64,27 +64,13 @@ export function MadePage() {
         <ul className="design-grid">
           {MADE.map(({ slug }, i) => {
             const name = text.items[slug].name;
-            const facts = MADE_FACTS[slug];
             return (
               <li key={slug} data-made-card={slug}>
                 <Link to={`/made/${slug}`} reloadDocument className="design-object group">
                   <span>
                     <StudioImage slug={slug} open={angle === 'exploded'} sizes="(min-width: 1024px) 23vw, (max-width: 500px) 38vw, 208px" priority={i < 2} />
                   </span>
-                  <h2 className="group-hover:underline">{name}<ArrowUpRight aria-hidden="true" size={18} /></h2>
-                </Link>
-                <dl data-made-facts>
-                  <div>
-                    <dt>{text.size.board}</dt>
-                    <dd>{boardSize(facts.board)}</dd>
-                  </div>
-                  <div>
-                    <dt>{text.parts.title}</dt>
-                    <dd>{text.parts.count(facts.parts)}</dd>
-                  </div>
-                </dl>
-                <Link to={`/made/${slug}#board`} reloadDocument className="studio-more">
-                  <CircuitBoard aria-hidden="true" size={16} />{copy.site.studio.board}<span className="sr-only">（{name}）</span>
+                  <h2 className="group-hover:underline">{name}</h2>
                 </Link>
               </li>
             );
@@ -277,7 +263,6 @@ export function MadeItemPage() {
                 </div>
               ))}
             </dl>
-            <p className="mt-3 text-small text-site-fg-3">{copy.site.studio.outsideHint}</p>
           </section>
 
           <section data-made-parts aria-busy={data === null} className="design-parts">
@@ -325,24 +310,6 @@ export function MadeItemPage() {
         </aside>
       </div>
 
-      <section data-made-others className="mt-12 md:mt-16">
-        <h2 className={PANEL_TITLE}>{text.others}</h2>
-        <ul className={`${SWIPE} mt-4 lg:grid lg:grid-cols-3 lg:gap-6`}>
-          {MADE.filter((other) => other.slug !== item.slug).map((other) => {
-            const otherName = text.items[other.slug].name;
-            return (
-              <li key={other.slug} className="w-[62%] max-w-[260px] shrink-0 snap-start lg:w-auto lg:max-w-none">
-                <Link to={`/made/${other.slug}`} reloadDocument className="group block rounded-card">
-                  <span className="other-image">
-                    <StudioImage slug={other.slug} sizes="(min-width: 1024px) 200px, 144px" decorative />
-                  </span>
-                  <span className="mt-3 block text-body text-site-fg group-hover:underline">{otherName}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
     </div>
   );
 }

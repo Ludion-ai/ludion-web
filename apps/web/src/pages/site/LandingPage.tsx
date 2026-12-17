@@ -1,14 +1,11 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link } from 'react-router';
 import { Composer } from '../../components/Composer';
-import { Reveal } from '../../components/Reveal';
 import { Showcase } from '../../components/made/Showcase';
-import { StudioImage } from '../../components/made/StudioImage';
 import type { Product } from '../../data/pages';
 import { useCopy } from '../../hooks/useCopy';
 import { usePageData } from '../../hooks/usePageData';
-import { MADE } from '../../made';
 
 /**
  * 句の切れ目でだけ折り返す題。
@@ -49,7 +46,7 @@ export function Shelf({ products }: { products: Product[] }) {
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-body font-semibold">{text.title}</h2>
         <Link to="/products" reloadDocument className="studio-more">
-          {text.all}<ArrowUpRight size={16} aria-hidden="true" />
+          {text.all}
         </Link>
       </div>
       <ul className="mt-2">
@@ -60,7 +57,7 @@ export function Shelf({ products }: { products: Product[] }) {
                 <span className="block text-input group-hover:underline">{product.name}</span>
                 {product.tagline && <span className="mt-1 block text-body text-site-fg-3">{product.tagline}</span>}
               </span>
-              <ArrowUpRight size={18} aria-hidden="true" className="shrink-0" />
+              <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-site-fg-3" />
             </Link>
           </li>
         ))}
@@ -69,7 +66,10 @@ export function Shelf({ products }: { products: Product[] }) {
   );
 }
 
-/** 最初は、自分の言葉を書く。下に進むと本物の設計と、いまの受付範囲を確かめられる。 */
+/**
+ * 最初は、自分の言葉を書く。下に進むと本物の設計と、止めるときの決まりを確かめられる。
+ * DESIGN006 で、題の1文をくり返すだけの3つの段、小さな3つの物、最後の段（2つ目の書く欄）を外した（12/15 の CEO の「削れるものは全部削る」）。
+ */
 export function LandingPage() {
   const copy = useCopy();
   const text = copy.site.landing;
@@ -90,34 +90,8 @@ export function LandingPage() {
 
       <div className="entry-work">
         <Showcase />
-        <ul className="entry-examples">
-          {MADE.filter(({ slug }) => slug !== 'keypad-4').map(({ slug }) => (
-            <li key={slug}>
-              <Link to={`/made/${slug}`} reloadDocument className="group">
-                <StudioImage slug={slug} sizes="(min-width: 1024px) 240px, 92px" decorative />
-                <span className="group-hover:underline">{copy.site.made.items[slug].name}</span>
-                <ArrowUpRight aria-hidden="true" size={18} />
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <RenderNote className="text-center text-site-fg-3">{text.made.note}</RenderNote>
         <Shelf products={products} />
       </div>
-
-      <section data-steps className="entry-steps">
-        <ol>
-          {text.steps.map((step, i) => (
-            <li key={step.title}>
-              <Reveal>
-                <span className="text-body text-site-fg-2 tabular-nums" aria-hidden="true">0{i + 1}</span>
-                <h2>{step.title}</h2>
-                <p>{step.body}</p>
-              </Reveal>
-            </li>
-          ))}
-        </ol>
-      </section>
 
       <div className="entry-policy">
         <section data-freedom>
@@ -126,23 +100,13 @@ export function LandingPage() {
         <section data-limits>
           <h2><Phrases phrases={text.limits.title} /></h2>
           <ol>
-            {text.limits.items.map((item, index) => (
-              <li key={item}>
-                <span aria-hidden="true">{index + 1}</span>{item}
-              </li>
+            {text.limits.items.map((item) => (
+              <li key={item}>{item}</li>
             ))}
           </ol>
           <p>{text.limits.rest}</p>
         </section>
       </div>
-
-      <section data-status className="entry-status">
-        <Reveal className="flex w-full flex-col items-center">
-          <h2>{text.status.title}</h2>
-          <p className="entry-lead">{text.status.body}</p>
-          <Composer className="studio-composer" />
-        </Reveal>
-      </section>
     </div>
   );
 }

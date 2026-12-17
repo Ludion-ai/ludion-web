@@ -165,8 +165,8 @@ test.describe('頼んだ物の1件：読めるのは本人だけ', () => {
     await expect(page.locator('[data-request-steps] [data-reached]')).toHaveCount(1);
     await expect(steps.nth(2)).toContainText(text.steps.notYet);
     await expect(steps.nth(2)).not.toContainText(/\d{4}/);
-    // 返事は、運営が書くまで「まだ」
-    await expect(page.locator('[data-request-reply]')).toContainText(text.reply.none);
+    // 返事の段は、運営が書くまで出さない（DESIGN006。「まだ、返事はありません。」の段を外した）
+    await expect(page.locator('[data-request-reply]')).toHaveCount(0);
     await expect(page.getByText('机が狭いから')).toBeVisible();
     await expect(page.getByText(copy.wants.yen(3000))).toBeVisible();
 
@@ -445,7 +445,8 @@ test.describe('作られた物', () => {
         await expect(shown).toHaveCount(1);
         await expect.poll(() => shown.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0 && image.alt.length > 0)).toBe(true);
       }
-      await expect(page.locator('[data-made-others] a')).toHaveCount(MADE.length - 1);
+      // ほかの物への道は、行き先の「作られた物」にあるので、1件のページには並べない（DESIGN006）
+      await expect(page.locator('[data-made-others]')).toHaveCount(0);
       // 設計の絵だと、はっきり書く。値段、作った数は出さない（基板の大きさと部品の数は、設計の出力から出す。DESIGN004。fourth.live.spec.ts が、出力と同じかを見る）
       await expect(page.getByText(copy.site.landing.made.note)).toBeVisible();
       expect(await page.locator(`[data-made-item="${item.slug}"]`).innerText()).not.toMatch(/[¥￥円]|\d\s*(g|台)/);

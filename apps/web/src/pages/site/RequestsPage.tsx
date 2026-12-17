@@ -1,4 +1,4 @@
-import { ArrowLeft, MessageSquare } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { TEXT_BUTTON, WantItem, dayText } from '../../components/WantItem';
@@ -22,22 +22,23 @@ function Steps({ item, main }: { item: OwnWantDetail; main: boolean }) {
   const at = Math.max(0, WANT_STATUSES.indexOf(item.status));
   // 今の段になった日。最初の段（受け取った）は、送った日。その先の段は、運営が変えた日が残っているときだけ出す（分からない日を、送った日で埋めない）
   const reachedDay = item.status_day ?? (item.status === 'received' ? item.created_day : null);
+  // 済み、まだ、今はここは、丸と線と字の濃さで見える。字は読み上げにだけ渡す（DESIGN006）
   const now = (
     <>
-      {text.now}
+      <span className="sr-only">{text.now}</span>
       {reachedDay && <time dateTime={reachedDay} className="block">{text.day(dayText(reachedDay, locale))}</time>}
     </>
   );
   return (
     <div className="request-track">
       <section data-request-status={item.status}>
-        <Sub className={PANEL_TITLE}>{text.title}</Sub>
+        <Sub className="sr-only">{text.title}</Sub>
         <ol data-request-steps>
           {WANT_STATUSES.map((status, index) => (
             <li key={status} data-step={status} data-reached={index <= at ? '' : undefined} aria-current={index === at ? 'step' : undefined}>
               <span aria-hidden="true" />
               <p>{copy.site.hub.wants.status[status]}</p>
-              <p>{index === at ? now : index < at ? text.done : text.notYet}</p>
+              <p>{index === at ? now : <span className="sr-only">{index < at ? text.done : text.notYet}</span>}</p>
             </li>
           ))}
         </ol>
@@ -87,45 +88,46 @@ function Detail({ id, main }: { id: string; main: boolean }) {
     }
   };
   const nowDoing = loaded?.now_doing ? (copy.soon.want.nowDoingOptions[loaded.now_doing as keyof typeof copy.soon.want.nowDoingOptions] ?? loaded.now_doing) : null;
+  // 欲しい物は題に出ているので、伝えた中身には、ほかに書いた物だけを並べる。なければ、その題も出さない（DESIGN006）
+  const details = Boolean(loaded && (loaded.why || nowDoing || loaded.price_yen !== null || loaded.x_handle));
   const Title = main ? 'h1' : 'h2';
   const Sub = main ? 'h2' : 'h3';
 
   return (
     <div data-request-detail={id} aria-busy={item === null}>
+      {/* 題の上に小さな札を置かない。伝えた日は、題の下（DESIGN006） */}
       <div className="request-head">
-        <p data-request-sent>
-          {loaded ? copy.site.hub.wants.sent(dayText(loaded.created_day, locale)) : item === 'missing' ? text.missing.body : ''}
-        </p>
         <Title data-request-title>
           {loaded ? loaded.want : item === 'missing' ? text.missing.title : text.title}
         </Title>
+        <p data-request-sent>
+          {loaded ? copy.site.hub.wants.sent(dayText(loaded.created_day, locale)) : item === 'missing' ? text.missing.body : ''}
+        </p>
         {item === 'failed' && <p role="alert">{copy.site.hub.wants.failed}</p>}
       </div>
       {loaded && (
         <>
           <Steps item={loaded} main={main} />
-          <section data-request-reply>
-            <Sub className={`${PANEL_TITLE} flex items-center gap-2`}>
-              <MessageSquare aria-hidden="true" size={18} />{text.reply.title}
-            </Sub>
-            {loaded.reply ? (
-              <>
-                <p className="mt-3 text-read whitespace-pre-wrap wrap-anywhere">{loaded.reply}</p>
-                {loaded.reply_day && <p className="mt-2 text-meta text-site-fg-3">{text.reply.day(dayText(loaded.reply_day, locale))}</p>}
-              </>
-            ) : (
-              <p className="mt-2 text-body text-site-fg-3">{text.reply.none}</p>
-            )}
-          </section>
+          {/* 返事は、運営が書いたときだけ。まだないときは、段ごと出さない（DESIGN006） */}
+          {loaded.reply && (
+            <section data-request-reply>
+              <Sub className={PANEL_TITLE}>{text.reply.title}</Sub>
+              <p className="mt-3 text-read whitespace-pre-wrap wrap-anywhere">{loaded.reply}</p>
+              {loaded.reply_day && <p className="mt-2 text-meta text-site-fg-3">{text.reply.day(dayText(loaded.reply_day, locale))}</p>}
+            </section>
+          )}
           <section data-request-info>
-            <Sub className={PANEL_TITLE}>{text.details.title}</Sub>
-            <dl className="mt-2">
-              <Row label={text.details.want}>{loaded.want}</Row>
-              {loaded.why && <Row label={text.details.why}>{loaded.why}</Row>}
-              {nowDoing && <Row label={text.details.now}>{nowDoing}</Row>}
-              {loaded.price_yen !== null && <Row label={text.details.price}>{copy.wants.yen(loaded.price_yen)}</Row>}
-              {loaded.x_handle && <Row label={text.details.x}>{`@${loaded.x_handle}`}</Row>}
-            </dl>
+            {details && (
+              <>
+                <Sub className={PANEL_TITLE}>{text.details.title}</Sub>
+                <dl className="mt-2">
+                  {loaded.why && <Row label={text.details.why}>{loaded.why}</Row>}
+                  {nowDoing && <Row label={text.details.now}>{nowDoing}</Row>}
+                  {loaded.price_yen !== null && <Row label={text.details.price}>{copy.wants.yen(loaded.price_yen)}</Row>}
+                  {loaded.x_handle && <Row label={text.details.x}>{`@${loaded.x_handle}`}</Row>}
+                </dl>
+              </>
+            )}
             {asking ? (
               <p className="mt-2 flex flex-wrap items-center gap-x-4 border-t border-site-line-2 pt-2 text-body text-site-fg-2">
                 <span role="status">{copy.site.hub.wants.cancelAsk}</span>
@@ -145,7 +147,7 @@ function Detail({ id, main }: { id: string; main: boolean }) {
             )}
             {cancelFailed && <p role="alert" className="text-body">{copy.site.studio.cancelFailed}</p>}
           </section>
-          <p className="request-policy">{copy.site.landing.status.body}</p>
+          <p className="request-policy">{copy.site.studio.notStarted}</p>
         </>
       )}
     </div>
@@ -262,7 +264,7 @@ export function RequestsPage() {
             </ul>
           )}
         </section>
-        <p className="request-policy">{copy.site.landing.status.body}</p>
+        <p className="request-policy">{copy.site.studio.notStarted}</p>
       </div>
 
       {/* 中身。一覧のページでは、PC でだけ出す（いちばん新しい物） */}

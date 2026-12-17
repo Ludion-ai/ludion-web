@@ -1,4 +1,4 @@
-/* 頼んだ物（DESIGN005）。板を重ねない。1件は、1枚の文書のように、上から：伝えた日、題、進み具合、返事、伝えた中身。 */
+/* 頼んだ物（DESIGN005）。板を重ねない。1件は、1枚の文書のように、上から：題と伝えた日、進み具合、返事、伝えた中身。 */
 .request-filters { margin-top: 16px; min-height: 52px; }
 .request-filters:empty { display: none; }
 .request-desk [role=tab] { padding-inline: 14px; }
@@ -19,9 +19,8 @@
 
 [data-request-detail] { max-width: 760px; }
 [data-request-detail][aria-busy=true] { min-height: 70svh; }
-[data-request-sent] { color: var(--color-site-fg-3); font-size: var(--text-meta); }
+[data-request-sent] { margin-top: 8px; color: var(--color-site-fg-3); font-size: var(--text-meta); }
 [data-request-title] {
-  margin-top: 6px;
   font-weight: 400;
   font-size: var(--text-title);
   line-height: var(--text-title--line-height);

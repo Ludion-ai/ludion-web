@@ -4,7 +4,7 @@
   --gutter: max(24px, (100% - 1184px) / 2);
   --on-glass: var(--color-site-stage-fg);
 }
-.entry-hero, .entry-status {
+.entry-hero {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -16,7 +16,7 @@
   position: relative;
   padding-inline: var(--inset);
 }
-.entry-hero::before, .entry-status::before {
+.entry-hero::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -75,40 +75,14 @@
 .entry-work .exhibit [data-shape-controls] { box-shadow: var(--shadow-float); }
 .entry-work .exhibit :is(button,a):focus-visible { outline-color: var(--color-site-fg); }
 .entry-work .exhibit:has([data-shape])::before { background: color-mix(in srgb, var(--color-site-bg) 48%, transparent); }
-.entry-examples {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-block: 96px 0;
-  gap: 40px;
-}
-.entry-examples a {
-  display: grid;
-  align-items: center;
-  grid-template-columns: minmax(0, 1fr) auto;
-  font-size: var(--text-subhead);
-  border-radius: var(--radius-card);
-  gap: 12px;
-  padding: 20px 28px;
-}
-.entry-examples img { width: 220px; grid-column: 1 / -1; justify-self: center; }
 .entry-work [data-shelf] { margin: 112px 0 0; }
-.entry-steps { background-color: var(--color-site-bg); }
-.entry-steps ol {
-  margin-inline: var(--gutter);
-  padding-block: 128px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.entry-steps li { padding-inline: 32px; border-left: var(--hairline); }
-.entry-steps li:first-child { padding-left: 0; border-left: 0; }
-.entry-steps li:last-child { padding-right: 0; }
-.entry-steps h2, .entry-policy [data-limits] h2 {
+.entry-policy [data-limits] h2 {
   font-weight: 400;
   font-size: var(--text-hero-sm);
   line-height: 1.28;
   margin-block: 28px 16px;
 }
-.entry-steps p, .entry-policy p { color: var(--color-site-fg-3); line-height: 1.85; max-width: 30em; }
+.entry-policy p { color: var(--color-site-fg-3); line-height: 1.85; max-width: 30em; }
 .entry-policy {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -117,7 +91,7 @@
   margin-inline: var(--gutter);
   padding-block: 160px;
 }
-.entry-policy [data-freedom] h2, .entry-status h2 {
+.entry-policy [data-freedom] h2 {
   font-size: var(--text-display-sm);
   line-height: 1.35;
   font-weight: 400;
@@ -125,16 +99,12 @@
 }
 .entry-policy [data-limits] h2 { margin-top: 0; }
 .entry-policy ol { margin-block: 32px; }
+/* 3つは順番ではないので、番号を付けない（DESIGN006） */
 .entry-policy li {
-  display: flex;
-  gap: 24px;
-  align-items: baseline;
   padding-block: 18px;
   border-bottom: var(--hairline);
   font-size: var(--text-subhead);
 }
-.entry-policy li span { color: var(--color-site-fg-3); font-size: var(--text-body); }
-.entry-status { padding-block: 136px; }
 
 @media (width < 1024px) {
   [data-landing] { --gutter: max(24px, (100% - 680px) / 2); }
@@ -147,25 +117,12 @@
   .entry-lead { font-size: var(--text-input); margin-block: 22px 32px; }
   .entry-work { padding-block: 64px 72px; }
   .entry-work .exhibit::before { background: linear-gradient(transparent 25%, var(--color-site-bg) 78%); }
-  .entry-examples { display: block; margin-block: 48px 0; }
-  .entry-examples li + li { border-top: var(--hairline); }
-  .entry-examples a { grid-template-columns: 92px minmax(0, 1fr) 20px; font-size: var(--text-input); padding: 12px 0; }
-  .entry-examples img { width: 92px; grid-column: 1; }
-  .entry-steps ol, .entry-policy { display: block; padding-block: 88px; }
-  .entry-steps li { border-left: 0; padding: 0; }
-  .entry-steps li + li { margin-top: 48px; }
-  .entry-steps [data-reveal] {
-    display: grid;
-    grid-template-columns: 36px minmax(0, 1fr);
-    align-items: baseline;
-  }
-  .entry-steps p { grid-column: 2; }
-  .entry-steps h2, .entry-policy [data-limits] h2 { font-size: var(--text-title); margin-block: 0 10px; }
-  .entry-policy [data-freedom] h2, .entry-status h2 { font-size: var(--text-hero-sm); }
+  .entry-policy { display: block; padding-block: 88px; }
+  .entry-policy [data-limits] h2 { font-size: var(--text-title); margin-block: 0 10px; }
+  .entry-policy [data-freedom] h2 { font-size: var(--text-hero-sm); }
   .entry-policy [data-freedom] { margin-bottom: 72px; }
   .entry-policy ol { margin-block: 12px 24px; }
   .entry-policy li { font-size: var(--text-input); }
-  .entry-status { padding-block: 96px; }
 }
 @media (width < 600px) {
   .entry-hero h1 { font-size: var(--text-display-sm); }

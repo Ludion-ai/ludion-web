@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { WORK, WORK_TITLE } from '../../components/Work';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
@@ -43,13 +43,13 @@ export function ProductsPage() {
                   {product.tagline && <span className="mt-1 block text-body wrap-anywhere text-site-fg-3 lg:text-input">{product.tagline}</span>}
                 </span>
                 {product.price_yen !== null && <span data-price className="text-body text-site-fg-3 tabular-nums lg:text-input">{text.price(product.price_yen)}</span>}
-                <ArrowUpRight aria-hidden="true" size={20} />
+                <ChevronRight aria-hidden="true" size={20} />
               </Link>
             </li>
           ))}
         </ul>
       )}
-      <p data-not-yet>{copy.site.landing.status.body}</p>
+      <p data-not-yet>{copy.site.studio.notStarted}</p>
     </div>
   );
 }
