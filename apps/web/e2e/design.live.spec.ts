@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { SOON_PEOPLE } from '../scripts/soon-fixture.mjs';
 import { copy } from '../src/copy';
 import { copyEn } from '../src/copy.en';
+import { MADE } from '../src/made';
 import { BAR, BAR_TOP, WIDTHS, checkScreen, readCls, scrollThrough, tabThrough, titleLines, watchCls } from './design-landing';
 import { keepLocal, loginAs, signInAs } from './soon-helpers';
 import { Visitor, ownOrigin } from './visitor';
@@ -303,18 +304,54 @@ test.describe('入口（LP）', () => {
     expect(stops[7]).toContain(copy.site.landing.start);
   });
 
-  test('動き：どの段も隠さない（見えたときに現れる動きを置かない）。ひとりでに動く物を置かない', async ({ page }) => {
+  test('動き：どの段も隠さない（見えたときに現れる動きを置かない）。動き続けるのは墨の面の流れだけで、段が見えなくなると止まる', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/', { waitUntil: 'networkidle' });
     // 現れる動き（Reveal）を使っていた3つの段と最後の段は、DESIGN006 で外した。段ごとに同じ動きで現れる形は、作った感じが強いので戻さない
     await expect(page.locator('[data-landing] [data-reveal]')).toHaveCount(0);
     expect(await page.locator('[data-hero]').evaluate((node) => getComputedStyle(node).opacity)).toBe('1');
-    // 光や流れを、ひとりでに動かさない（DESIGN005。流れる面は止まった絵）
-    expect(await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === 'running').length)).toBe(0);
+    // 字は薄くしない：題の句は、句の外の枠で切って、下からせり上がる
+    await expect(page.locator('[data-hero] h1 .rise')).toHaveCount(copy.site.landing.title.length);
+    expect(await page.locator('[data-hero] h1 .rise > span').evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).animationName))).toEqual(copy.site.landing.title.map(() => 'rise-in'));
+    // 12/17 に CEO が「アニメーションは増やしまくって良いぞ」と言ったので、DESIGN005 の「ひとりでに動かさない」を改めた（DESIGN006）。
+    // 読み込みの動きが済んだ後に、時間で動き続けるのは、最初の段のうしろの墨の面だけ（スクロールで動く物は、スクロールの位置で決まるので数えない）
+    const ticking = () => page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === 'running' && animation.timeline === document.timeline).map((animation) => (animation as CSSAnimation).animationName));
+    await expect.poll(ticking).toEqual(['ink-drift']);
+    // 段が画面の外に出ると止まり、戻ると動く（CLAUDE.md「動きの決まり」）
+    const ink = () => page.locator('[data-hero]').evaluate((node) => getComputedStyle(node, '::after').animationPlayState);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(ink).toBe('paused');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(ink).toBe('running');
     await scrollThrough(page);
     expect(await page.evaluate(() => [...document.querySelectorAll('[data-landing] section')].map((node) => getComputedStyle(node).opacity))).toEqual(['1', '1', '1', '1']);
     // スクロールを奪わない：scroll-snap を使わない
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)).toBe('none');
+  });
+
+  test('動き：ハブと作るの問いは句ごとにせり上がる。作るは段を進むと、次の書く所が横から入る。作られた物は、形を切り替えると絵が入れ替わる', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signInAs(page, SOON_PEOPLE.member.login);
+    const names = (selector: string) => page.locator(selector).evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).animationName));
+    await page.goto('/home', { waitUntil: 'networkidle' });
+    expect(await names('h1 .rise > span')).toEqual(['rise-in']);
+
+    await page.goto('/make', { waitUntil: 'networkidle' });
+    expect(await names('.make-fields')).toEqual(['slide-in']);
+    // 段を進むと、書く所を作り直す（作り直した物に、動きがもう一度かかる）。書いた値は残る（上の state にある）
+    await page.locator('.make-fields').evaluate((node) => node.setAttribute('data-old', ''));
+    await page.locator('[data-make] textarea[name="want"]').fill('机の上で使う、小さな時計。');
+    await page.locator('[data-make] button[type="submit"]').click();
+    await expect(page.locator('[data-make]')).toHaveAttribute('data-step', 'now');
+    await expect(page.locator('.make-fields[data-old]')).toHaveCount(0);
+    expect(await names('.make-fields')).toEqual(['slide-in']);
+    expect(await names('h1 .rise > span')).toEqual(copy.site.make.steps.now.title.map(() => 'rise-in'));
+
+    await page.goto('/made', { waitUntil: 'networkidle' });
+    await page.locator('.design-object > span').first().evaluate((node) => node.setAttribute('data-old', ''));
+    await page.locator('[data-made-page] [role="tab"]').nth(1).click();
+    await expect(page.locator('.design-object > span[data-old]')).toHaveCount(0);
+    expect(await names('.design-object > span')).toEqual(MADE.map(() => 'swap-in'));
   });
 
   test('動きを減らす設定：何も隠さず、何も動かさない（現れる動きも、押した手ごたえも）', async ({ page }) => {
@@ -326,6 +363,9 @@ test.describe('入口（LP）', () => {
       // 見えたときに現れる動きは、DESIGN006 で入口から外した（ハブには、もとからない。DESIGN004）。どの段も、隠さず、ずらさない
       await expect(page.locator('[data-reveal]')).toHaveCount(0);
       expect(await page.locator('main section').evaluateAll((nodes) => nodes.length > 0 && nodes.every((node) => getComputedStyle(node).opacity === '1' && getComputedStyle(node).transform === 'none')), path).toBe(true);
+      // 題の句はせり上がらず、墨の面は流れない（DESIGN006 の動き）
+      expect(await page.locator('h1 .rise > span').evaluateAll((nodes) => nodes.length > 0 && nodes.every((node) => getComputedStyle(node).animationName === 'none')), path).toBe(true);
+      if (path === '/') expect(await page.locator('[data-hero]').evaluate((node) => getComputedStyle(node, '::after').content), path).toBe('none');
       // 押した手ごたえ（press）：書く欄の送るボタンと、入口の「回して見る」
       expect(await page.locator('[data-composer] button').first().evaluate((node) => getComputedStyle(node).transitionDuration), path).toBe('0s');
       if (path === '/') expect(await page.locator('[data-turn]').evaluate((node) => getComputedStyle(node).transitionDuration), path).toBe('0s');

@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react';
-import { useEffect } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Composer } from '../../components/Composer';
 import { Showcase } from '../../components/made/Showcase';
@@ -10,14 +10,22 @@ import { usePageData } from '../../hooks/usePageData';
 /**
  * 句の切れ目でだけ折り返す題。
  * 句の終わりの空白（英語）は、句の外に出す。句の中に置くと、行の中でも消えて、次の句とくっつくため。
+ * rise：句ごとに、下からせり上がって現れる（DESIGN006。入口、ハブ、作るの問い）。句の外の枠で切るので、字は薄くしない。
+ * 準備中のページは rise を付けない（見た目を変えない）。
  */
-export function Phrases({ phrases }: { phrases: readonly string[] }) {
+export function Phrases({ phrases, rise = false }: { phrases: readonly string[]; rise?: boolean }) {
   return (
     <>
       {phrases.map((phrase) => [
-        <span key={phrase} className="inline-block">
-          {phrase.trimEnd()}
-        </span>,
+        rise ? (
+          <span key={phrase} className="rise">
+            <span>{phrase.trimEnd()}</span>
+          </span>
+        ) : (
+          <span key={phrase} className="inline-block">
+            {phrase.trimEnd()}
+          </span>
+        ),
         phrase.endsWith(' ') ? ' ' : null,
       ])}
     </>
@@ -35,6 +43,31 @@ export function RenderNote({ children, className = '' }: { children: string; cla
       {children}
     </p>
   );
+}
+
+/**
+ * 最初の段のうしろの墨の面は、ゆっくり流れる（DESIGN006）。段が画面の外にあるとき、タブが隠れているときは止める（CLAUDE.md「動きの決まり」）。
+ * 止めるのは CSS の animation-play-state で、ここは印を付けるだけ。
+ */
+function useStill(target: RefObject<HTMLElement | null>) {
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    const node = target.current;
+    if (!node) return;
+    let seen = true;
+    const update = () => setStill(!seen || document.hidden);
+    const watcher = new IntersectionObserver(([entry]) => {
+      seen = entry.isIntersecting;
+      update();
+    });
+    watcher.observe(node);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      watcher.disconnect();
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [target]);
+  return still;
 }
 
 /** 運営が並べたときだけ、棚への入口をつくる。 */
@@ -75,14 +108,16 @@ export function LandingPage() {
   const text = copy.site.landing;
   const page = usePageData();
   const products = page?.kind === 'landing' ? page.products : [];
+  const hero = useRef<HTMLElement>(null);
+  const still = useStill(hero);
   useEffect(() => {
     document.title = text.pageTitle;
   }, [text.pageTitle]);
 
   return (
-    <div data-landing data-bands>
-      <section data-hero className="entry-hero">
-        <h1><Phrases phrases={text.title} /></h1>
+    <div data-landing data-bands data-still={still ? '' : undefined}>
+      <section ref={hero} data-hero className="entry-hero">
+        <h1><Phrases phrases={text.title} rise /></h1>
         <p className="entry-lead">{text.lead}</p>
         <Composer className="studio-composer" />
         <p className="studio-hint">{copy.site.studio.accepting}</p>

@@ -650,3 +650,181 @@ html[data-signed] [data-bar-nav] {
     }
   }
 }
+
+/*
+ * 動き（DESIGN006。12/17 に CEO が「アニメーションは増やしまくって良いぞ」と言った。DESIGN005 の「入口とハブには、ひとりでに動く物を置かない」を改めた）。
+ * 段ごとに同じ形で現れる動きにはしない。1つずつ、そこで起きたことを見せる。SPEC 20「動き」に一覧がある。
+ * 準備中のページの部品（rise のない題の句、暗い舞台、欲しい物の欄）には当てない。動かすのは transform だけで、字を薄くしない。
+ * 動きを減らす設定では、どれも当てない（下の @media の外には、動かない形だけを置く）。
+ */
+.rise {
+  display: inline-block;
+  overflow: clip;
+  /* 句の外の枠で切る。下がり（g、y）と上の点が切れないよう、枠を少し広げて、その分を戻す */
+  padding-block: 0.14em;
+  margin-block: -0.14em;
+}
+.rise > span {
+  display: inline-block;
+}
+
+@keyframes rise-in {
+  from {
+    transform: translate3d(0, 115%, 0);
+  }
+}
+
+@keyframes settle-in {
+  from {
+    transform: translate3d(0, 16px, 0);
+  }
+}
+
+/* 横から入る幅は、モバイルの左右の余白（24px）より狭くする。入る間も、画面の外へはみ出さない */
+@keyframes slide-in {
+  from {
+    transform: translate3d(20px, 0, 0);
+  }
+}
+
+@keyframes swap-in {
+  from {
+    transform: translate3d(0, 10px, 0) scale(0.92);
+  }
+}
+
+@keyframes draw-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes draw-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes open-up {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes ink-drift {
+  from {
+    transform: scale(1.06) translate3d(-1.4%, -1%, 0);
+  }
+
+  to {
+    transform: scale(1.14) translate3d(1.4%, 1%, 0) rotate(0.6deg);
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: translate3d(0, 64px, 0) scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 題の句が、下から順にせり上がる（入口、ハブ、作るの段ごと） */
+  .rise > span {
+    animation: rise-in var(--duration-reveal) var(--ease-site) backwards;
+  }
+  .rise:nth-of-type(2) > span { animation-delay: 110ms; }
+  .rise:nth-of-type(3) > span { animation-delay: 220ms; }
+  .rise:nth-of-type(4) > span { animation-delay: 330ms; }
+
+  /* 入口の最初の段：題に続いて、1文、書く欄、受付の1文が、少し遅れて落ち着く（読み込みの1回だけ） */
+  [data-landing] .entry-hero :is(.entry-lead, .studio-composer, .studio-hint) {
+    animation: settle-in var(--duration-reveal) var(--ease-site) backwards;
+  }
+  [data-landing] .entry-hero .entry-lead { animation-delay: 260ms; }
+  [data-landing] .entry-hero .studio-composer { animation-delay: 380ms; }
+  [data-landing] .entry-hero .studio-hint { animation-delay: 500ms; }
+
+  /* うしろの墨の面が、ゆっくり流れる。段が見えないとき、タブが隠れているときは止める（LandingPage の data-still） */
+  [data-landing] .entry-hero {
+    overflow: clip;
+  }
+  [data-landing] .entry-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background: inherit;
+    animation: ink-drift var(--duration-ambient) ease-in-out infinite alternate;
+  }
+  [data-landing][data-still] .entry-hero::after {
+    animation-play-state: paused;
+  }
+
+  /* 頼んだ物の1件：済んだ所までの線が順に引かれ、今の段の印が開く */
+  [data-request-steps] li[data-reached]:not([aria-current])::before {
+    transform-origin: left center;
+    animation: draw-x var(--duration-reveal) var(--ease-site) backwards;
+  }
+  [data-request-steps] li:nth-child(2)::before { animation-delay: 180ms; }
+  [data-request-steps] li:nth-child(3)::before { animation-delay: 360ms; }
+  [data-request-steps] li:nth-child(4)::before { animation-delay: 540ms; }
+  [data-request-steps] li[aria-current] > span::after {
+    animation: open-up var(--duration-reveal) var(--ease-site) backwards;
+    animation-delay: 300ms;
+  }
+
+  /* 作る：段を進むと、次の説明と書く所が横から入る。今の段の印が伸びる */
+  .make-page :is(.make-lead, .make-fields) {
+    animation: slide-in var(--duration-reveal) var(--ease-site) backwards;
+  }
+  .make-page .make-fields { animation-delay: 80ms; }
+  .make-route li[aria-current] > *::before {
+    animation: draw-y var(--duration-reveal) var(--ease-site) backwards;
+  }
+
+  /* 作られた物：形を切り替えると、絵が順に入れ替わる */
+  .design-object > span {
+    animation: swap-in var(--duration-reveal) var(--ease-site) backwards;
+  }
+  [data-made-card]:nth-child(2) .design-object > span { animation-delay: 70ms; }
+  [data-made-card]:nth-child(3) .design-object > span { animation-delay: 140ms; }
+  [data-made-card]:nth-child(4) .design-object > span { animation-delay: 210ms; }
+
+  /* 指を置くと、物が少し浮き、行の印が少し進む */
+  @media (hover: hover) {
+    .design-object img,
+    :is([data-shelf], .shelf-items) a svg {
+      transition: transform var(--duration-press) var(--ease-site);
+    }
+    .design-object:hover img {
+      transform: translate3d(0, -6px, 0);
+    }
+    :is([data-shelf], .shelf-items) a:hover svg {
+      transform: translate3d(3px, 0, 0);
+    }
+  }
+}
+
+@media (width < 1024px) and (prefers-reduced-motion: no-preference) {
+  /* モバイルでは、進み具合の線は縦、作るの段の印は横の帯 */
+  [data-request-steps] li[data-reached]:not([aria-current])::before {
+    transform-origin: center top;
+    animation-name: draw-y;
+  }
+  .make-route li[aria-current] span {
+    transform-origin: left center;
+    animation: draw-x var(--duration-reveal) var(--ease-site) backwards;
+  }
+}
+
+/* 入口の作られた物：スクロールに合わせて、物が少し遅れて上がって落ち着く（奥行き）。効かないブラウザでは、動かない */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-landing] .exhibit-scene img {
+      animation: settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+  }
+}
