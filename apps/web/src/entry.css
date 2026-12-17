@@ -3,7 +3,13 @@
   margin-inline: calc(-1 * var(--inset));
   --gutter: max(24px, (100% - 1184px) / 2);
   --on-glass: var(--color-site-stage-fg);
+  /* 余白の段（DESIGN006）。段の上下は SPEC 20 の 80 / 112 / 160。段の中の組の間は、その下の 48 / 80 */
+  --band: 160px;
+  --group: 80px;
 }
+@media (width < 1280px) { [data-landing] { --band: 112px; } }
+@media (width < 1024px) { [data-landing] { --group: 48px; } }
+@media (width < 768px) { [data-landing] { --band: 80px; } }
 .entry-hero {
   display: flex;
   align-items: center;
@@ -52,7 +58,8 @@
 [data-landing] .studio-hint { color: var(--color-site-stage-fg-2); }
 .entry-work {
   margin-inline: var(--gutter);
-  padding-block: 120px 128px;
+  /* 次の段も白なので、下は空けない。段の間は、次の段の上の余白だけ */
+  padding-block: var(--band) 0;
 }
 /* 入口の大きな1つ：箱に入れない（DESIGN005。12/15 の CEO の「カード形式多過ぎ」）。白い地に、物と影だけ */
 .entry-work .exhibit {
@@ -75,7 +82,7 @@
 .entry-work .exhibit [data-shape-controls] { box-shadow: var(--shadow-float); }
 .entry-work .exhibit :is(button,a):focus-visible { outline-color: var(--color-site-fg); }
 .entry-work .exhibit:has([data-shape])::before { background: color-mix(in srgb, var(--color-site-bg) 48%, transparent); }
-.entry-work [data-shelf] { margin: 112px 0 0; }
+.entry-work [data-shelf] { margin: var(--group) 0 0; }
 .entry-policy [data-limits] h2 {
   font-weight: 400;
   font-size: var(--text-hero-sm);
@@ -89,7 +96,7 @@
   align-items: start;
   gap: 64px;
   margin-inline: var(--gutter);
-  padding-block: 160px;
+  padding-block: var(--band);
 }
 .entry-policy [data-freedom] h2 {
   font-size: var(--text-display-sm);
@@ -115,12 +122,11 @@
   }
   .entry-hero h1 { font-size: var(--text-hero); line-height: 1.22; }
   .entry-lead { font-size: var(--text-input); margin-block: 22px 32px; }
-  .entry-work { padding-block: 64px 72px; }
   .entry-work .exhibit::before { background: linear-gradient(transparent 25%, var(--color-site-bg) 78%); }
-  .entry-policy { display: block; padding-block: 88px; }
+  .entry-policy { display: block; }
   .entry-policy [data-limits] h2 { font-size: var(--text-title); margin-block: 0 10px; }
   .entry-policy [data-freedom] h2 { font-size: var(--text-hero-sm); }
-  .entry-policy [data-freedom] { margin-bottom: 72px; }
+  .entry-policy [data-freedom] { margin-bottom: var(--group); }
   .entry-policy ol { margin-block: 12px 24px; }
   .entry-policy li { font-size: var(--text-input); }
 }
