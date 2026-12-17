@@ -6,6 +6,7 @@ import { PANEL_TITLE, WORK } from '../../components/Work';
 import { useCopy, useLocale } from '../../hooks/useCopy';
 import { useOwnWants } from '../../hooks/useOwnWants';
 import { eventsOf, type WantEvent } from '../../lib/events';
+import { Phrases } from './LandingPage';
 
 /** モバイルのハブに出す、頼んだ物の数（新しい順。残りは「すべて見る」から）。 */
 const HUB_WANTS = 3;
@@ -40,7 +41,9 @@ export function HubPage() {
   return (
     <div data-hub data-work data-loading={wants === null ? '' : undefined} className={`${WORK} home`}>
       <section data-hub-top>
-        <h1 className="home-question">{copy.site.studio.begin}</h1>
+        <h1 className="home-question">
+          <Phrases phrases={[copy.site.studio.begin]} rise />
+        </h1>
         <Composer className="studio-composer" tone="paper" />
         <p className="studio-hint">{copy.site.studio.accepting}</p>
       </section>

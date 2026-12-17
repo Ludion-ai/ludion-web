@@ -67,10 +67,12 @@ export function MadePage() {
             return (
               <li key={slug} data-made-card={slug}>
                 <Link to={`/made/${slug}`} reloadDocument className="design-object group">
-                  <span>
+                  {/* 形を切り替えると作り直して、絵が入れ替わる動きを起こす（DESIGN006） */}
+                  <span key={angle}>
                     <StudioImage slug={slug} open={angle === 'exploded'} sizes="(min-width: 1024px) 23vw, (max-width: 500px) 38vw, 208px" priority={i < 2} />
                   </span>
-                  <h2 className="group-hover:underline">{name}</h2>
+                  {/* 1件へ移ると、名前がそのまま題になる（ページをまたぐ view transition。DESIGN006） */}
+                  <h2 className="group-hover:underline" style={{ viewTransitionName: `made-${slug}` }}>{name}</h2>
                 </Link>
               </li>
             );
@@ -172,7 +174,7 @@ export function MadeItemPage() {
           <ArrowLeft aria-hidden="true" size={16} className="mr-2" />{text.crumb}
         </Link>
       </nav>
-      <h1 className={`${WORK_TITLE} relative z-[21]`}>{name}</h1>
+      <h1 className={`${WORK_TITLE} relative z-[21]`} style={{ viewTransitionName: `made-${item.slug}` }}>{name}</h1>
 
       <div className="design-bench">
         {/* 見る所は、部品の一覧をスクロールしても残る。モバイルでは、上の帯のすぐ下に残り、うしろを地の色でふさぐ（背の低い画面では、残さない） */}

@@ -198,12 +198,13 @@ export function MakePage() {
         </ol>
       </div>
       <form onSubmit={onSubmit} noValidate>
-        <h1 ref={heading} tabIndex={-1} className="text-hero-sm outline-none lg:text-display-sm">
-          <Phrases phrases={text.steps[step].title} />
+        {/* 段ごとに作り直して、次の問いが入る動きを起こす（key。DESIGN006）。書いた値は上の state にあるので消えない */}
+        <h1 key={`title-${step}`} ref={heading} tabIndex={-1} className="text-hero-sm outline-none lg:text-display-sm">
+          <Phrases phrases={text.steps[step].title} rise />
         </h1>
-        <p className="make-lead">{text.steps[step].lead}</p>
+        <p key={`lead-${step}`} className="make-lead">{text.steps[step].lead}</p>
 
-        <div className="make-fields">
+        <div key={`fields-${step}`} className="make-fields">
           {step === 'want' && (
             <div>
               {/* 問い（題）が同じことを聞いているので、欄の名前は読み上げにだけ渡す（DESIGN006） */}
