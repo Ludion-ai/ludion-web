@@ -1,0 +1,5 @@
+// 準備中の形の道。ブラウザで動いたその場で、入口の JS へ渡す（LIGHT001。lib/arrival.ts）
+import { siteArrived } from '../lib/arrival';
+import { SoonSite } from '../sites/SoonSite';
+
+siteArrived('soon', SoonSite);

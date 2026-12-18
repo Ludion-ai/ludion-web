@@ -7,7 +7,7 @@ import { addSent } from '../../lib/sentWants';
 import { useCopy } from '../../hooks/useCopy';
 import { usePageData } from '../../hooks/usePageData';
 import { NotFound } from '../NotFound';
-import { Phrases } from './LandingPage';
+import { Phrases } from './Phrases';
 
 /**
  * 商品を置く場所（SOON001）。棚に並んでいる物を、文だけで並べる（名前、ひとこと、目安の値段）。中身は Worker が HTML に入れる（worker/pages.ts）。

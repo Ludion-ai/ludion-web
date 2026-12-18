@@ -1,15 +1,17 @@
-import { StrictMode } from 'react';
+import { StrictMode, type ComponentType } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { App } from './App';
+import type { Copy } from './copy';
 import type { PageData } from './data/pages';
 import { LocaleProvider } from './hooks/useCopy';
-import { localeOfPath, routerBasename } from './i18n';
+import { localeOfPath, routerBasename, type Locale } from './i18n';
 import { startAnalytics } from './lib/analytics';
+import { startWhenArrived } from './lib/arrival';
 import { CODE_ATTRIBUTE } from './lib/codeText';
 import type { Work } from './data/works';
 import { PageDataProvider } from './hooks/usePageData';
-import { SiteModeProvider, siteModeOfDocument } from './hooks/useSiteMode';
+import { SiteModeProvider, siteModeOfDocument, type SiteMode } from './hooks/useSiteMode';
 import { WorksProvider } from './hooks/useWorks';
 
 declare global {
@@ -20,6 +22,22 @@ declare global {
 }
 
 const locale = localeOfPath(window.location.pathname);
+const site = siteModeOfDocument();
+
+/**
+ * 今のページの形の道と、今の言語の文字だけを読む（LIGHT001）。ほかの形の画面と、ほかの言語の文字は読まない。
+ * 読んだファイルは、動いたその場で中身を渡し、そろったその場で React が載る（lib/arrival.ts）。
+ * Worker が HTML の頭の台本で、同じファイルを先に読み始めさせている（worker/ssr.ts の laterLoads）ので、ここで待つ段は増えない。
+ */
+const SITE_LOADERS: Record<SiteMode, () => Promise<unknown>> = {
+  open: () => import('./arrive/site-open'),
+  soon: () => import('./arrive/site-soon'),
+  inside: () => import('./arrive/site-inside'),
+};
+const COPY_LOADERS: Record<Locale, () => Promise<unknown>> = {
+  ja: () => import('./arrive/words-ja'),
+  en: () => import('./arrive/words-en'),
+};
 
 const container = document.getElementById('root')!;
 
@@ -40,14 +58,14 @@ function withSnippet(page: PageData | null): PageData | null {
 
 const pageData = withSnippet(embedded<PageData>('ld-page'));
 
-const app = (
+const appOf = (Site: ComponentType, words: Copy) => (
   <StrictMode>
     <BrowserRouter basename={routerBasename(locale)}>
-      <LocaleProvider locale={locale}>
-        <SiteModeProvider value={siteModeOfDocument()}>
+      <LocaleProvider locale={locale} copy={words}>
+        <SiteModeProvider value={site}>
           <WorksProvider initial={embedded<Work[]>('ld-works')}>
             <PageDataProvider value={pageData}>
-              <App />
+              <App sites={{ [site]: Site }} />
             </PageDataProvider>
           </WorksProvider>
         </SiteModeProvider>
@@ -61,6 +79,13 @@ const app = (
 if (!window.__ldLeaving) {
   // 自分だけの作品のページでは GA4 を動かさない。ページの URL に作品の ID が入るため（docs/tasks/T036.md「2」）
   if (!(pageData?.kind === 'work' && pageData.private)) startAnalytics();
-  if (container.firstElementChild) hydrateRoot(container, app);
-  else createRoot(container).render(app);
+  startWhenArrived(site, locale, (Site, words) => {
+    const app = appOf(Site, words);
+    if (container.firstElementChild) hydrateRoot(container, app);
+    else createRoot(container).render(app);
+  });
+  void Promise.all([SITE_LOADERS[site](), COPY_LOADERS[locale]()]).catch((error: unknown) => {
+    // 読めなかったとき（回線が切れた、など）は、Worker が描いたページのまま残す（入口の JS が読めなかったときと同じ）
+    console.error('ページの JS を読めなかった', error);
+  });
 }

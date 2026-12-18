@@ -1553,7 +1553,8 @@ test.describe('リミックスを元の作品とつなぐ（T033 段階 B）', (
     await approveLatest(reviewer, work.id);
     expect((await listedWorks()).find((listed) => listed.id === work.id)?.remix).toBe(true);
     await page.goto('/');
-    await expect(page.locator(`a[href="/p/${work.id}"]`).first().locator('.remix-ribbon')).toHaveText('Remix');
+    // ホームのカード（main の中）を見る。左のナビの「自分の作品」にも同じ作品への行があり、開いた後に読まれて先に並ぶため（LIGHT001）
+    await expect(page.getByRole('main').locator(`a[href="/p/${work.id}"]`).first().locator('.remix-ribbon')).toHaveText('Remix');
     const code = (await (await new Visitor().fetch(`/p/${work.id}/code`)).text()).split('\n');
     expect(code[1]).toBe(`<!-- Remix of UI by @${original.handle} — ludion.ai/p/${source.id} (MIT) -->`);
   });

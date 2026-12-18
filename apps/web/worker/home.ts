@@ -3,7 +3,8 @@
 
 import type { Context } from 'hono';
 import { copy } from '../src/copy';
-import { copyFor, localeOfPath, localizedPath } from '../src/i18n';
+import { copyFor } from '../src/copies';
+import { localeOfPath, localizedPath } from '../src/i18n';
 import { CANONICAL_ORIGIN, canonicalUrl } from './cachePolicy';
 import { listApprovedWorks } from './catalog';
 import type { Env } from './env';

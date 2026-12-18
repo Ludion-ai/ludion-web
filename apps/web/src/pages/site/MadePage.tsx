@@ -12,7 +12,8 @@ import { type MadeData, boardSize, fetchMadeData, groupParts, madeShapeUrl } fro
 import { MADE, madeOf, type MadeItem, type MadePicture } from '../../made';
 import { MADE_FACTS } from '../../made.data';
 import { NotFound } from '../NotFound';
-import { Phrases, RenderNote } from './LandingPage';
+import { RenderNote } from './LandingPage';
+import { Phrases } from './Phrases';
 
 const CRUMB = 'inline-flex h-11 items-center rounded-key text-body text-site-fg-3 hover:text-site-fg hover:underline';
 const VIEWPORT = 'relative aspect-[1200/832] w-full overflow-hidden rounded-picture';

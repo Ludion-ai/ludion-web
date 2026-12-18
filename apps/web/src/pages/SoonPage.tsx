@@ -5,7 +5,7 @@ import { BAND, UNDER_BAR } from '../components/SoonShell';
 import { Stage } from '../components/Stage';
 import { WantForm } from '../components/WantForm';
 import { useCopy } from '../hooks/useCopy';
-import { LEAD, Phrases, STAGE_TITLE } from './site/LandingPage';
+import { LEAD, Phrases, STAGE_TITLE } from './site/Phrases';
 
 /**
  * 準備中のページ（SOON001、見た目は DESIGN002）。SITE_MODE が soon のとき、運営でない人に出す /。

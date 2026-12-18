@@ -6,7 +6,7 @@ import { PANEL_TITLE, WORK } from '../../components/Work';
 import { useCopy, useLocale } from '../../hooks/useCopy';
 import { useOwnWants } from '../../hooks/useOwnWants';
 import { eventsOf, type WantEvent } from '../../lib/events';
-import { Phrases } from './LandingPage';
+import { Phrases } from './Phrases';
 
 /** モバイルのハブに出す、頼んだ物の数（新しい順。残りは「すべて見る」から）。 */
 const HUB_WANTS = 3;

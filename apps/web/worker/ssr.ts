@@ -19,6 +19,31 @@ import { siteModeOf } from './siteMode';
 const ROOT = '<div id="root"></div>';
 const ROOT_OPEN = '<div id="root">';
 const TITLE = /<title>[^<]*<\/title>/;
+/** ブラウザが後から読むファイルの一覧（vite.config.ts の preloadLater）。印は、サイトの形（site:…）と言語（copy:…） */
+const LATER_PRELOAD = /<link rel="modulepreload"[^>]*? href="([^"]+)" data-ld-load="([^"]*)">/g;
+const ENTRY_SCRIPT = '<script type="module"';
+
+/**
+ * 後から読むファイルのうち、今のページの形と言語の物だけを、先に読み始めさせる（LIGHT001）。ほかの形と言語のファイルは読ませない。
+ * <link rel="modulepreload"> のままだと、最初の絵に要る CSS と回線を取り合って、最初の絵が遅れた（LIGHT001 で測った）。
+ * そこで、CSS が届いた後に動く台本（type="module" は、文書を読み終えて CSS が届くまで待つ）で、読み始める。
+ * 入口の JS より前に置く（module の台本は書いた順に動くので、後ろに置くと、入口の JS が届くまで待ってしまう）。
+ * 先読みの <link> ではなく、<script type="module"> として足す。ブラウザは、足した台本が動き終わるまで load を待つ。
+ * 足したファイルは、動いたその場で中身を入口の JS へ渡し、そろったその場で React が載り始める（src/lib/arrival.ts）。
+ * だから前と同じく、React は load より前に載り始める（load の直後に押したり書いたりしても届く）。
+ */
+export function laterLoads(head: string, site: 'open' | 'soon' | 'inside', locale: 'ja' | 'en'): string {
+  const files: string[] = [];
+  const rest = head.replace(LATER_PRELOAD, (_tag, href: string, marks: string) => {
+    const list = marks.split(' ');
+    if (list.includes(`site:${site}`) || list.includes(`copy:${locale}`)) files.push(href);
+    return '';
+  });
+  const at = rest.indexOf(ENTRY_SCRIPT);
+  if (!files.length || at < 0) return rest;
+  const script = `<script type="module">for(const h of ${JSON.stringify(files)}){const s=document.createElement("script");s.type="module";s.crossOrigin="";s.src=h;document.head.append(s)}</script>`;
+  return rest.slice(0, at) + script + rest.slice(at);
+}
 
 const encoder = new TextEncoder();
 
@@ -146,7 +171,8 @@ export async function renderDocument(c: Context<{ Bindings: Env }>, options: Doc
   const [head, tail] = template.split(ROOT);
   if (tail === undefined) throw new Error(`index.html に ${ROOT} がない（${templateResponse.status}）`);
   const locale = localeOfPath(url.pathname);
-  const withHead = pageHead ? head.replace(TITLE, () => headTags(pageHead, locale)) : head;
+  const preloaded = laterLoads(head, site, locale);
+  const withHead = pageHead ? preloaded.replace(TITLE, () => headTags(pageHead, locale)) : preloaded;
   const localized = locale === 'en' ? withHead.replace('<html lang="ja">', '<html lang="en">') : withHead;
   // サイトの形の印（soon は準備中、inside は新しいサイトの中）。ブラウザの React が、Worker と同じ形で載るために読む（src/hooks/useSiteMode.tsx）。
   // 開いた形の HTML は1文字も変えない

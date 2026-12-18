@@ -436,6 +436,9 @@ R2（`ludion-parts`）：版の `r2_prefix` の下に `part.html`、`part.css`�
   - `/?c=web` などの絞り込み付きの URL も同じ仕組みで返す。
   - 置き換えた後、画面外の画像を後回しにする仕組み（`load` まで `src` を付けない）がまだ要るかを測り直す。LCP は本番の Cloudflare の URL でも測り直す。
 - 段階2でホームを開くときのAPIの呼び出しは `GET /api/me` の1本だけ。
+- JS は、サイトの形（`open`、`soon`、中）と言語で分ける（LIGHT001）。どのページでも読むのは、入口の JS（React と道の切り替え）だけ。今のページの形の道（`apps/web/src/sites/`）と、今の言語の文字（`copy.ts` か `copy.en.ts`）を、その後に読む。Worker の描画は、全部の形と両方の言語を持つ（`src/entry-server.tsx`、`src/copies.ts`）。
+  - 後から読むファイルは、CSS が届いた後に読み始める（`worker/ssr.ts` の `laterLoads`。入口の JS より前に置く `type="module"` の台本）。HTML の頭の `<link rel="modulepreload">` にすると、最初の絵に要る CSS と回線を取り合い、最初の絵が遅れたため（LIGHT001 で測った）。
+  - 台本は、後から読むファイルを `<script type="module">` として足す。ファイル（`src/arrive/`）は、動いたその場で中身を入口の JS へ渡し、そろったその場で React が載り始める（`src/lib/arrival.ts`）。ブラウザは足した台本が動き終わるまで `load` を待つので、React は前と同じく `load` より前に載り始める。`import()` の約束が解けるのを待つ形では、遅いスマホの形で `load` の後になった。
 
 ## 11. 開発用の見本データ（`seed/`）
 
