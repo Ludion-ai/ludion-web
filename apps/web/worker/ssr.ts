@@ -29,7 +29,7 @@ const ENTRY_SCRIPT = '<script type="module"';
  * そこで、CSS が届いた後に動く台本（type="module" は、文書を読み終えて CSS が届くまで待つ）で、読み始める。
  * 入口の JS より前に置く（module の台本は書いた順に動くので、後ろに置くと、入口の JS が届くまで待ってしまう）。
  * 先読みの <link> ではなく、<script type="module"> として足す。ブラウザは、足した台本が動き終わるまで load を待つ。
- * 最後のファイルが動いた同じ仕事の中で、入口の JS（main.tsx）が待っていた import() が終わり、React が載り始める。
+ * 足したファイルは、動いたその場で中身を入口の JS へ渡し、そろったその場で React が載り始める（src/lib/arrival.ts）。
  * だから前と同じく、React は load より前に載り始める（load の直後に押したり書いたりしても届く）。
  */
 export function laterLoads(head: string, site: 'open' | 'soon' | 'inside', locale: 'ja' | 'en'): string {

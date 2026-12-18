@@ -10,11 +10,11 @@ test.beforeEach(async ({ page }) => {
 test('準備中のページ：準備中の形と日本語の分だけを読む。ほかの形と英語の文字は読まない', async ({ page }) => {
   const { html, scripts, errors, reactAtLoad } = await openCounting(page, '/');
   const later = laterFilesOf(html);
-  expect(loadedFrom(later, 'SoonSite')).toHaveLength(1);
-  expect(loadedFrom(scripts, 'SoonSite')).toHaveLength(1);
-  expect(loadedFrom(later, 'copy')).toHaveLength(1);
-  expect(loadedFrom(scripts, 'copy')).toHaveLength(1);
-  for (const other of ['OpenSite', 'InsideSite', 'copy.en']) {
+  for (const own of ['site-soon', 'words-ja', 'copy']) {
+    expect(loadedFrom(later, own), own).toHaveLength(1);
+    expect(loadedFrom(scripts, own), own).toHaveLength(1);
+  }
+  for (const other of ['site-open', 'site-inside', 'words-en']) {
     expect(loadedFrom(later, other), other).toEqual([]);
     expect(loadedFrom(scripts, other), other).toEqual([]);
   }
@@ -26,9 +26,9 @@ test('準備中のページ：準備中の形と日本語の分だけを読む�
 test('準備中のページの英語：英語の文字だけを読む', async ({ page }) => {
   const { html, scripts, errors, reactAtLoad } = await openCounting(page, '/en');
   const later = laterFilesOf(html);
-  expect(loadedFrom(later, 'copy.en')).toHaveLength(1);
-  expect(loadedFrom(scripts, 'copy.en')).toHaveLength(1);
-  for (const other of ['copy', 'OpenSite', 'InsideSite']) {
+  expect(loadedFrom(later, 'words-en')).toHaveLength(1);
+  expect(loadedFrom(scripts, 'words-en')).toHaveLength(1);
+  for (const other of ['words-ja', 'copy', 'site-open', 'site-inside']) {
     expect(loadedFrom(later, other), other).toEqual([]);
     expect(loadedFrom(scripts, other), other).toEqual([]);
   }
@@ -42,9 +42,9 @@ test('運営の中のページ：中の形の分だけを読む。準備中の�
   const { html, scripts, errors, reactAtLoad } = await openCounting(page, '/welcome');
   expect(html).toContain('data-site="inside"');
   const later = laterFilesOf(html);
-  expect(loadedFrom(later, 'InsideSite')).toHaveLength(1);
-  expect(loadedFrom(scripts, 'InsideSite')).toHaveLength(1);
-  for (const other of ['OpenSite', 'SoonSite', 'copy.en']) {
+  expect(loadedFrom(later, 'site-inside')).toHaveLength(1);
+  expect(loadedFrom(scripts, 'site-inside')).toHaveLength(1);
+  for (const other of ['site-open', 'site-soon', 'words-en']) {
     expect(loadedFrom(later, other), other).toEqual([]);
     expect(loadedFrom(scripts, other), other).toEqual([]);
   }

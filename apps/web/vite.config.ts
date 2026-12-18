@@ -35,11 +35,11 @@ function preloadInter(): Plugin {
  * 印は worker/ssr.ts の laterLoads と同じ。
  */
 const LATER_LOADS: Record<string, string> = {
-  'site:open': 'src/sites/OpenSite.tsx',
-  'site:soon': 'src/sites/SoonSite.tsx',
-  'site:inside': 'src/sites/InsideSite.tsx',
-  'copy:ja': 'src/copy.ts',
-  'copy:en': 'src/copy.en.ts',
+  'site:open': 'src/arrive/site-open.ts',
+  'site:soon': 'src/arrive/site-soon.ts',
+  'site:inside': 'src/arrive/site-inside.ts',
+  'copy:ja': 'src/arrive/words-ja.ts',
+  'copy:en': 'src/arrive/words-en.ts',
 };
 
 /**

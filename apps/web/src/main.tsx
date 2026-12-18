@@ -7,6 +7,7 @@ import type { PageData } from './data/pages';
 import { LocaleProvider } from './hooks/useCopy';
 import { localeOfPath, routerBasename, type Locale } from './i18n';
 import { startAnalytics } from './lib/analytics';
+import { startWhenArrived } from './lib/arrival';
 import { CODE_ATTRIBUTE } from './lib/codeText';
 import type { Work } from './data/works';
 import { PageDataProvider } from './hooks/usePageData';
@@ -25,16 +26,17 @@ const site = siteModeOfDocument();
 
 /**
  * 今のページの形の道と、今の言語の文字だけを読む（LIGHT001）。ほかの形の画面と、ほかの言語の文字は読まない。
- * Worker が HTML の頭の台本で、同じファイルを先に読み始めさせている（worker/ssr.ts の laterLoads）ので、ここで待つ段は増えない。React は前と同じく load より前に載り始める。
+ * 読んだファイルは、動いたその場で中身を渡し、そろったその場で React が載る（lib/arrival.ts）。
+ * Worker が HTML の頭の台本で、同じファイルを先に読み始めさせている（worker/ssr.ts の laterLoads）ので、ここで待つ段は増えない。
  */
-const SITE_LOADERS: Record<SiteMode, () => Promise<ComponentType>> = {
-  open: () => import('./sites/OpenSite').then((module) => module.OpenSite),
-  soon: () => import('./sites/SoonSite').then((module) => module.SoonSite),
-  inside: () => import('./sites/InsideSite').then((module) => module.InsideSite),
+const SITE_LOADERS: Record<SiteMode, () => Promise<unknown>> = {
+  open: () => import('./arrive/site-open'),
+  soon: () => import('./arrive/site-soon'),
+  inside: () => import('./arrive/site-inside'),
 };
-const COPY_LOADERS: Record<Locale, () => Promise<Copy>> = {
-  ja: () => import('./copy').then((module) => module.copy),
-  en: () => import('./copy.en').then((module) => module.copyEn),
+const COPY_LOADERS: Record<Locale, () => Promise<unknown>> = {
+  ja: () => import('./arrive/words-ja'),
+  en: () => import('./arrive/words-en'),
 };
 
 const container = document.getElementById('root')!;
@@ -77,11 +79,12 @@ const appOf = (Site: ComponentType, words: Copy) => (
 if (!window.__ldLeaving) {
   // 自分だけの作品のページでは GA4 を動かさない。ページの URL に作品の ID が入るため（docs/tasks/T036.md「2」）
   if (!(pageData?.kind === 'work' && pageData.private)) startAnalytics();
-  void Promise.all([SITE_LOADERS[site](), COPY_LOADERS[locale]()]).then(([Site, words]) => {
+  startWhenArrived(site, locale, (Site, words) => {
     const app = appOf(Site, words);
     if (container.firstElementChild) hydrateRoot(container, app);
     else createRoot(container).render(app);
-  }, (error: unknown) => {
+  });
+  void Promise.all([SITE_LOADERS[site](), COPY_LOADERS[locale]()]).catch((error: unknown) => {
     // 読めなかったとき（回線が切れた、など）は、Worker が描いたページのまま残す（入口の JS が読めなかったときと同じ）
     console.error('ページの JS を読めなかった', error);
   });
