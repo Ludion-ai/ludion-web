@@ -1,4 +1,5 @@
-import { REMIX_HASHTAG, type Copy } from './copy';
+import type { Copy } from './copy';
+import { REMIX_HASHTAG } from './lib/remixHashtag';
 import { formatCountEn } from './lib/format';
 
 /** 英語の文字（SPEC.md 9）。形は copy.ts と同じで、足りなければ型で落ちる。 */

@@ -7,7 +7,7 @@ import { useMe } from '../../hooks/useMe';
 import { addSent, clearSent, readSent, type SentWant } from '../../lib/sentWants';
 import { takeCarriedWant } from '../../lib/carryWant';
 import { NOW_DOING, WANT_LIMITS_TEXT, postWant, type NowDoing } from '../../lib/want';
-import { Phrases } from './LandingPage';
+import { Phrases } from './Phrases';
 
 /** 聞く順。1つの画面で聞くのは1つ。 */
 const STEPS = ['want', 'now', 'price', 'confirm'] as const;

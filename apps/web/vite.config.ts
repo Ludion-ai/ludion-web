@@ -2,7 +2,7 @@ import { cloudflare } from '@cloudflare/vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { join } from 'node:path';
-import { build, defineConfig, type Plugin } from 'vite';
+import { build, defineConfig, type Plugin, type Rolldown } from 'vite';
 
 /**
  * Inter を先読みする。書体の差し替えでチップの幅が変わると、CLS に効く。
@@ -25,6 +25,58 @@ function preloadInter(): Plugin {
             injectTo: 'head-prepend',
           },
         ];
+      },
+    },
+  };
+}
+
+/**
+ * ブラウザが後から読むファイル（src/main.tsx。LIGHT001）。サイトの形ごとの道と、言語ごとの文字。
+ * 印は worker/ssr.ts の laterLoads と同じ。
+ */
+const LATER_LOADS: Record<string, string> = {
+  'site:open': 'src/sites/OpenSite.tsx',
+  'site:soon': 'src/sites/SoonSite.tsx',
+  'site:inside': 'src/sites/InsideSite.tsx',
+  'copy:ja': 'src/copy.ts',
+  'copy:en': 'src/copy.en.ts',
+};
+
+/**
+ * 後から読むファイルの一覧を、HTML に書いておく（入口の JS を読んで動かすまで待たずに、読み始めるため）。
+ * ビルドの結果から、それぞれのファイルと、それが読むファイル（入口がもう読む物を除く）を探して、印の付いた <link rel="modulepreload"> を足す。
+ * Worker は、これを今のページの形と言語の物だけにして、CSS が届いた後に読み始める台本に換える（worker/ssr.ts の laterLoads）。
+ */
+function preloadLater(): Plugin {
+  const root = import.meta.dirname;
+  const same = (a: string, b: string) => a.replaceAll('\\', '/').toLowerCase() === b.replaceAll('\\', '/').toLowerCase();
+  return {
+    name: 'ludion:preload-later',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, ctx) {
+        if (!ctx.bundle) return [];
+        const chunks = Object.values(ctx.bundle).filter((item): item is Rolldown.OutputChunk => item.type === 'chunk');
+        const byName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
+        const reach = (chunk: Rolldown.OutputChunk, seen = new Set<string>()) => {
+          seen.add(chunk.fileName);
+          for (const name of chunk.imports) if (!seen.has(name)) reach(byName.get(name)!, seen);
+          return seen;
+        };
+        const entries = chunks.filter((chunk) => chunk.isEntry);
+        if (entries.length !== 1) throw new Error(`入口の JS が ${entries.length} 個ある`);
+        const loaded = reach(entries[0]);
+        const marks = new Map<string, string[]>();
+        for (const [mark, file] of Object.entries(LATER_LOADS)) {
+          const chunk = chunks.find((item) => !item.isEntry && item.moduleIds.some((id) => same(id, join(root, file))));
+          if (!chunk) throw new Error(`${file} が、後から読むファイルに入っていない`);
+          for (const name of reach(chunk)) if (!loaded.has(name)) marks.set(name, [...(marks.get(name) ?? []), mark]);
+        }
+        return [...marks].map(([name, list]) => ({
+          tag: 'link',
+          attrs: { rel: 'modulepreload', crossorigin: true, href: `/${name}`, 'data-ld-load': list.join(' ') },
+          injectTo: 'head' as const,
+        }));
       },
     },
   };
@@ -83,5 +135,5 @@ function worker(): Plugin[] {
 }
 
 export default defineConfig({
-  plugins: [workerModules(), react(), tailwindcss(), preloadInter(), worker()],
+  plugins: [workerModules(), react(), tailwindcss(), preloadInter(), preloadLater(), worker()],
 });

@@ -1,11 +1,12 @@
 import { formatCount } from './lib/format';
+import { REMIX_HASHTAG } from './lib/remixHashtag';
 
-/** 「リミックス」のハッシュタグ（CEO の確認待ち。docs/tasks/T030.md「1」）。英語のページも同じものを使うので、変えるのはここだけ。 */
-export const REMIX_HASHTAG = '#LudionRemix';
+// 英語の文字（copy.en.ts）も使う。英語のページが、日本語の文字を読まずに済むように、別のモジュールに置く（LIGHT001）
+export { REMIX_HASHTAG };
 
 /**
  * 画面の文字は、すべてここに置く（SPEC.md 9）。読み上げの文字（aria-label）と <title> も同じ。
- * 英語は copy.en.ts に同じ形で置く。どちらを使うかは i18n.ts。
+ * 英語は copy.en.ts に同じ形で置く。どちらを使うかは、ブラウザでは main.tsx、Worker では copies.ts。
  * e2e/spec-sync.spec.ts が、英字だけの文が残っていないことを確かめる。
  */
 export const copy = {

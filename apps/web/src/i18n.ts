@@ -1,15 +1,9 @@
 // サイトの言語（SPEC.md 9）。日本語は今の URL、英語は /en の下。
 // キャッシュのキーは道と URL の値だけなので（worker/cachePolicy.ts）、言語は必ず URL で分ける。
 
-import { copy, type Copy } from './copy';
-import { copyEn } from './copy.en';
-
 export type Locale = 'ja' | 'en';
 
 export const EN_BASE = '/en';
-const COPIES: Record<Locale, Copy> = { ja: copy, en: copyEn };
-
-export const copyFor = (locale: Locale): Copy => COPIES[locale];
 
 export const localeOfPath = (pathname: string): Locale =>
   pathname === EN_BASE || pathname.startsWith(`${EN_BASE}/`) ? 'en' : 'ja';
