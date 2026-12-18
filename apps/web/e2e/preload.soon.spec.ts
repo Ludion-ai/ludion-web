@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('準備中のページ：準備中の形と日本語の分だけを読む。ほかの形と英語の文字は読まない', async ({ page }) => {
-  const { html, scripts, errors } = await openCounting(page, '/');
+  const { html, scripts, errors, reactAtLoad } = await openCounting(page, '/');
   const later = laterFilesOf(html);
   expect(loadedFrom(later, 'SoonSite')).toHaveLength(1);
   expect(loadedFrom(scripts, 'SoonSite')).toHaveLength(1);
@@ -19,11 +19,12 @@ test('準備中のページ：準備中の形と日本語の分だけを読む�
     expect(loadedFrom(scripts, other), other).toEqual([]);
   }
   await hydrated(page);
+  expect(reactAtLoad, 'load の時に React が載り始めている').toBe(true);
   expect(errors).toEqual([]);
 });
 
 test('準備中のページの英語：英語の文字だけを読む', async ({ page }) => {
-  const { html, scripts, errors } = await openCounting(page, '/en');
+  const { html, scripts, errors, reactAtLoad } = await openCounting(page, '/en');
   const later = laterFilesOf(html);
   expect(loadedFrom(later, 'copy.en')).toHaveLength(1);
   expect(loadedFrom(scripts, 'copy.en')).toHaveLength(1);
@@ -32,12 +33,13 @@ test('準備中のページの英語：英語の文字だけを読む', async ({
     expect(loadedFrom(scripts, other), other).toEqual([]);
   }
   await hydrated(page);
+  expect(reactAtLoad, 'load の時に React が載り始めている').toBe(true);
   expect(errors).toEqual([]);
 });
 
 test('運営の中のページ：中の形の分だけを読む。準備中の形と今までの形の JS は読まない', async ({ page }) => {
   await signInOperator(page);
-  const { html, scripts, errors } = await openCounting(page, '/welcome');
+  const { html, scripts, errors, reactAtLoad } = await openCounting(page, '/welcome');
   expect(html).toContain('data-site="inside"');
   const later = laterFilesOf(html);
   expect(loadedFrom(later, 'InsideSite')).toHaveLength(1);
@@ -47,5 +49,6 @@ test('運営の中のページ：中の形の分だけを読む。準備中の�
     expect(loadedFrom(scripts, other), other).toEqual([]);
   }
   await hydrated(page);
+  expect(reactAtLoad, 'load の時に React が載り始めている').toBe(true);
   expect(errors).toEqual([]);
 });

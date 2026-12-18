@@ -26,9 +26,11 @@ const ENTRY_SCRIPT = '<script type="module"';
 /**
  * 後から読むファイルのうち、今のページの形と言語の物だけを、先に読み始めさせる（LIGHT001）。ほかの形と言語のファイルは読ませない。
  * <link rel="modulepreload"> のままだと、最初の絵に要る CSS と回線を取り合って、最初の絵が遅れた（LIGHT001 で測った）。
- * そこで、CSS が届いた後に動く台本（type="module" は、文書を読み終えて CSS が届くまで待つ）で、先読みを足す。
+ * そこで、CSS が届いた後に動く台本（type="module" は、文書を読み終えて CSS が届くまで待つ）で、読み始める。
  * 入口の JS より前に置く（module の台本は書いた順に動くので、後ろに置くと、入口の JS が届くまで待ってしまう）。
- * 先読みは load を待たせるので、load の時には、ブラウザが載る用意ができている（前と同じ）。
+ * 先読みの <link> ではなく、<script type="module"> として足す。ブラウザは、足した台本が動き終わるまで load を待つ。
+ * 最後のファイルが動いた同じ仕事の中で、入口の JS（main.tsx）が待っていた import() が終わり、React が載り始める。
+ * だから前と同じく、React は load より前に載り始める（load の直後に押したり書いたりしても届く）。
  */
 export function laterLoads(head: string, site: 'open' | 'soon' | 'inside', locale: 'ja' | 'en'): string {
   const files: string[] = [];
@@ -39,7 +41,7 @@ export function laterLoads(head: string, site: 'open' | 'soon' | 'inside', local
   });
   const at = rest.indexOf(ENTRY_SCRIPT);
   if (!files.length || at < 0) return rest;
-  const script = `<script type="module">for(const h of ${JSON.stringify(files)}){const l=document.createElement("link");l.rel="modulepreload";l.crossOrigin="";l.href=h;document.head.append(l)}</script>`;
+  const script = `<script type="module">for(const h of ${JSON.stringify(files)}){const s=document.createElement("script");s.type="module";s.crossOrigin="";s.src=h;document.head.append(s)}</script>`;
   return rest.slice(0, at) + script + rest.slice(at);
 }
 

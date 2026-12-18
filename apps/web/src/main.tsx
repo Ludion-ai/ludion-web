@@ -25,7 +25,7 @@ const site = siteModeOfDocument();
 
 /**
  * 今のページの形の道と、今の言語の文字だけを読む（LIGHT001）。ほかの形の画面と、ほかの言語の文字は読まない。
- * Worker が HTML の頭で、同じファイルを先に読み始めさせている（worker/ssr.ts の laterLoads）ので、ここで待つ段は増えない。
+ * Worker が HTML の頭の台本で、同じファイルを先に読み始めさせている（worker/ssr.ts の laterLoads）ので、ここで待つ段は増えない。React は前と同じく load より前に載り始める。
  */
 const SITE_LOADERS: Record<SiteMode, () => Promise<ComponentType>> = {
   open: () => import('./sites/OpenSite').then((module) => module.OpenSite),

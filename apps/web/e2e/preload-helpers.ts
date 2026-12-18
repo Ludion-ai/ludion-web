@@ -13,8 +13,16 @@ export function laterFilesOf(html: string): string[] {
   return (JSON.parse(found![1]) as string[]).map((file) => file.replace(/^\/assets\//, ''));
 }
 
-/** ページを開いて、読んだ JS のファイルの名前と、console のエラーと pageerror を集める。 */
+/**
+ * ページを開いて、読んだ JS のファイルの名前と、console のエラーと pageerror を集める。
+ * load の時に React が載り始めていたか（reactAtLoad）も見る。前と同じく、load の直後に押したり書いたりしても届くように。
+ */
 export async function openCounting(page: Page, path: string) {
+  await page.addInitScript(() => {
+    addEventListener('load', () => {
+      document.documentElement.dataset.reactAtLoad = String(Object.keys(document.getElementById('root') ?? {}).some((key) => key.startsWith('__reactContainer')));
+    });
+  });
   const scripts: string[] = [];
   const errors: string[] = [];
   page.on('request', (request) => {
@@ -26,7 +34,8 @@ export async function openCounting(page: Page, path: string) {
     if (message.type() === 'error') errors.push(message.text());
   });
   const response = await page.goto(path, { waitUntil: 'networkidle' });
-  return { html: await response!.text(), scripts, errors };
+  const reactAtLoad = (await page.locator('html').getAttribute('data-react-at-load')) === 'true';
+  return { html: await response!.text(), scripts, errors, reactAtLoad };
 }
 
 /** 読んだファイルの名前のうち、その名前で始まる物（ビルドの名前は「元の名前-ハッシュ.js」） */
